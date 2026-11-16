@@ -1,0 +1,7 @@
+\section{Conclusion}\label{sec:conclusion}
+
+On our board, pausing LLaMA gave BERT and YOLO requests deeper exits, and co-running met more LLaMA deadlines. We compared co-running with limited preemption in 254 runs on a Jetson Orin Nano at 1020~MHz, where LLaMA blocks BERT and YOLO requests under non-preemptive serial execution. Both approaches ended this blocking. CoExit, our co-running scheduler, missed 34 to 54 percentage points fewer deadlines than EdgeServing, and EdgeServing-LP, which pauses LLaMA, missed 33 to 50 points fewer. Unrestricted co-running already missed 31 to 52 points fewer.
+
+The two approaches differed in which exit still fits. After a pause, a short request ran alone, so EdgeServing-LP exceeded CoExit by 0.11 to 0.18 in normalized depth, also with a doubled LLaMA deadline. Because the pauses delayed LLaMA, CoExit missed 6 to 16 points fewer LLaMA deadlines, but not significantly fewer overall, and with a shorter LLaMA deadline no tested difference was significant. CoExit-LP mostly paused and did not differ significantly from EdgeServing-LP, and All-Early missed the fewest deadlines.
+
+Before deployment, a designer can co-run only sets whose measured system throughput exceeds one by a margin. Future work can evaluate trained exit heads, an optimized LLM runtime, spatial GPU sharing with MPS, and other boards.

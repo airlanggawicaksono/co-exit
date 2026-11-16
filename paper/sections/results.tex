@@ -1,0 +1,196 @@
+\section{Results}\label{sec:results}
+
+Section~\ref{sec:results-char} measures co-running on the board, and Sections~\ref{sec:results-main} to~\ref{sec:results-deadline} compare it with serial execution and with limited preemption. Sections~\ref{sec:results-ablation} to~\ref{sec:results-overhead} then examine the parts of CoExit, the shallow-exit quality and the overhead.
+
+\subsection{Co-Running on the Board}\label{sec:results-char}
+
+CoExit relies on two properties of co-running that we measured on the board. First, the number of requests in service predicts the slowdown of each request type (Fig.~\ref{fig:char-slowdown}). In leave-one-cell-out cross-validation on the profiling runs, the linear slowdown model had a median absolute percentage error (MdAPE) of 3.7\%, against 15.1\% for the constant-throughput model. This result supports H1 (Table~\ref{tab:results-hyp}).
+These errors pool three GPU frequencies. At 1020~MHz alone, the MAPE on held-out sets was 8.6\% instead of 5.3\%, and 31.7\% of the co-run requests slowed down more than $1+\delta$ times the prediction. We also checked the progress model of the finish-time prediction (Section~\ref{sec:coexit-look}) on the measured timelines of the main and preemption runs. Its median error in service time was 2.3\% for BERT, 8.8\% for YOLO and 1.8\% for LLaMA. This check leaves out future arrivals.
+
+Fig.~\ref{fig:char-slowdown-sets} splits the measured slowdown by co-run set. Most of the slowdown follows the number of requests in service. At 1020~MHz, BERT and YOLO slowed down 1.72 to 2.20 times with one co-runner and 2.58 to 3.41 times with two co-runners. Among single co-runners, LLaMA at its shallow exit slowed BERT and YOLO the least, 1.72 to 1.78 times. LLaMA itself slowed down less, and its own exit mattered more than its co-runners. With one co-runner, LLaMA slowed down 1.17 to 1.27 times at its final exit and 1.62 to 1.70 times at its shallow exit. The linear slowdown model has one coefficient per DNN, so it predicts 1.50 for both LLaMA exits with one co-runner.
+
+\begin{figure*}[!t]\centering
+\includegraphics[width=0.70\linewidth]{figs/fig_slowdown_fit.pdf}
+\caption{Measured slowdown and throughput bound in the profiling runs. The left panel shows, for each DNN at 1020~MHz, the share of its co-run requests at each measured slowdown, with two or three requests in service. Each bar is 0.05 wide, and each histogram sums to one over the requests of one DNN with one number of requests in service. The dashed lines mark the slowdown that the linear slowdown model predicts for two and three requests in service. This model has one coefficient per DNN, so the LLaMA bars at two requests form two groups, one per exit, on either side of the prediction. The right panel shows the measured system throughput $c(A)$ of each of the 20 profiled sets against its throughput bound $\bar{c}(A)$ of Eq.~(\ref{eq:bound}) at the three GPU frequencies (60 points). In the right panel, colour marks the GPU frequency, and the marker separates the sets with LLaMA from the sets of BERT and YOLO only. The solid line marks equal values, and the dashed line marks a system throughput of one. Each right point is the median over three repeats, and no point carries error bars.}\label{fig:char-slowdown}
+\end{figure*}
+
+\begin{figure*}[!t]\centering
+\includegraphics[width=0.80\linewidth]{figs/fig_slowdown_sets.pdf}
+\caption{Measured slowdown of each DNN in each co-run set at 1020~MHz, from the profiling runs. The columns are the sets of Fig.~\ref{fig:char-capacity}, in the same order and with the same normalized depths below each column. Each cell of the map gives the median slowdown of one DNN over its co-run requests in one set, pooled over the repeats, and an empty cell marks a DNN outside the set. A slowdown of one equals running alone. A LLaMA cell rests on 39 to 72 requests, and a BERT or YOLO cell on 299 to 3228 requests.}\label{fig:char-slowdown-sets}
+\end{figure*}
+
+Second, co-running completes more work than serial execution in the run sets with LLaMA, whereas the BERT and YOLO pairs stay close to serial execution (Fig.~\ref{fig:char-capacity}). At 1020~MHz, the system throughput of Eq.~(\ref{eq:capacity}) is 1.18 to 1.34 for the run sets with LLaMA at its final exit and 1.13 to 1.20 with LLaMA at its shallow exit. The four BERT and YOLO pairs reach 0.97 to 1.03. The co-running decision of Eq.~(\ref{eq:gate}) separates these groups in the same way (Section~\ref{sec:coexit-steps}).
+
+\begin{figure*}[!t]\centering
+\includegraphics[width=0.80\linewidth]{figs/fig_capacity.pdf}
+\caption{Measured system throughput, Eq.~(\ref{eq:capacity}), of every co-run set at three GPU frequencies, from the profiling runs. Rows give the GPU frequency, and columns give the sets in three groups. Below each column, the rows BERT, LLaMA and YOLO give the normalized depth of the exit at which each member of the set runs, and an empty row marks a DNN outside the set. Depth 1 is the final exit, and 0.25 (BERT and LLaMA) and 0.41 (YOLO) are the shallow exits. Each value is the median over three repeats. Red marks a system throughput above one, where co-running completes more work than serial execution. Over the three repeats, a value varies by at most 0.017, except BERT and YOLO at their shallow exits at 1020~MHz (0.993 to 1.026). The main runs used 1020~MHz.}\label{fig:char-capacity}
+\end{figure*}
+
+The throughput bound of Eq.~(\ref{eq:bound}) explains why the sets with LLaMA reach the highest values. We applied this bound to the profiling runs after the fact. Over 60 combinations of a profiled set and a GPU frequency, the measured system throughput never exceeded the bound and reached 0.74 to 0.87 of it (Fig.~\ref{fig:char-slowdown}, right). The bound also ranks these points better than the linear slowdown model, with a rank correlation of 0.94 against 0.88. With its best threshold, chosen on these points, the bound misclassifies one point. The co-running decision of Eq.~(\ref{eq:gate}) is more cautious and rejects 12 points above one.
+
+In a co-run with LLaMA, only the shallow exits of BERT and YOLO fit their 0.1~s deadline (Section~\ref{sec:model-problem}). With one LLaMA co-runner at 1020~MHz, the linear slowdown model predicts 157.9 and 122.6~ms for the final exits of BERT and YOLO, and 46.3 and 75.6~ms for their shallow exits. The profiling runs agree. In the profiled sets with LLaMA, these final exits had a median latency of 136 to 249~ms (BERT) and 112 to 184~ms (YOLO), and none finished within 0.1~s.
+
+\subsection{Co-Running versus Non-Preemptive Serial Execution}\label{sec:results-main}
+
+In the main runs, co-running met far more deadlines than non-preemptive serial execution in mix~B, as predicted (Table~\ref{tab:results-main}, Fig.~\ref{fig:run3-main}). Table~\ref{tab:results-hyp} gives the verdicts of the four hypotheses fixed before these runs. H1 and H3 are supported, and H2 is supported in mix~B but not in mix~A. H4 is not supported, because no difference between CoExit and Deadline-Greedy survives the Holm correction.
+
+\begin{table*}[!t]\centering\footnotesize\setlength{\tabcolsep}{3pt}
+\caption{Hypotheses fixed before the main runs, each with the failure criterion fixed at the same time, the measured outcome and the verdict. H1 was tested on the profiling runs, which existed before H1 was stated. Differences in the violation ratio are given in percentage points with the unadjusted paired 95\% CI in brackets. H2 and H3 pair five repeats per cell, and H4 pairs three. A Holm correction runs over the seven cells of H2 and over the seven cells of H4.}\label{tab:results-hyp}
+\begin{tabular}{@{}p{0.5cm}p{3.2cm}p{1.9cm}p{4.4cm}p{1.7cm}@{}}
+\toprule
+ & Hypothesis & Fails if & Measured outcome & Verdict \\
+\midrule
+H1 & The linear slowdown model predicts the slowdown of sets left out of its fit with an error of at most 10\% & Held-out error above 10\% & MdAPE 3.7\% (leave-one-cell-out) and MAPE 5.3\% (held-out sets) in the profiling runs, against 15.1\% and 13.4\% for the constant-throughput model & Supported \\
+H2 & At medium and high load, CoExit has a lower violation ratio than EdgeServing at equal or greater depth & Not lower at any load & Lower by 34.4 to 53.6 in all four cells of mix~B, all surviving Holm, with depth higher by 0.089 to 0.157. In mix~A, lower by 1.5 [0.3, 2.7] at $\rho=0.6$, not surviving Holm ($p=0.023$, adjusted 0.068), and no significant difference at 0.9 and 1.2 or in depth & Supported in mix~B, not shown in mix~A \\
+H3 & The gain appears only with a DNN that leaves the GPU partly idle (LLaMA), and CoExit is close to EdgeServing in mix~A & Gain equally large in both mixes & Violation ratio lower by 34.4 to 53.6 in mix~B and by 0.7 to 1.5 in mix~A & Supported at 1020~MHz \\
+H4 & Accounting for co-runners and queued requests lowers the violation ratio against the per-request rule of Deadline-Greedy & No difference & Lower in 7 of 7 cells by 0.2 to 4.1, CI excludes zero in 2 (mix~A at 0.9, 4.1 [0.3, 7.8], and Gamma, 3.5 [1.2, 5.9]), none surviving Holm (smallest $p=0.023$), with depth higher by 0.009 to 0.086 (CI excludes zero in 6 of 7) & Not supported \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{table*}[!t]\centering\footnotesize\setlength{\tabcolsep}{3pt}
+\caption{Results of the main runs per cell, given as mix and load $\rho$, with Gamma marking bursty arrivals (coefficient of variation 2.0). (a) Violation ratio and (b) normalized depth, with depth zero for a request that misses its deadline, each as mean over repeats $\pm$ half-width of the 95\% Student-$t$ confidence interval (CI). (c) P99 response time in seconds and (d) share of shallow exits, mean over repeats of the per-run value. CoExit and EdgeServing ran five repeats per cell and the other methods three. Each run has 500 measured requests of all DNNs. The paired differences in the text use only the repeats that both methods share, so they can differ from the difference of two column means. We rank no method by the P99 response time, because it has no CI. In mix~B, this percentile also depends mainly on the 3.35~s deadline of LLaMA, which counts as the response time of a dropped request. $^\dagger$The three runs gave almost the same value, so the zero half-width does not show precision.}\label{tab:results-main}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Cell & All-Final & All-Early & EdgeServing & \shortstack{Deadline-\\Greedy} & CoExit \\
+\midrule
+\multicolumn{6}{@{}l}{\emph{(a) Violation ratio}} \\
+A, 0.6 & $0.541 \pm 0.046$ & $0.024 \pm 0.020$ & $0.161 \pm 0.011$ & $0.185 \pm 0.060$ & $0.146 \pm 0.012$ \\
+A, 0.9 & $0.707 \pm 0.010$ & $0.047 \pm 0.025$ & $0.218 \pm 0.005$ & $0.244 \pm 0.013$ & $0.209 \pm 0.015$ \\
+A, 1.2 & $0.811 \pm 0.016$ & $0.080 \pm 0.031$ & $0.288 \pm 0.024$ & $0.298 \pm 0.060$ & $0.281 \pm 0.030$ \\
+B, 0.6 & $0.451 \pm 0.053$ & $0.004 \pm 0.000^\dagger$ & $0.369 \pm 0.028$ & $0.042 \pm 0.010$ & $0.024 \pm 0.011$ \\
+B, 0.9 & $0.633 \pm 0.062$ & $0.011 \pm 0.013$ & $0.495 \pm 0.039$ & $0.051 \pm 0.008$ & $0.041 \pm 0.015$ \\
+B, 1.2 & $0.758 \pm 0.091$ & $0.015 \pm 0.014$ & $0.591 \pm 0.056$ & $0.071 \pm 0.042$ & $0.055 \pm 0.011$ \\
+B, 0.9, Gamma & $0.825 \pm 0.025$ & $0.129 \pm 0.040$ & $0.600 \pm 0.036$ & $0.279 \pm 0.022$ & $0.256 \pm 0.028$ \\
+\midrule
+\multicolumn{6}{@{}l}{\emph{(b) Normalized depth}} \\
+A, 0.6 & $0.459 \pm 0.046$ & $0.321 \pm 0.012$ & $0.672 \pm 0.017$ & $0.593 \pm 0.063$ & $0.671 \pm 0.015$ \\
+A, 0.9 & $0.293 \pm 0.010$ & $0.312 \pm 0.022$ & $0.552 \pm 0.014$ & $0.479 \pm 0.008$ & $0.552 \pm 0.018$ \\
+A, 1.2 & $0.189 \pm 0.016$ & $0.299 \pm 0.025$ & $0.453 \pm 0.022$ & $0.388 \pm 0.033$ & $0.450 \pm 0.028$ \\
+B, 0.6 & $0.549 \pm 0.053$ & $0.313 \pm 0.010$ & $0.591 \pm 0.035$ & $0.687 \pm 0.037$ & $0.696 \pm 0.024$ \\
+B, 0.9 & $0.367 \pm 0.062$ & $0.310 \pm 0.013$ & $0.444 \pm 0.043$ & $0.578 \pm 0.039$ & $0.582 \pm 0.026$ \\
+B, 1.2 & $0.242 \pm 0.091$ & $0.308 \pm 0.012$ & $0.336 \pm 0.057$ & $0.494 \pm 0.077$ & $0.493 \pm 0.042$ \\
+B, 0.9, Gamma & $0.175 \pm 0.025$ & $0.266 \pm 0.020$ & $0.317 \pm 0.037$ & $0.360 \pm 0.017$ & $0.407 \pm 0.021$ \\
+\midrule
+\multicolumn{6}{@{}l}{\emph{(c) P99 response time (s)}} \\
+A, 0.6 & 0.136 & 0.106 & 0.117 & 0.123 & 0.115 \\
+A, 0.9 & 0.138 & 0.115 & 0.121 & 0.127 & 0.118 \\
+A, 1.2 & 0.144 & 0.119 & 0.123 & 0.128 & 0.122 \\
+B, 0.6 & 3.384 & 1.225 & 3.187 & 3.251 & 3.117 \\
+B, 0.9 & 3.396 & 1.393 & 3.299 & 3.335 & 3.201 \\
+B, 1.2 & 3.403 & 1.659 & 3.339 & 3.316 & 3.272 \\
+B, 0.9, Gamma & 3.404 & 2.401 & 3.362 & 3.364 & 3.323 \\
+\midrule
+\multicolumn{6}{@{}l}{\emph{(d) Share of shallow exits}} \\
+A, 0.6 & 0.000 & 1.000 & 0.367 & 0.411 & 0.382 \\
+A, 0.9 & 0.000 & 1.000 & 0.511 & 0.537 & 0.527 \\
+A, 1.2 & 0.000 & 1.000 & 0.611 & 0.647 & 0.636 \\
+B, 0.6 & 0.000 & 1.000 & 0.109 & 0.424 & 0.429 \\
+B, 0.9 & 0.000 & 1.000 & 0.216 & 0.578 & 0.584 \\
+B, 1.2 & 0.000 & 1.000 & 0.320 & 0.692 & 0.708 \\
+B, 0.9, Gamma & 0.000 & 1.000 & 0.422 & 0.738 & 0.715 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{figure*}[!t]\centering
+\includegraphics[width=0.75\linewidth]{figs/fig_run3_main.pdf}
+\caption{Violation ratio (top) and normalized depth (bottom) in the main runs, with depth zero for a request that misses its deadline. The left column shows mix~A. The right column shows mix~B with Poisson arrivals at $\rho=0.6$, 0.9 and 1.2 and, right of the dotted line, mix~B with Gamma arrivals (coefficient of variation 2.0) at $\rho=0.9$. Each group of markers is one cell. A marker gives the mean over repeats, and its bar gives the 95\% CI over repeats, five for CoExit and EdgeServing and three for the other methods and CoExit-Unrestricted.}\label{fig:run3-main}
+\end{figure*}
+
+In mix~B, which contains LLaMA, CoExit missed far fewer deadlines than EdgeServing. Its violation ratio was 34.4 to 53.6 points lower (Table~\ref{tab:results-hyp}, row H2). EdgeServing missed 45 to 76\% of the BERT and YOLO requests but only 2 to 10\% of the LLaMA requests. Under its non-preemptive serial execution, a running LLaMA request blocks these short requests (Section~\ref{sec:model-problem}). CoExit instead co-ran them with LLaMA at their shallow exits, and 52\% of its measured requests in mix~B started while another request was in service.
+
+In mix~A, which has no LLaMA, CoExit and EdgeServing did not differ significantly. The co-running decision allows no BERT and YOLO pair to co-run, so none of the 7325 CoExit requests that started in mix~A co-ran. The violation ratio of CoExit was 0.7 to 1.5 points lower, but no difference survives the Holm correction (Table~\ref{tab:results-hyp}). The CIs rule out differences larger than 4.1 points in violation ratio and 0.016 in depth.
+
+CoExit met more deadlines in mix~B mainly because it ran more requests at the shallow exit. Its share of shallow exits was 43 to 72\%, against 11 to 42\% for EdgeServing (Table~\ref{tab:results-main}(d)).
+
+In normalized depth, our secondary measure (Section~\ref{sec:setup-design}), no other method of the main runs was significantly higher than CoExit in any cell. In mix~B, CoExit exceeded EdgeServing by 0.089 to 0.157. All-Early missed the fewest deadlines in every cell, 0.4 to 12.9\%, but reached a depth of only 0.27 to 0.32.
+
+Most of the mix~B gain comes from co-running, which removes the blocking of BERT and YOLO requests by LLaMA. Deadline-Greedy also co-runs, but without restriction and without finish-time prediction. On the three repeats shared with EdgeServing in mix~B, Deadline-Greedy already missed 31.5 to 52.1 points fewer deadlines with Poisson arrivals and 33.8 points fewer with Gamma arrivals. CoExit lowered the violation ratio by a further 0.2 to 3.5 points (Table~\ref{tab:results-hyp}, row H4). Section~\ref{sec:results-lp} tests whether pausing LLaMA removes this blocking as well.
+
+\subsection{Co-Running versus Limited Preemption}\label{sec:results-lp}
+
+Pausing LLaMA removes most of this blocking as well. EdgeServing-LP pauses LLaMA whenever a BERT or YOLO request waits (Section~\ref{sec:setup-baselines}), and it never co-ran. Table~\ref{tab:results-lp} gives its paired differences. We added this comparison after the main runs, so it tests no hypothesis fixed before them. In mix~A, which has no LLaMA request to pause, EdgeServing-LP did not differ significantly from EdgeServing. Its CIs rule out differences larger than 3.0 points in violation ratio and 0.016 in depth, so the preemption runs reproduce the main runs.
+
+\begin{table*}[!t]\centering\footnotesize\setlength{\tabcolsep}{3pt}
+\caption{Limited preemption against non-preemptive serial execution and against co-running in mix~B, with cells as in Table~\ref{tab:results-main}. Each entry is the mean difference over the five repeats that both methods share, paired by repeat, with the violation ratio in percentage points. The superscript ns marks an unadjusted paired 95\% CI that contains zero, and every other CI excludes zero. $^\dagger$A difference marked with a dagger survives a Holm correction over the 20 differences of the table. LLaMA violation counts only the LLaMA requests. The last column gives the break-even quality $\theta^*$ of Section~\ref{sec:results-theta}, above which CoExit scores higher than EdgeServing-LP. Up to $\theta=0.75$, every paired CI of this score difference excludes zero.}\label{tab:results-lp}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+ & \multicolumn{2}{c}{EdgeServing-LP $-$ EdgeServing} & \multicolumn{3}{c}{CoExit $-$ EdgeServing-LP} & \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-6}
+Cell & Violation & Depth & Violation & LLaMA violation & Depth & $\theta^*$ \\
+\midrule
+B, 0.6 & $-33.2^\dagger$ & $+0.212^\dagger$ & $-1.3^{\mathrm{ns}}$ & $-5.8$ & $-0.107^\dagger$ & 0.93 \\
+B, 0.9 & $-43.7^\dagger$ & $+0.293^\dagger$ & $-1.6$ & $-9.7$ & $-0.155^\dagger$ & 0.94 \\
+B, 1.2 & $-49.8^\dagger$ & $+0.335^\dagger$ & $-3.8$ & $-16.0^\dagger$ & $-0.178^\dagger$ & 0.88 \\
+B, 0.9, Gamma & $-33.5^\dagger$ & $+0.196^\dagger$ & $-0.9^{\mathrm{ns}}$ & $-11.1^\dagger$ & $-0.107^\dagger$ & 0.95 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+In mix~B, pausing LLaMA lowered the violation ratio of EdgeServing by 33.2 to 49.8 points (Table~\ref{tab:results-lp}). Against EdgeServing-LP, CoExit missed 0.9 to 3.8 points fewer deadlines, but no difference survives the Holm correction. EdgeServing-LP instead reached deeper exits, with a depth 0.107 to 0.178 higher than that of CoExit in every cell. After a pause, a BERT or YOLO request runs alone, so its final exit fits more often than in a co-run with LLaMA (Section~\ref{sec:results-char}). EdgeServing-LP started 25 to 53\% of its mix~B requests at the shallow exit, against 43 to 72\% for CoExit.
+
+The state of LLaMA at the start of each BERT or YOLO request shows this mechanism. In mix~B, EdgeServing-LP started 47 to 75\% of these requests while LLaMA was paused. CoExit started 47 to 74\% of them while a LLaMA request ran, and 98.8 to 99.5\% of those used the shallow exit. Of these 4949 co-run requests, only 39 ran to the final exit, and 11 of them met the deadline.
+
+The pauses made LLaMA miss more deadlines. In mix~B, EdgeServing-LP missed 5.8 to 19.3\% of the LLaMA deadlines, CoExit-LP 2.7 to 11.1\% and CoExit 0.0 to 5.5\%. EdgeServing-LP missed 4.2 to 11.1 points more LLaMA deadlines than EdgeServing. The unadjusted CI of this difference excludes zero in every cell except at load 0.6. CoExit, which never pauses LLaMA, missed 5.8 to 16.0 points fewer LLaMA deadlines than EdgeServing-LP (Table~\ref{tab:results-lp}).
+
+CoExit-LP may either co-run with LLaMA or pause it (Eq.~(\ref{eq:coexit-options})), and it mostly paused. It started 47 to 73\% of its BERT and YOLO requests while LLaMA was paused and only 1.4 to 6.1\% while LLaMA ran. Its depth was 0.090 to 0.163 higher than that of CoExit and at most 0.026 lower than that of EdgeServing-LP. Its violation ratio did not differ significantly from that of EdgeServing-LP, and the CIs rule out differences larger than 5.9 points. Only under Gamma arrivals does the unadjusted CI exclude zero, with 3.0 [0.2, 5.9] points fewer misses.
+
+By the means, no method in mix~B had both a lower violation ratio and a higher depth than CoExit, except CoExit-LP under Gamma arrivals (Fig.~\ref{fig:tradeoff}). EdgeServing-LP had the highest mean depth in every cell of mix~B.
+
+\begin{figure*}[!t]\centering
+\includegraphics[width=0.70\linewidth]{figs/fig_tradeoff.pdf}
+\caption{Violation ratio against normalized depth in mix~B for all eight methods, with one panel per cell (Poisson arrivals at $\rho=0.6$, 0.9 and 1.2, and Gamma arrivals at $\rho=0.9$). Each marker gives the mean over repeats with 95\% CI bars on both axes, five repeats for EdgeServing, CoExit, EdgeServing-LP and CoExit-LP and three for the other methods. The six methods of the main runs keep their colours and markers of Fig.~\ref{fig:run3-main}. Up and left is better.}\label{fig:tradeoff}
+\end{figure*}
+
+\subsection{Sensitivity to the LLaMA Deadline}\label{sec:results-deadline}
+
+The LLaMA deadline of 3.35~s limits how long LLaMA can pause, so the deadline runs set it to 2.01~s and 6.70~s, 0.6 and 2 times this value (Section~\ref{sec:setup-design}). We tested the three hypotheses fixed before these runs with one-sided paired $t$-tests over $n=3$ seeds. Only H6 is supported after the Holm correction. At 6.70~s, the depth of EdgeServing-LP exceeded that of CoExit by $0.150$ [$0.073$, $0.226$] (H6, adjusted $p=0.021$). At 2.01~s, CoExit-LP missed $3.5$ [$-12.0$, $+18.9$] points fewer LLaMA deadlines than EdgeServing-LP (H5, adjusted $p=0.22$). CoExit missed $3.3$ [$-1.4$, $+8.1$] points fewer deadlines overall than EdgeServing-LP (H7, one-sided $p=0.047$, adjusted $p=0.094$). Both differences have the predicted sign but are not significant. By the means, EdgeServing-LP missed 25.8\% of the LLaMA deadlines at 2.01~s and 3.1\% at 6.70~s, against 12.4\% and none for CoExit.
+
+CoExit-LP missed 22.4\% of the LLaMA deadlines at 2.01~s and 1.0\% at 6.70~s, so at the shorter deadline it was closer to EdgeServing-LP than to CoExit. Over the three repeats at 2.01~s, 39 of its 66 missed LLaMA requests had paused at least once. These requests spent 182~ms in pauses on average, against 135~ms for the paused LLaMA requests that met the deadline. Fig.~\ref{fig:lp-case} shows one such request on the same arrival trace under both methods.
+
+\begin{figure*}[!t]\centering
+\includegraphics[width=0.70\linewidth]{figs/fig_lp_case.pdf}
+\caption{One LLaMA request of the deadline runs at 2.01~s under CoExit (a) and CoExit-LP (b), on the same arrival trace of the first repeat. Time 0 is the arrival of the LLaMA request in each run. Under CoExit, the BERT and YOLO requests co-run with LLaMA at their shallow exits, and LLaMA completes all 32 tokens at 1.76~s. Under CoExit-LP, LLaMA pauses four times for 321~ms in total, and four of the five BERT and YOLO requests run at their final exits. LLaMA finishes 31 of its 32 tokens before the deadline, and its last token ends after it, so the request is stopped at the next deadline check and misses its deadline.}\label{fig:lp-case}
+\end{figure*}
+
+\subsection{What Makes CoExit Work}\label{sec:results-ablation}
+
+Without the co-running decision, CoExit-Unrestricted started 34\% of its mix~A requests while another request was in service (Table~\ref{tab:results-ablation}). Such BERT and YOLO pairs complete no more work than serial execution (Section~\ref{sec:results-char}), and CoExit-Unrestricted fell below EdgeServing in depth in every mix~A cell (Fig.~\ref{fig:run3-main}). Removing finish-time prediction as well lowered the depth in every cell and raised the violation ratio in every mix~B cell, but lowered it by 3.2 points at mix~A load 1.2. Deadline-Greedy, which lacks both parts, missed more deadlines than CoExit in every cell, but no difference survives the Holm correction, so H4 is not supported (Table~\ref{tab:results-hyp}).
+
+\begin{table*}[!t]\centering\footnotesize\setlength{\tabcolsep}{3pt}
+\caption{Change in the main-run results when the parts of CoExit are removed one at a time. The first row compares CoExit-Unrestricted with CoExit. The second row compares Deadline-Greedy with CoExit-Unrestricted, so both methods co-run without restriction, and Deadline-Greedy checks only the deadline of each request. Each entry gives the lowest and the highest paired mean difference, method minus the method it is compared with, over the cells of a mix. Each difference pairs three repeats, and the violation ratio is in percentage points. A negative depth difference or a positive violation difference means that removing the part made the results worse. The second line of each row counts the cells whose unadjusted 95\% CI excludes zero. We did not run the co-running decision without finish-time prediction, so the decision is removed first. $^\dagger$The three paired differences under Gamma arrivals were equal, so the zero half-width of their CI does not show precision.}\label{tab:results-ablation}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+ & \multicolumn{2}{c}{Mix~A} & \multicolumn{2}{c}{Mix~B} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Part removed & Depth & Violation & Depth & Violation \\
+\midrule
+Co-running decision & $-0.055$ to $-0.036$ & $+3.3$ to $+6.5$ & $-0.016$ to $+0.006$ & $-0.7$ to $+0.6$ \\
+\quad (CoExit-Unrestricted) & 3 of 3 & 1 of 3 & 1 of 4 & 1 of 4$^\dagger$ \\
+\addlinespace
+Also finish-time prediction & $-0.050$ to $-0.023$ & $-3.2$ to $+0.7$ & $-0.022$ to $-0.006$ & $+0.8$ to $+2.9$ \\
+\quad (Deadline-Greedy) & 2 of 3 & 1 of 3 & 2 of 4 & 2 of 4 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{Shallow-Exit Quality}\label{sec:results-theta}
+
+Normalized depth credits a shallow exit with its depth ratio (Section~\ref{sec:model-requests}), which may underestimate its quality. A static DNN made of the first 6 of the 24 layers of ElasticBERT-large, fine-tuned on its own, reaches 0.97 of the SST-2 test accuracy of the full DNN (86.8 against 89.8)~\cite{elasticbert}. This ratio does not describe an exit inside the 24-layer DNN, so it is at best an optimistic reference for the untrained shallow exit of our BERT. We vary one shallow-exit quality $\theta$ between 0 and 1 for all three DNNs (Fig.~\ref{fig:run3-theta}). The break-even quality $\theta^*$ is the $\theta$ at which two methods have the same mean $Q(\theta)$.
+
+\begin{figure*}[!t]\centering
+\includegraphics[width=0.75\linewidth]{figs/fig_run3_theta.pdf}
+\caption{Score $Q(\theta)$ of Eq.~(\ref{eq:score}) against the shallow-exit quality $\theta$ in the main runs at $\rho=0.9$, for mix~A and for mix~B with Poisson and Gamma arrivals. A request scores 1 when it finishes on time at its final exit, $\theta$ when it finishes on time at its shallow exit and 0 otherwise. Bands give the 95\% CI over repeats, five for CoExit and EdgeServing and three for the other methods. The dotted line marks the break-even quality $\theta^*$, at which CoExit and All-Early have the same mean score. Every $\theta^*$ in the text is interpolated linearly over $\theta=0,0.1,\ldots,1$.}\label{fig:run3-theta}
+\end{figure*}
+
+In mix~B, CoExit scores higher than EdgeServing for every $\theta$ above $\theta^*=0.03$ to 0.07.
+Against EdgeServing-LP, CoExit scores lower at every $\theta$ up to 0.75 and higher only above $\theta^*=0.88$ to 0.95 (Table~\ref{tab:results-lp}). Per DNN, EdgeServing-LP scores higher for BERT and YOLO unless a shallow exit keeps at least 0.96 of the final-exit quality. For LLaMA, CoExit scores higher at every $\theta$.
+
+Against All-Early, CoExit scores higher only below $\theta^*=0.65$ to 0.96, and EdgeServing-LP only below $\theta^*=0.63$ to 0.96. At the depth credit of 0.25 to 0.41, CoExit scores higher. At $\theta=0.97$, the ratio of the static ElasticBERT DNN, All-Early scores higher in every cell.
+
+\subsection{Decision and Pause Overhead}\label{sec:results-overhead}
+
+The decisions of CoExit add little delay to a request. Its scheduler runs in the event loop that releases arriving requests, so its decisions appear as release delay. Over the main runs, the 99th-percentile release delay of CoExit had a median of 2.08~ms and a maximum of 4.64~ms. All-Early, which makes no prediction, had 2.34 and 5.09~ms. These delays stay below 6\% of the shortest deadline of 100~ms.
+
+A pause delays a BERT or YOLO request longer than a scheduling decision does. LLaMA stops only at its next token boundary, so a running LLaMA request still blocked a BERT or YOLO request for a per-run median of 18.3 to 31.9~ms, and at most 81.9~ms. Under both EdgeServing-LP and CoExit-LP, 77\% of the measured LLaMA requests in mix~B paused at least once, 2.4 times on average. A paused LLaMA request spent a per-run median of 99 to 196~ms in pauses.

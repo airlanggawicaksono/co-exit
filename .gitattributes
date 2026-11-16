@@ -1,0 +1,12 @@
+* -text
+*.py text eol=lf
+*.sh text eol=lf
+*.toml text eol=lf
+*.md text eol=lf
+*.gz binary
+*.pdf binary
+data/** -text
+tests/golden/** -text
+tests/fixtures/** -text
+outputs/** -text
+paper/** -text

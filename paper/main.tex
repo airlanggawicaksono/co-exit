@@ -1,0 +1,57 @@
+\documentclass[journal]{IEEEtran}
+
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{url}
+
+\providecommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
+
+\begin{document}
+
+\title{Co-Run or Pause? Early-Exit Selection for Deadline-Aware DNNs on a Shared Embedded GPU}
+
+\author{First~Author%
+\thanks{First Author is with the Department, Organization, Street, City 100190, State, Country (e-mail: iauthor@gmail.com).}}
+
+\maketitle
+
+\begin{abstract}
+Deep neural networks (DNNs) are increasingly deployed on edge devices, where applications need results within deadlines. One device often serves several DNNs on a single embedded GPU. When a long request, such as an answer from a large language model (LLM), holds the GPU, short requests behind it miss their deadlines. Early-exit DNNs help, because a scheduler can pick a shallower exit when time is short. Early-exit schedulers such as EdgeServing, however, run each request to completion, so the long request blocks the short ones. Co-running ends this blocking by starting the short request beside the long one, and limited preemption pauses the long request at a token boundary. To our knowledge, no study has compared both under the same exit rule for DNNs in separate processes on a time-sliced embedded GPU. For co-running, we propose CoExit, which predicts the slowdown of co-running requests and selects the exit with the fewest predicted deadline misses. For pausing, we add limited preemption to EdgeServing and CoExit. We ran BERT, YOLO and LLaMA on a Jetson Orin Nano in 254 board runs and report normalized exit depth instead of accuracy, because the exit heads are not trained. Both approaches missed 31 to 54 percentage points fewer deadlines than EdgeServing. Pausing reached exits 0.11 to 0.18 deeper in normalized depth, whereas co-running missed 6 to 16 points fewer LLaMA deadlines. On this board, co-running helped only with LLaMA, which leaves the GPU partly idle, and pausing was the better choice when LLaMA had slack.
+\end{abstract}
+
+\begin{IEEEkeywords}
+early-exit neural networks, deadline-aware scheduling, GPU sharing, limited preemption, embedded systems, co-running
+\end{IEEEkeywords}
+
+\input{sections/introduction}
+\input{sections/related}
+\input{sections/model}
+\input{sections/method}
+\input{sections/setup}
+\input{sections/results}
+\input{sections/discussion}
+\input{sections/conclusions}
+
+\section*{Acknowledgements}
+\todo{acknowledgements}
+
+\section*{Statements and Declarations}
+
+\begin{itemize}
+\item \textbf{Funding:} \todo{funding statement}
+\item \textbf{Competing interests:} \todo{competing interests statement}
+\item \textbf{Ethics approval and consent to participate:} \todo{confirm: Not applicable, no human or animal subjects}
+\item \textbf{Consent for publication:} \todo{confirm: Not applicable}
+\item \textbf{Data availability:} \todo{where the Jetson measurements and run plans are released}
+\item \textbf{Materials availability:} \todo{confirm: Not applicable}
+\item \textbf{Code availability:} \todo{repository link for exp2}
+\item \textbf{Author contribution:} \todo{author contributions}
+\end{itemize}
+
+\bibliographystyle{IEEEtranN}
+\bibliography{sn-bibliography}
+
+\end{document}

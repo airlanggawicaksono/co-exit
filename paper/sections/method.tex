@@ -1,0 +1,75 @@
+\section{CoExit}\label{sec:coexit}
+
+This section presents CoExit, an online scheduler for the problem of Eq.~(\ref{eq:problem}), and its variant CoExit-LP, which adds limited preemption of LLaMA (Section~\ref{sec:model-gpu}).
+
+\subsection{Overview}\label{sec:coexit-overview}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.75\linewidth]{figs/fig_coexit_overview.pdf}
+\caption{Workflow of CoExit and CoExit-LP at one scheduling event, in seven steps. The inputs on the left are profiled offline. Each step shows its input and its output, and Section~\ref{sec:coexit-steps} gives its equation. (a) Queues and running requests. Step 1 (queue head) selects the oldest waiting request $r$ of a DNN whose server is idle. (b) Slowdown prediction and co-running decision. Step 2 (slowdown prediction) predicts the slowdowns in the run set $A'$ ($A$ plus $r$) with the linear slowdown model. Step 3 (co-running decision) allows $r$ to co-run only if the predicted system throughput reaches $1+\delta$. The bars show this predicted system throughput $\hat{c}(A')$ of Eq.~(\ref{eq:gate}) for three DNN pairs at 1020~MHz. (c) Finish-time prediction. Step 4 (candidate decisions) lists the candidate decisions for $r$. Step 5 (finish-time prediction) predicts the finish time of every present request under each decision. Step 6 (deadline misses) counts the predicted deadline misses $L(o)$ of each decision. The labels co-run final, co-run shallow, wait, pause + final and pause + shallow denote the decisions $t_r^{\max}$, $t_r^{\min}$, \textsc{wait}, $p_r^{\max}$ and $p_r^{\min}$ of Eq.~(\ref{eq:coexit-options}). Only CoExit-LP has the dashed decisions, pause + final and pause + shallow. (d) Deadline-aware exit selection. Step 7 (exit selection) selects the decision with the fewest predicted deadline misses, breaks ties in a fixed order and maps the selected decision to one of three actions. Panels (a) and (c) show an illustrative example, in which $r$ is a BERT request and one LLaMA request runs. In this example, CoExit selects co-run shallow, and CoExit-LP selects pause + final.}\label{fig:coexit-overview}
+\end{figure*}
+
+Figure~\ref{fig:coexit-overview} shows the workflow of CoExit, which runs in the dispatcher. At each arrival or completion at time $T$, called a scheduling event, CoExit decides how to serve the queue head $r$, the request of Section~\ref{sec:model-problem}. First, CoExit predicts slowdowns and allows $r$ to co-run only if the predicted system throughput reaches one plus a margin. Second, CoExit predicts the finish time of every present request under each candidate decision. Third, CoExit selects the decision with the fewest predicted deadline misses.
+
+\subsection{Scheduler Components}\label{sec:coexit-steps}
+
+Step~1 (queue head) takes the queues and returns the queue heads in arrival order, as every compared method does (Table~\ref{tab:setup-methods}).
+
+\textbf{Slowdown Prediction.} Step~2 (slowdown prediction) takes the run set $A$ and a type $t$ in $A$ and returns the slowdown of $t$ (Eq.~(\ref{eq:slowdown})) as predicted by the linear slowdown model,
+\begin{equation}
+\hat{s}_t(A)=1+\beta_m\,\bigl(|A|-1\bigr),
+\label{eq:coexit-m1}
+\end{equation}
+where $\beta_m$ is fitted on the profiling runs for the DNN $m$ of $t$ at each GPU clock. Among five models, a rule fixed before the fit selects the simplest one whose leave-one-cell-out median error is at most 10\% and below that of the constant-throughput model, which predicts one system throughput for all run sets. A ridge regression has a lower held-out mean absolute percentage error (MAPE), 4.5\% against 5.3\%, but the single coefficient per DNN reduces the co-running decision to a table per board and clock. On our data, a fit on only the six request types run alone and the eight run sets with one type per DNN, each profiled once, needed 619 to 797~s of profiling per clock. This fit reproduced all 20 co-running decisions of the full fit, which took 3.05~h over three clocks.
+
+\textbf{Co-Running Decision.}\label{sec:coexit-gate} Step~3 (co-running decision) takes $A$ and the final type $t_r^{\max}$ of $r$ and returns whether $r$ may start while the requests in $A$ run. CoExit allows the start if $A$ is empty or if the predicted system throughput reaches $1+\delta$,
+\begin{equation}
+\hat{c}(A')=\sum_{t\in A'}\frac{1}{\hat{s}_t(A')}\ \ge\ 1+\delta,\qquad A'=A\cup\{t_r^{\max}\},
+\label{eq:gate}
+\end{equation}
+because co-running completes more work only when the system throughput exceeds one (Section~\ref{sec:model-slowdown}).
+We set the margin $\delta=0.053$, the held-out MAPE of Eq.~(\ref{eq:coexit-m1}) over the three profiled clocks, without tuning. This MAPE is an average error, not a bound on every slowdown (Section~\ref{sec:results-char}).
+At 1020~MHz, the predicted system throughput is 1.016 for BERT with YOLO and 1.158 to 1.193 for every set with LLaMA. Every margin $\delta$ between 0.016 and 0.158 therefore gives the same decisions, which allow co-running only in sets with LLaMA. A threshold on the throughput bound of Eq.~(\ref{eq:bound}) could replace the linear slowdown model in this decision, which Section~\ref{sec:results-char} checks post hoc.
+In either form, the co-running decision checks only whether co-running completes more work than serial execution, and steps~5 and~6 predict whether each request meets its deadline. Without this decision, CoExit-Unrestricted (Table~\ref{tab:setup-methods}) co-ran 34\% of its requests in mix~A, which has only BERT and YOLO, and reached a lower depth than CoExit in every mix~A cell (Section~\ref{sec:results-ablation}).
+
+\textbf{Finish-Time Prediction.}\label{sec:coexit-lp} Step~4 (candidate decisions) takes $r$, $A$, the co-running decision and the predicted finish times of step~5 and returns
+\begin{equation}
+\begin{aligned}
+\mathcal{O}_r={}&\{t_r^{\max}\}_{g\wedge h(t_r^{\max})}\cup\{t_r^{\min}\}_{g}\cup\{\textsc{wait}\}_{A\neq\emptyset}\\
+&\cup\{p_r^{\max}\}_{\lambda\wedge h(p_r^{\max})}\cup\{p_r^{\min}\}_{\lambda},
+\end{aligned}
+\label{eq:coexit-options}
+\end{equation}
+where $t_r^{\min}$ is the shallow type of $r$ and $\{o\}_c$ is $\{o\}$ if $c$ holds and empty otherwise. Condition $g$ holds if step~3 allows $r$ to start, and $h(o)$ holds if $r$ is predicted to finish by $d_r$ under $o$.
+Only CoExit-LP has the second line, whose decisions $p_r^{\max}$ and $p_r^{\min}$ pause LLaMA at its next preemption point and then start $r$ at $t_r^{\max}$ or $t_r^{\min}$. Condition $\lambda$ holds if the only request in $A$ is an on-time LLaMA request before its last token. These five decisions cover the choices of Section~\ref{sec:model-problem}.
+
+Step~5 (finish-time prediction) takes a candidate decision $o$ and the requests present at $T$ and returns the time $x_j(o)$ after $T$ at which the remaining solo work $w_j$ of each request $j$ reaches zero.\label{sec:coexit-look} A running request $j$ that started at $b_j$ and was paused for $\omega_j$ seconds begins with
+\begin{equation}
+w_j=\max\Bigl\{0,\ \tau_{t_j}-\frac{T-b_j-\omega_j}{\hat{s}_{t_j}(A_0)}\Bigr\},
+\label{eq:coexit-work}
+\end{equation}
+where $\tau_t$ is the 95th-percentile solo latency of type $t$ at 1020~MHz (Table~\ref{tab:setup-dnns}), $A_0$ holds the running types at $T$, and $\omega_j=0$ in CoExit.
+Each running request then advances as
+\begin{equation}
+\frac{\mathrm{d}w_j}{\mathrm{d}x}=-\frac{1}{\hat{s}_{t_j}\bigl(A(x)\bigr)},
+\label{eq:coexit-progress}
+\end{equation}
+where $A(x)$ holds the running types at time $T+x$ (Section~\ref{sec:model-slowdown}).
+In the prediction, queued requests start at their shallow exits once their server is idle, and under \textsc{wait}, $r$ starts in the same way after the first completion. Under a pause decision, LLaMA runs until the profiled time of its next preemption point and then makes no progress until no other request runs. The prediction is deterministic and uses only inputs known at time $T$.
+
+Step~6 (deadline misses) takes the finish times $x_j(o)$ and the deadlines $d_j$ and returns the number of predicted deadline misses,
+\begin{equation}
+L(o)=\sum_{j\in J(o)}\mathbf{1}\bigl[T+x_j(o)>d_j\bigr],
+\label{eq:coexit-late}
+\end{equation}
+where $J(o)$ holds every request in the prediction and $\mathbf{1}[\cdot]$ is the indicator function. We score a decision by this number because a late request counts as a miss and has zero depth (Eq.~(\ref{eq:model-metrics})).
+
+\textbf{Deadline-Aware Exit Selection.} Step~7 (exit selection) takes the predicted deadline misses and returns
+\begin{equation}
+o^\ast=\min_{\prec}\Bigl\{o\in\mathcal{O}_r \,\Bigm|\, L(o)=\min_{o'\in\mathcal{O}_r}L(o')\Bigr\},
+\label{eq:coexit-choice}
+\end{equation}
+where ties go to the earliest decision in the order $p_r^{\max}\prec t_r^{\max}\prec p_r^{\min}\prec t_r^{\min}\prec\textsc{wait}$. Exit depth thus matters only among decisions with equally many predicted misses. At the same exit, the pause comes first, because $r$ then runs without slowdown from LLaMA, so CoExit-LP pauses LLaMA whenever a pause and a co-run at that exit tie.
+After selecting a pause, CoExit-LP starts no request until LLaMA has paused and then decides again.
+
