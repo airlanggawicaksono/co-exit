@@ -84,6 +84,12 @@
 "coexit.board.families.fake:BASE_ALLOC_MB:900.0" = "fake adapter memory model (legacy fake_adapter.py:23-31); test double"
 "coexit.board.families.fake:ACT_PER_DEPTH_MB:0.5" = "fake adapter memory model (legacy fake_adapter.py:23-31); test double"
 
+"coexit.board.sysfs:HELLO_TIMEOUT_S:15.0" = "operational timeout: wait for the root helper hello before SudoError (legacy sysfs.py:26); does not touch any measurement"
+"coexit.board.sysfs:REQUEST_TIMEOUT_S:10.0" = "operational timeout: wait for one root helper reply (legacy sysfs.py:27)"
+"coexit.board.clocks:RUN_TIMEOUT_S:30.0" = "operational timeout: nvpmodel -q / jetson_clocks, nvpmodel -m gets 2x (legacy clocks.py:61, :75)"
+"coexit.board.clocks:CUR_FREQ_DELAY_S:0.05" = "operational: cur_freq read delay after the min/max writes (legacy clocks.py:27)"
+"coexit.board.telemetry:FLUSH_EVERY_NS:5000000000" = "operational: telemetry flush period of 5 s (legacy telemetry.py:28)"
+
 [board_only]
 "coexit.board.families.bert:*" = "real BERT adapter: needs torch, transformers and the board checkout; runs only on the Jetson"
 "coexit.board.families.llama:*" = "real LLaMA adapter: needs torch, transformers and the HF cache; runs only on the Jetson"

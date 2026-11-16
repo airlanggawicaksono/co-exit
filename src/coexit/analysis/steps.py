@@ -134,7 +134,7 @@ _PROF_CSV = tuple(
 _TYPES = f"{_PROF}/types.json"
 _FROZEN = "data/frozen"
 _STYLE = "src/coexit/analysis/figures/style.py"
-_BOARD_FILES = ("runs", "reps", "summary", "lp", "family_counts")
+_BOARD_FILES = ("runs", "reps", "summary", "lp")
 # numbers module -> inputs (PLAN_v1 sec. 4a, v1.1 A4: raw sets only for the modules that read raw rows).
 _NUMBERS: dict[str, tuple[str, ...]] = {
     "slowdown": ("set:profiling", *_derived("profiling"), _FROZEN),
