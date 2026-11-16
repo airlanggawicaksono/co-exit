@@ -1,0 +1,14 @@
+{
+  "code_dirs": {
+    "bert": "/home/<user>/<checkout>/AnyTimeBert/reference/finetune-static/models",
+    "yolo": "/home/<user>/<checkout>/AnyTimeYolo"
+  },
+  "hf_home": "/home/<user>/.cache/huggingface",
+  "dataset_dirs": {
+    "bert": "/home/<user>/<data>/SST-2",
+    "yolo": "/home/<user>/<data>/coco",
+    "llama": "/home/<user>/.cache/huggingface/datasets"
+  },
+  "root_helper_path": "/opt/coexit/root_helper.py",
+  "venv_python": "/home/<user>/<venv>/bin/python"
+}

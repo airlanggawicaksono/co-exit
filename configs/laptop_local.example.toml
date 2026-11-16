@@ -1,0 +1,4 @@
+# Copy to configs/laptop_local.toml (gitignored) and set the paths of this laptop.
+legacy_repo = "D:/earlyexit/EarlyExitMonoRepo"
+legacy_root = "D:/earlyexit/jetson_backup_20261020"
+legacy_code = "D:/earlyexit/coexit_legacy"

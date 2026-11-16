@@ -1,0 +1,29 @@
+# Analysis configuration. The ONLY run selector: run order matters (the first kept condition id wins,
+# legacy exp2/analyze/run3.py:204-209).
+log_level = "INFO"
+theta_step = 0.1
+
+[sets.profiling]
+kind = "profiling"
+runs = ["legacy_run1", "legacy_run1b", "legacy_run1d", "legacy_run1e"]
+
+[sets.main]
+kind = "board"
+runs = ["legacy_run3", "legacy_run3x", "legacy_run3_nogate", "legacy_run3lp"]
+
+[sets.dl201]
+kind = "board"
+runs = ["legacy_run3dl_201"]
+
+[sets.dl670]
+kind = "board"
+runs = ["legacy_run3dl_670"]
+
+# Figure style, from the legacy exp2/analyze/figures.py _style (:80-84), PRINT_RC (:748-750) and the heatmap (:267, :276).
+[figure]
+font_size_pt = 10
+print_font_size_pt = 11
+heatmap_font_size_pt = 9.6
+pdf_fonttype = 42
+png_dpi = 200
+white_text_luminance = 0.45

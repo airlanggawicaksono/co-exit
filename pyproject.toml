@@ -1,0 +1,98 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "coexit"
+version = "0.1.0"
+description = "CoExit: deadline-aware exit choice for co-running early-exit DNNs on an embedded GPU"
+requires-python = ">=3.10"
+dependencies = ["pydantic==2.13.4", "numpy>=1.26,<3"]
+
+[project.optional-dependencies]
+analysis = ["matplotlib>=3.9"]
+# torch is never listed: the board venv already has the NVIDIA build.
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src", "."]
+testpaths = ["tests"]
+markers = [
+    "data: needs data/raw (fails through conftest.need, never skips)",
+    "build: needs outputs/derived (fails through conftest.need, never skips)",
+]
+
+[tool.ruff]
+line-length = 110
+target-version = "py310"
+extend-exclude = ["paper", "data", "outputs", "runs"]
+
+[tool.ruff.lint]
+extend-select = ["B", "C90", "D", "I", "N", "UP", "SIM", "TID", "RUF", "PLR09"]
+ignore = ["D105", "D107"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
+
+[tool.ruff.lint.pylint]
+max-args = 6
+max-branches = 12
+max-statements = 50
+
+[tool.ruff.lint.flake8-tidy-imports]
+ban-relative-imports = "all"
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"torch".msg = "torch is allowed only in coexit.board.families"
+"transformers".msg = "transformers is allowed only in coexit.board.families"
+"cv2".msg = "cv2 is allowed only in coexit.board.families"
+"datasets".msg = "datasets is allowed only in coexit.board.families"
+
+[tool.ruff.lint.per-file-ignores]
+"src/coexit/board/families/*.py" = ["TID251"]
+"tests/**/*.py" = ["D"]
+"tools/**/*.py" = ["D"]
+
+[tool.importlinter]
+root_package = "coexit"
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "core is pure"
+type = "forbidden"
+source_modules = ["coexit.core"]
+forbidden_modules = ["coexit.shared", "coexit.board", "coexit.analysis", "coexit.simrun"]
+
+[[tool.importlinter.contracts]]
+name = "shared imports only core"
+type = "forbidden"
+source_modules = ["coexit.shared"]
+forbidden_modules = ["coexit.board", "coexit.analysis", "coexit.simrun"]
+
+[[tool.importlinter.contracts]]
+name = "board and analysis are independent"
+type = "independence"
+modules = ["coexit.board", "coexit.analysis"]
+
+[[tool.importlinter.contracts]]
+name = "simrun imports only core and shared"
+type = "forbidden"
+source_modules = ["coexit.simrun"]
+forbidden_modules = ["coexit.board", "coexit.analysis"]
+
+[tool.coverage.run]
+source = ["src/coexit"]
+parallel = true
+data_file = "outputs/derived/.coverage"
+
+[tool.coverage.report]
+show_missing = true
+
+[tool.vulture]
+paths = ["src", "tools/dod/vulture_whitelist.py"]
+min_confidence = 60

@@ -1,0 +1,83 @@
+# Verbatim copies of EarlyExitMonoRepo/exp2/frozen/run2 (the files the legacy board runs read).
+# sha256 is over the uncompressed bytes; check = key in freeze.json inputs; match = sha equal.
+
+[[file]]
+path = "types.json"
+source = "EarlyExitMonoRepo/exp2/frozen/run2/types.json"
+bytes = 1203210
+sha256 = "efee085624b9a18b9639bb05a99d8eb8086cc9fc99f4c64f4d8f050dfa47dcc3"
+stored_as = "types.json.gz"
+check = "freeze.json inputs.types_sha256"
+match = true
+
+[[file]]
+path = "slowdown.json"
+source = "EarlyExitMonoRepo/exp2/frozen/run2/slowdown.json"
+bytes = 9995
+sha256 = "80b9eb5f7ed398398f762ef84cb9167e7e6910f2cb2e69be0dc4e1c4c3180e55"
+stored_as = "slowdown.json"
+check = "freeze.json inputs.slowdown_sha256"
+match = true
+
+[[file]]
+path = "slowdown_heldout_cells.json"
+source = "EarlyExitMonoRepo/exp2/frozen/run2/slowdown_heldout_cells.json"
+bytes = 1242
+sha256 = "422f9bbdc12c9f13fc554eb6d6fb3f49e72ae63dd4aad7d10bb0f650199a757e"
+stored_as = "slowdown_heldout_cells.json"
+check = "none (no freeze entry)"
+match = "n/a"
+
+[[file]]
+path = "run1_csv/corun.csv"
+source = "EarlyExitMonoRepo/exp2/frozen/run2/run1_csv/corun.csv"
+bytes = 97684
+sha256 = "e2924f496d4a5efab64a7cf4ac112ff0d459b2c46c00d505dcd375e0729bdf40"
+stored_as = "run1_csv/corun.csv"
+check = "freeze.json inputs.corun_sha256"
+match = true
+
+[[file]]
+path = "run1_csv/corun_samples.csv"
+source = "EarlyExitMonoRepo/exp2/frozen/run2/run1_csv/corun_samples.csv"
+bytes = 3226870
+sha256 = "585c7c7b532613a93be9ed069a62b6c4fd86fdea1edb5e28e5c7a2a638e2075b"
+stored_as = "run1_csv/corun_samples.csv.gz"
+check = "none (no freeze entry)"
+match = "n/a"
+
+[[file]]
+path = "run1_csv/solo.csv"
+source = "EarlyExitMonoRepo/exp2/frozen/run2/run1_csv/solo.csv"
+bytes = 17135
+sha256 = "ea080cc9a5a2f73d5bb83ffa36a6eccc0715ae3096b52a787023bd688b9a88c3"
+stored_as = "run1_csv/solo.csv"
+check = "freeze.json inputs.solo_sha256"
+match = true
+
+[[file]]
+path = "run1_csv/solo_samples.csv"
+source = "EarlyExitMonoRepo/exp2/frozen/run2/run1_csv/solo_samples.csv"
+bytes = 1210640
+sha256 = "99401b5bca026971b426baaf134659450fc79059360e0526404a1d9cc04f4607"
+stored_as = "run1_csv/solo_samples.csv.gz"
+check = "none (no freeze entry)"
+match = "n/a"
+
+[[file]]
+path = "run1_csv/ckpt.csv"
+source = "EarlyExitMonoRepo/exp2/frozen/run2/run1_csv/ckpt.csv"
+bytes = 19060
+sha256 = "11b396a24060b60bcaf1ad0119b9d50e144c03b23096bf146b56150fd626e319"
+stored_as = "run1_csv/ckpt.csv"
+check = "none (no freeze entry)"
+match = "n/a"
+
+[[file]]
+path = "run1_csv/mem.csv"
+source = "EarlyExitMonoRepo/exp2/frozen/run2/run1_csv/mem.csv"
+bytes = 168
+sha256 = "e8cd6c8da16c6358789bd44a5b9d8ab4fe78f6facc5d2034f580557673b7b69b"
+stored_as = "run1_csv/mem.csv"
+check = "none (no freeze entry)"
+match = "n/a"
