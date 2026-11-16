@@ -1,0 +1,56 @@
+{
+  "schema": "exp2.manifest/1",
+  "condition_id": "A_p_rho060_greedy_r1",
+  "mode": "open",
+  "arm": "pinned",
+  "gpu_mhz": 1020,
+  "emc_mhz": 3199.0,
+  "t_wall_start_ns": 1792734757582939968,
+  "t_mono_start_ns": 239222309349389,
+  "t_mono_end_ns": 239294798753340,
+  "settle_s": 5.0,
+  "valid": true,
+  "invalid_reason": null,
+  "board_readback": {
+    "gpu_mhz": 1020,
+    "emc_mhz": 3199.0,
+    "governor_free": false
+  },
+  "n_requests": 550,
+  "n_warmup": 50,
+  "seed": 20261023,
+  "policy_key": "greedy",
+  "policy_spec": {
+    "name": "greedy",
+    "k_short": null,
+    "k_long": null,
+    "order": "fcfs",
+    "lane_cap": null,
+    "f_rule": "static",
+    "f_mhz": 1020,
+    "params": {
+      "exit_rule": "greedy",
+      "tau_stat": "p95"
+    }
+  },
+  "freeze_condition_id": "run3_A_p_rho060",
+  "workload": {
+    "name": "mixA",
+    "types": [
+      "bert:23",
+      "yolo:5"
+    ],
+    "probs": [
+      0.5,
+      0.5
+    ],
+    "rho": 0.6,
+    "arrival": "poisson",
+    "cv_a": 1.0,
+    "rate_per_s": 8.55710216805127
+  },
+  "alpha": null,
+  "cell": null,
+  "split": null,
+  "repeat": 1
+}

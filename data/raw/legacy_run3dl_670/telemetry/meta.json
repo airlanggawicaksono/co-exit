@@ -1,0 +1,30 @@
+{
+ "schema": "exp2.telemetry_meta/1",
+ "vdd_in": {
+  "hwmon": "/sys/class/hwmon/hwmon1",
+  "channel": 1,
+  "label": "VDD_IN",
+  "update_interval_ms": 1,
+  "samples": 512
+ },
+ "target_hz": 20,
+ "achieved_hz": 20.0,
+ "clocks_target_hz": 1,
+ "devfreq": "/sys/class/devfreq/17000000.gpu",
+ "emc_source": "tegrastats",
+ "thermal_zones": [
+  "cpu-thermal",
+  "cv0-thermal",
+  "cv1-thermal",
+  "cv2-thermal",
+  "gpu-thermal",
+  "soc0-thermal",
+  "soc1-thermal",
+  "soc2-thermal",
+  "tj-thermal"
+ ],
+ "boot_id": "b52995d6-dc9e-4036-8a74-2d75d601c241",
+ "t_mono_start_ns": 142195947716330,
+ "t_wall_start_ns": 1793123231819496760,
+ "n_rows": 82993
+}

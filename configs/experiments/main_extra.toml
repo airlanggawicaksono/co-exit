@@ -1,0 +1,26 @@
+# Layer 3: two extra repeats of EdgeServing and CoExit (legacy Run 3x: plan_run3_extra.json, session_run3x,
+# board build eb0447f). 7 cells x 2 methods x 2 repeats = 28 conditions.
+# The plan draws the order of a 5-repeat plan, then keeps repeats 3 and 4 only (repeats 0-2 ran in main.toml),
+# so every kept condition has its place and its seed (seed_base + repeat) of the full 5-repeat plan.
+# Build: python -m coexit plan configs/experiments/main_extra.toml --out <dir>
+# gpu_mhz, n_requests, n_warmup, seed_base, order_seed_offset and condition_prefix come from
+# configs/defaults.toml [experiment_defaults.open]; a key set here wins.
+
+[experiment]
+kind = "open"
+name = "main_extra"
+reps = 5
+keep_repeats = [3, 4]
+# Method order is load-bearing: one PCG64 permutes each repeat block in cells x methods order, so another order
+# gives another run order. List methods in defaults.toml method_order (the resolver refuses any other order).
+methods = ["edgeserving", "coexit"]
+# Cell order is load-bearing for the same reason (legacy plan_run3.py:49-51 CELLS).
+cells = [
+    { mix = "A", arrival = "poisson", cv_a = 1.0, rho = 0.6 },
+    { mix = "A", arrival = "poisson", cv_a = 1.0, rho = 0.9 },
+    { mix = "A", arrival = "poisson", cv_a = 1.0, rho = 1.2 },
+    { mix = "B", arrival = "poisson", cv_a = 1.0, rho = 0.6 },
+    { mix = "B", arrival = "poisson", cv_a = 1.0, rho = 0.9 },
+    { mix = "B", arrival = "poisson", cv_a = 1.0, rho = 1.2 },
+    { mix = "B", arrival = "gamma", cv_a = 2.0, rho = 0.9 },
+]

@@ -1,0 +1,32 @@
+{
+  "schema": "exp2.manifest/1",
+  "condition_id": "solo_llama-15_f816_r0",
+  "mode": "closed",
+  "arm": "pinned",
+  "gpu_mhz": 816,
+  "emc_mhz": 3199.0,
+  "t_wall_start_ns": 1792459560453086909,
+  "t_mono_start_ns": 3032490175613,
+  "t_mono_end_ns": 3067843446132,
+  "settle_s": 5.0,
+  "valid": true,
+  "invalid_reason": null,
+  "board_readback": {
+    "gpu_mhz": 816,
+    "emc_mhz": 3199.0,
+    "governor_free": false
+  },
+  "n_requests": 17,
+  "n_warmup": 5,
+  "seed": null,
+  "policy_key": null,
+  "policy_spec": null,
+  "freeze_condition_id": null,
+  "workload": null,
+  "alpha": null,
+  "cell": [
+    "llama:15"
+  ],
+  "split": "solo",
+  "repeat": 0
+}

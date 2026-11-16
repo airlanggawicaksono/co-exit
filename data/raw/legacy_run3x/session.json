@@ -1,0 +1,242 @@
+{
+  "schema": "exp2.session/1",
+  "session_id": "s20261023T082225",
+  "plan_sha256": "250602f2f10719b4d7ba81061b45415371bddf43bccae7efd8ace5b76e5fe66d",
+  "plan_kind": "open",
+  "freeze_content_sha256": "b9381c4e357755cf96804e410de1d4ddbd5f7b2dea8e2b9a09025a752e7b14ed",
+  "t_wall_start_ns": 1792743745686454517,
+  "t_mono_start_ns": 248210412882787,
+  "t_wall_end_ns": 1792748811051403996,
+  "git": {
+    "commit": "eb0447fc90135b2771f11a57419348339dd561bf",
+    "dirty": false,
+    "diff_sha256": null
+  },
+  "host": {
+    "python": "3.10.12",
+    "numpy": "1.26.1",
+    "platform": "linux-aarch64",
+    "boot_id": "64af3ede-2b5b-4520-9be8-66156cc48467"
+  },
+  "board": {
+    "dry": false,
+    "snapshot_start": {
+      "power_mode_name": "MAXN_SUPER",
+      "power_mode_id": 2,
+      "boot_id": "64af3ede-2b5b-4520-9be8-66156cc48467",
+      "gpu_min_hz": 1020000000,
+      "gpu_max_hz": 1020000000,
+      "gpu_cur_hz": 1020000000,
+      "emc_rate_hz": 3199000000,
+      "emc_min_rate_hz": 204000000,
+      "emc_max_rate_hz": 3199000000,
+      "emc_mrq_rate_locked": 1,
+      "emc_state": 1,
+      "bwmgr_halt": 1
+    },
+    "snapshot_end": {
+      "power_mode_name": "MAXN_SUPER",
+      "power_mode_id": 2,
+      "boot_id": "64af3ede-2b5b-4520-9be8-66156cc48467",
+      "gpu_min_hz": 1020000000,
+      "gpu_max_hz": 1020000000,
+      "gpu_cur_hz": 1020000000,
+      "emc_rate_hz": 3199000000,
+      "emc_min_rate_hz": 204000000,
+      "emc_max_rate_hz": 3199000000,
+      "emc_mrq_rate_locked": 1,
+      "emc_state": 1,
+      "bwmgr_halt": 1
+    },
+    "jetson_clocks_store": "/home/earlyexp/exp2_runs/run3/session_run3x/jetson_clocks.store"
+  },
+  "idle": {
+    "pre": {
+      "t0_ns": 248215640047976,
+      "t1_ns": 248245652070819,
+      "gpu_mhz": 1020
+    },
+    "resident": {
+      "t0_ns": 248405151846646,
+      "t1_ns": 248435181897187,
+      "gpu_mhz": 1020
+    }
+  },
+  "servers": {
+    "bert": {
+      "pid": 184227,
+      "t_spawn_ns": 248245652619010,
+      "t_ready_ns": 248282001691333,
+      "t_spawn_wall_ns": 1792743780926209045,
+      "ready": {
+        "op": "ready",
+        "family": "bert",
+        "pid": 184227,
+        "exits_warmed": [
+          5,
+          23
+        ],
+        "warmup": {
+          "load_s": 19.35800269,
+          "first_infer_s": {
+            "5": 0.680013746,
+            "23": 0.075967443
+          },
+          "n_warm": {
+            "5": 20,
+            "23": 20
+          },
+          "cv_last5": {
+            "5": 0.004791603287142612,
+            "23": 0.005647453155668774
+          },
+          "act_mb": {
+            "5": 4.00341796875,
+            "23": 6.00341796875
+          },
+          "inductor_cache_files_at_start": 1287
+        },
+        "input_source": "per_request",
+        "versions": {
+          "python": "3.10.12",
+          "torch": "2.8.0",
+          "transformers": "5.10.2",
+          "cuda": "12.6",
+          "compile": "on"
+        },
+        "mem": {
+          "torch_reserved_mb": 1396.0,
+          "rss_mb": 2282.7109375
+        },
+        "t_ready_ns": 248281980601104
+      }
+    },
+    "llama": {
+      "pid": 184337,
+      "t_spawn_ns": 248282001932626,
+      "t_ready_ns": 248359923142541,
+      "t_spawn_wall_ns": 1792743817275523141,
+      "ready": {
+        "op": "ready",
+        "family": "llama",
+        "pid": 184337,
+        "exits_warmed": [
+          3,
+          15
+        ],
+        "warmup": {
+          "load_s": 20.381727262,
+          "first_infer_s": {
+            "3": 4.180613817,
+            "15": 1.705701158
+          },
+          "n_warm": {
+            "3": 20,
+            "15": 20
+          },
+          "cv_last5": {
+            "3": 0.002654571481415674,
+            "15": 0.0004110060803530307
+          },
+          "act_mb": {
+            "3": 7.033203125,
+            "15": 12.033203125
+          },
+          "inductor_cache_files_at_start": 1287
+        },
+        "input_source": "per_request",
+        "versions": {
+          "python": "3.10.12",
+          "torch": "2.8.0",
+          "transformers": "5.10.2",
+          "cuda": "12.6",
+          "compile": "on"
+        },
+        "mem": {
+          "torch_reserved_mb": 2388.0,
+          "rss_mb": 3716.39453125
+        },
+        "t_ready_ns": 248359898827762
+      }
+    },
+    "yolo": {
+      "pid": 184547,
+      "t_spawn_ns": 248359923313526,
+      "t_ready_ns": 248400079595621,
+      "t_spawn_wall_ns": 1792743895196904297,
+      "ready": {
+        "op": "ready",
+        "family": "yolo",
+        "pid": 184547,
+        "exits_warmed": [
+          1,
+          5
+        ],
+        "warmup": {
+          "load_s": 10.269167457,
+          "first_infer_s": {
+            "1": 9.808551038,
+            "5": 8.589938545
+          },
+          "n_warm": {
+            "1": 20,
+            "5": 20
+          },
+          "cv_last5": {
+            "1": 0.01180763431671313,
+            "5": 0.007738508028115732
+          },
+          "act_mb": {
+            "1": 63.5,
+            "5": 63.5
+          },
+          "inductor_cache_files_at_start": 1287
+        },
+        "input_source": "per_request",
+        "versions": {
+          "python": "3.10.12",
+          "torch": "2.8.0",
+          "transformers": null,
+          "cuda": "12.6",
+          "compile": "on"
+        },
+        "mem": {
+          "torch_reserved_mb": 260.0,
+          "rss_mb": 1548.59765625
+        },
+        "t_ready_ns": 248400066847403
+      }
+    }
+  },
+  "conditions": [
+    "B_g20_rho090_coexit_r3",
+    "B_g20_rho090_edgeserving_r3",
+    "B_p_rho060_coexit_r3",
+    "A_p_rho090_edgeserving_r3",
+    "B_p_rho060_edgeserving_r3",
+    "A_p_rho090_coexit_r3",
+    "B_p_rho090_coexit_r3",
+    "A_p_rho120_edgeserving_r3",
+    "B_p_rho090_edgeserving_r3",
+    "A_p_rho060_coexit_r3",
+    "B_p_rho120_edgeserving_r3",
+    "B_p_rho120_coexit_r3",
+    "A_p_rho120_coexit_r3",
+    "A_p_rho060_edgeserving_r3",
+    "B_p_rho120_coexit_r4",
+    "B_g20_rho090_edgeserving_r4",
+    "B_p_rho090_coexit_r4",
+    "A_p_rho090_edgeserving_r4",
+    "B_p_rho060_edgeserving_r4",
+    "B_p_rho120_edgeserving_r4",
+    "A_p_rho060_edgeserving_r4",
+    "A_p_rho120_coexit_r4",
+    "A_p_rho120_edgeserving_r4",
+    "B_p_rho090_edgeserving_r4",
+    "A_p_rho060_coexit_r4",
+    "B_p_rho060_coexit_r4",
+    "B_g20_rho090_coexit_r4",
+    "A_p_rho090_coexit_r4"
+  ],
+  "exit_code": 0
+}

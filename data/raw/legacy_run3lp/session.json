@@ -1,0 +1,284 @@
+{
+  "schema": "exp2.session/1",
+  "session_id": "s20261025T183453",
+  "plan_sha256": "6390d0ff00dce4ece4e8567e0ce6bb2e1454b358a04de0baaecce862fba1e774",
+  "plan_kind": "open",
+  "freeze_content_sha256": "b9381c4e357755cf96804e410de1d4ddbd5f7b2dea8e2b9a09025a752e7b14ed",
+  "t_wall_start_ns": 1792953293082233201,
+  "t_mono_start_ns": 129436354779319,
+  "t_wall_end_ns": 1792965926177281770,
+  "git": {
+    "commit": "7cd16169b1fbdae68dc958746f987c903179c216",
+    "dirty": false,
+    "diff_sha256": null
+  },
+  "host": {
+    "python": "3.10.12",
+    "numpy": "1.26.1",
+    "platform": "linux-aarch64",
+    "boot_id": "91f18d49-35ae-48f5-a03b-a18f403b2cbc"
+  },
+  "board": {
+    "dry": false,
+    "snapshot_start": {
+      "power_mode_name": "MAXN_SUPER",
+      "power_mode_id": 2,
+      "boot_id": "91f18d49-35ae-48f5-a03b-a18f403b2cbc",
+      "gpu_min_hz": 1020000000,
+      "gpu_max_hz": 1020000000,
+      "gpu_cur_hz": 1020000000,
+      "emc_rate_hz": 3199000000,
+      "emc_min_rate_hz": 204000000,
+      "emc_max_rate_hz": 3199000000,
+      "emc_mrq_rate_locked": 1,
+      "emc_state": 1,
+      "bwmgr_halt": 1
+    },
+    "snapshot_end": {
+      "power_mode_name": "MAXN_SUPER",
+      "power_mode_id": 2,
+      "boot_id": "91f18d49-35ae-48f5-a03b-a18f403b2cbc",
+      "gpu_min_hz": 1020000000,
+      "gpu_max_hz": 1020000000,
+      "gpu_cur_hz": 1020000000,
+      "emc_rate_hz": 3199000000,
+      "emc_min_rate_hz": 204000000,
+      "emc_max_rate_hz": 3199000000,
+      "emc_mrq_rate_locked": 1,
+      "emc_state": 1,
+      "bwmgr_halt": 1
+    },
+    "jetson_clocks_store": "/home/earlyexp/exp2_runs/run3lp/session_run3lp/jetson_clocks.store"
+  },
+  "idle": {
+    "pre": {
+      "t0_ns": 129441562719889,
+      "t1_ns": 129471564058508,
+      "gpu_mhz": 1020
+    },
+    "resident": {
+      "t0_ns": 129631476040348,
+      "t1_ns": 129661506096541,
+      "gpu_mhz": 1020
+    }
+  },
+  "servers": {
+    "bert": {
+      "pid": 10869,
+      "t_spawn_ns": 129471564563545,
+      "t_ready_ns": 129503896463606,
+      "t_spawn_wall_ns": 1792953328292043476,
+      "ready": {
+        "op": "ready",
+        "family": "bert",
+        "pid": 10869,
+        "exits_warmed": [
+          5,
+          23
+        ],
+        "warmup": {
+          "load_s": 19.34971006,
+          "first_infer_s": {
+            "5": 0.698805515,
+            "23": 0.076128598
+          },
+          "n_warm": {
+            "5": 20,
+            "23": 20
+          },
+          "cv_last5": {
+            "5": 0.012480377329042848,
+            "23": 0.01179759879756976
+          },
+          "act_mb": {
+            "5": 4.00341796875,
+            "23": 6.00341796875
+          },
+          "inductor_cache_files_at_start": 1287
+        },
+        "input_source": "per_request",
+        "versions": {
+          "python": "3.10.12",
+          "torch": "2.8.0",
+          "transformers": "5.10.2",
+          "cuda": "12.6",
+          "compile": "on"
+        },
+        "mem": {
+          "torch_reserved_mb": 1396.0,
+          "rss_mb": 2301.42578125
+        },
+        "t_ready_ns": 129503888052888
+      }
+    },
+    "llama": {
+      "pid": 10987,
+      "t_spawn_ns": 129503896692092,
+      "t_ready_ns": 129581104717169,
+      "t_spawn_wall_ns": 1792953360624172119,
+      "ready": {
+        "op": "ready",
+        "family": "llama",
+        "pid": 10987,
+        "exits_warmed": [
+          3,
+          15
+        ],
+        "warmup": {
+          "load_s": 19.174476518,
+          "first_infer_s": {
+            "3": 4.234489015,
+            "15": 1.73714902
+          },
+          "n_warm": {
+            "3": 20,
+            "15": 20
+          },
+          "cv_last5": {
+            "3": 0.0033018166631119763,
+            "15": 0.0009033410149511174
+          },
+          "act_mb": {
+            "3": 7.033203125,
+            "15": 12.033203125
+          },
+          "inductor_cache_files_at_start": 1287
+        },
+        "input_source": "per_request",
+        "versions": {
+          "python": "3.10.12",
+          "torch": "2.8.0",
+          "transformers": "5.10.2",
+          "cuda": "12.6",
+          "compile": "on"
+        },
+        "mem": {
+          "torch_reserved_mb": 2388.0,
+          "rss_mb": 3723.4140625
+        },
+        "t_ready_ns": 129581095032017
+      }
+    },
+    "yolo": {
+      "pid": 11242,
+      "t_spawn_ns": 129581104887542,
+      "t_ready_ns": 129626402099664,
+      "t_spawn_wall_ns": 1792953437832368049,
+      "ready": {
+        "op": "ready",
+        "family": "yolo",
+        "pid": 11242,
+        "exits_warmed": [
+          1,
+          5
+        ],
+        "warmup": {
+          "load_s": 10.358551906,
+          "first_infer_s": {
+            "1": 9.856032017,
+            "5": 8.139890653
+          },
+          "n_warm": {
+            "1": 20,
+            "5": 20
+          },
+          "cv_last5": {
+            "1": 0.015828565162140287,
+            "5": 0.00543999023556366
+          },
+          "act_mb": {
+            "1": 63.5,
+            "5": 63.5
+          },
+          "inductor_cache_files_at_start": 1287
+        },
+        "input_source": "per_request",
+        "versions": {
+          "python": "3.10.12",
+          "torch": "2.8.0",
+          "transformers": null,
+          "cuda": "12.6",
+          "compile": "on"
+        },
+        "mem": {
+          "torch_reserved_mb": 260.0,
+          "rss_mb": 1586.12109375
+        },
+        "t_ready_ns": 129626381031619
+      }
+    }
+  },
+  "conditions": [
+    "B_p_rho090_edgeserving_lp_r0",
+    "B_p_rho060_edgeserving_lp_r0",
+    "B_p_rho120_edgeserving_lp_r0",
+    "B_p_rho120_coexit_lp_r0",
+    "B_g20_rho090_edgeserving_lp_r0",
+    "B_g20_rho090_coexit_lp_r0",
+    "A_p_rho060_coexit_lp_r0",
+    "B_p_rho060_coexit_lp_r0",
+    "A_p_rho090_coexit_lp_r0",
+    "A_p_rho120_edgeserving_lp_r0",
+    "B_p_rho090_coexit_lp_r0",
+    "A_p_rho090_edgeserving_lp_r0",
+    "A_p_rho120_coexit_lp_r0",
+    "A_p_rho060_edgeserving_lp_r0",
+    "A_p_rho120_coexit_lp_r1",
+    "B_p_rho120_edgeserving_lp_r1",
+    "A_p_rho060_edgeserving_lp_r1",
+    "B_g20_rho090_coexit_lp_r1",
+    "A_p_rho060_coexit_lp_r1",
+    "B_p_rho090_coexit_lp_r1",
+    "B_g20_rho090_edgeserving_lp_r1",
+    "B_p_rho060_edgeserving_lp_r1",
+    "B_p_rho120_coexit_lp_r1",
+    "B_p_rho090_edgeserving_lp_r1",
+    "A_p_rho090_edgeserving_lp_r1",
+    "B_p_rho060_coexit_lp_r1",
+    "A_p_rho090_coexit_lp_r1",
+    "A_p_rho120_edgeserving_lp_r1",
+    "B_g20_rho090_edgeserving_lp_r2",
+    "A_p_rho090_edgeserving_lp_r2",
+    "B_p_rho090_coexit_lp_r2",
+    "A_p_rho090_coexit_lp_r2",
+    "B_g20_rho090_coexit_lp_r2",
+    "B_p_rho060_coexit_lp_r2",
+    "A_p_rho120_coexit_lp_r2",
+    "B_p_rho090_edgeserving_lp_r2",
+    "B_p_rho060_edgeserving_lp_r2",
+    "A_p_rho120_edgeserving_lp_r2",
+    "B_p_rho120_coexit_lp_r2",
+    "B_p_rho120_edgeserving_lp_r2",
+    "A_p_rho060_edgeserving_lp_r2",
+    "A_p_rho060_coexit_lp_r2",
+    "B_g20_rho090_coexit_lp_r3",
+    "B_g20_rho090_edgeserving_lp_r3",
+    "B_p_rho060_coexit_lp_r3",
+    "A_p_rho090_edgeserving_lp_r3",
+    "B_p_rho060_edgeserving_lp_r3",
+    "A_p_rho090_coexit_lp_r3",
+    "B_p_rho090_coexit_lp_r3",
+    "A_p_rho120_edgeserving_lp_r3",
+    "B_p_rho090_edgeserving_lp_r3",
+    "A_p_rho060_coexit_lp_r3",
+    "B_p_rho120_edgeserving_lp_r3",
+    "B_p_rho120_coexit_lp_r3",
+    "A_p_rho120_coexit_lp_r3",
+    "A_p_rho060_edgeserving_lp_r3",
+    "B_p_rho120_coexit_lp_r4",
+    "B_g20_rho090_edgeserving_lp_r4",
+    "B_p_rho090_coexit_lp_r4",
+    "A_p_rho090_edgeserving_lp_r4",
+    "B_p_rho060_edgeserving_lp_r4",
+    "B_p_rho120_edgeserving_lp_r4",
+    "A_p_rho060_edgeserving_lp_r4",
+    "A_p_rho120_coexit_lp_r4",
+    "A_p_rho120_edgeserving_lp_r4",
+    "B_p_rho090_edgeserving_lp_r4",
+    "A_p_rho060_coexit_lp_r4",
+    "B_p_rho060_coexit_lp_r4",
+    "B_g20_rho090_coexit_lp_r4",
+    "A_p_rho090_coexit_lp_r4"
+  ],
+  "exit_code": 0
+}

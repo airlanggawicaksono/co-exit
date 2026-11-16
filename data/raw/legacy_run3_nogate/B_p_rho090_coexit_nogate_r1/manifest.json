@@ -1,0 +1,59 @@
+{
+  "schema": "exp2.manifest/1",
+  "condition_id": "B_p_rho090_coexit_nogate_r1",
+  "mode": "open",
+  "arm": "pinned",
+  "gpu_mhz": 1020,
+  "emc_mhz": 3199.0,
+  "t_wall_start_ns": 1792751119711479632,
+  "t_mono_start_ns": 255584437889885,
+  "t_mono_end_ns": 255851147758414,
+  "settle_s": 5.0,
+  "valid": true,
+  "invalid_reason": null,
+  "board_readback": {
+    "gpu_mhz": 1020,
+    "emc_mhz": 3199.0,
+    "governor_free": false
+  },
+  "n_requests": 550,
+  "n_warmup": 50,
+  "seed": 20261023,
+  "policy_key": "coexit_nogate",
+  "policy_spec": {
+    "name": "coexit_nogate",
+    "k_short": null,
+    "k_long": null,
+    "order": "fcfs",
+    "lane_cap": null,
+    "f_rule": "static",
+    "f_mhz": 1020,
+    "params": {
+      "exit_rule": "coexit",
+      "tau_stat": "p95",
+      "cap_margin": -1.0
+    }
+  },
+  "freeze_condition_id": "run3_B_p_rho090",
+  "workload": {
+    "name": "mixB",
+    "types": [
+      "llama:15",
+      "bert:23",
+      "yolo:5"
+    ],
+    "probs": [
+      0.2,
+      0.4,
+      0.4
+    ],
+    "rho": 0.9,
+    "arrival": "poisson",
+    "cv_a": 1.0,
+    "rate_per_s": 2.2288267198679206
+  },
+  "alpha": null,
+  "cell": null,
+  "split": null,
+  "repeat": 1
+}

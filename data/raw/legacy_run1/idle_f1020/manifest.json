@@ -1,0 +1,30 @@
+{
+  "schema": "exp2.manifest/1",
+  "condition_id": "idle_f1020",
+  "mode": "idle",
+  "arm": "pinned",
+  "gpu_mhz": 1020,
+  "emc_mhz": 3199.0,
+  "t_wall_start_ns": 1792457689507921098,
+  "t_mono_start_ns": 1161545010378,
+  "t_mono_end_ns": 1196645164985,
+  "settle_s": 5.0,
+  "valid": true,
+  "invalid_reason": null,
+  "board_readback": {
+    "gpu_mhz": 1020,
+    "emc_mhz": 3199.0,
+    "governor_free": false
+  },
+  "n_requests": null,
+  "n_warmup": null,
+  "seed": null,
+  "policy_key": null,
+  "policy_spec": null,
+  "freeze_condition_id": null,
+  "workload": null,
+  "alpha": null,
+  "cell": null,
+  "split": null,
+  "repeat": null
+}

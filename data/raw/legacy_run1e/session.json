@@ -1,0 +1,235 @@
+{
+  "schema": "exp2.session/1",
+  "session_id": "s20261020T122359",
+  "plan_sha256": "813f95048c009aa5f148092905bedfec12354d984d577b0a25b9c2559e53a8ae",
+  "plan_kind": "closed",
+  "freeze_content_sha256": null,
+  "t_wall_start_ns": 1792499039398863311,
+  "t_mono_start_ns": 3504125295037,
+  "t_wall_end_ns": 1792500097518455212,
+  "git": {
+    "commit": "131f1f1a197aaba9d2e358f7f72b2da1cd5a57c6",
+    "dirty": true,
+    "diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "host": {
+    "python": "3.10.12",
+    "numpy": "1.26.1",
+    "platform": "linux-aarch64",
+    "boot_id": "64af3ede-2b5b-4520-9be8-66156cc48467"
+  },
+  "board": {
+    "dry": false,
+    "snapshot_start": {
+      "power_mode_name": "MAXN_SUPER",
+      "power_mode_id": 2,
+      "boot_id": "64af3ede-2b5b-4520-9be8-66156cc48467",
+      "gpu_min_hz": 306000000,
+      "gpu_max_hz": 1020000000,
+      "gpu_cur_hz": 306000000,
+      "emc_rate_hz": 2133000000,
+      "emc_min_rate_hz": 204000000,
+      "emc_max_rate_hz": 3199000000,
+      "emc_mrq_rate_locked": 0,
+      "emc_state": 1,
+      "bwmgr_halt": 0
+    },
+    "snapshot_end": {
+      "power_mode_name": "MAXN_SUPER",
+      "power_mode_id": 2,
+      "boot_id": "64af3ede-2b5b-4520-9be8-66156cc48467",
+      "gpu_min_hz": 306000000,
+      "gpu_max_hz": 1020000000,
+      "gpu_cur_hz": 306000000,
+      "emc_rate_hz": 665600000,
+      "emc_min_rate_hz": 204000000,
+      "emc_max_rate_hz": 3199000000,
+      "emc_mrq_rate_locked": 0,
+      "emc_state": 1,
+      "bwmgr_halt": 0
+    },
+    "jetson_clocks_store": "/home/earlyexp/exp2_pilot_20261020/session_run1e/jetson_clocks.store"
+  },
+  "idle": {
+    "pre": {
+      "t0_ns": 3509375732473,
+      "t1_ns": 3539405791779,
+      "gpu_mhz": 1020
+    },
+    "resident": {
+      "t0_ns": 3691035597314,
+      "t1_ns": 3721048774598,
+      "gpu_mhz": 1020
+    }
+  },
+  "servers": {
+    "bert": {
+      "pid": 2414,
+      "t_spawn_ns": 3539406292875,
+      "t_ready_ns": 3568481834138,
+      "t_spawn_wall_ns": 1792499074679882590,
+      "ready": {
+        "op": "ready",
+        "family": "bert",
+        "pid": 2414,
+        "exits_warmed": [
+          5,
+          23
+        ],
+        "warmup": {
+          "load_s": 15.91531079,
+          "first_infer_s": {
+            "5": 0.721206455,
+            "23": 0.075759863
+          },
+          "n_warm": {
+            "5": 20,
+            "23": 20
+          },
+          "cv_last5": {
+            "5": 0.014099785029691805,
+            "23": 0.0020659117875966764
+          },
+          "act_mb": {
+            "5": 4.00341796875,
+            "23": 6.00341796875
+          },
+          "inductor_cache_files_at_start": 1287
+        },
+        "input_source": "per_request",
+        "versions": {
+          "python": "3.10.12",
+          "torch": "2.8.0",
+          "transformers": "5.10.2",
+          "cuda": "12.6",
+          "compile": "on"
+        },
+        "mem": {
+          "torch_reserved_mb": 1396.0,
+          "rss_mb": 2324.34765625
+        },
+        "t_ready_ns": 3568470947025
+      }
+    },
+    "llama": {
+      "pid": 2510,
+      "t_spawn_ns": 3568482087134,
+      "t_ready_ns": 3646212923454,
+      "t_spawn_wall_ns": 1792499103755677489,
+      "ready": {
+        "op": "ready",
+        "family": "llama",
+        "pid": 2510,
+        "exits_warmed": [
+          3,
+          15
+        ],
+        "warmup": {
+          "load_s": 19.499669511,
+          "first_infer_s": {
+            "3": 4.242861035,
+            "15": 1.756514807
+          },
+          "n_warm": {
+            "3": 20,
+            "15": 20
+          },
+          "cv_last5": {
+            "3": 0.003477276302294753,
+            "15": 0.0007027166972353606
+          },
+          "act_mb": {
+            "3": 7.033203125,
+            "15": 12.033203125
+          },
+          "inductor_cache_files_at_start": 1287
+        },
+        "input_source": "per_request",
+        "versions": {
+          "python": "3.10.12",
+          "torch": "2.8.0",
+          "transformers": "5.10.2",
+          "cuda": "12.6",
+          "compile": "on"
+        },
+        "mem": {
+          "torch_reserved_mb": 2388.0,
+          "rss_mb": 3717.66015625
+        },
+        "t_ready_ns": 3646194530625
+      }
+    },
+    "yolo": {
+      "pid": 2701,
+      "t_spawn_ns": 3646213393669,
+      "t_ready_ns": 3685962157952,
+      "t_spawn_wall_ns": 1792499181486984344,
+      "ready": {
+        "op": "ready",
+        "family": "yolo",
+        "pid": 2701,
+        "exits_warmed": [
+          1,
+          5
+        ],
+        "warmup": {
+          "load_s": 10.295637384,
+          "first_infer_s": {
+            "1": 9.612224956,
+            "5": 8.074187044
+          },
+          "n_warm": {
+            "1": 20,
+            "5": 20
+          },
+          "cv_last5": {
+            "1": 0.007116850939392125,
+            "5": 0.011773698053834027
+          },
+          "act_mb": {
+            "1": 63.5,
+            "5": 63.5
+          },
+          "inductor_cache_files_at_start": 1287
+        },
+        "input_source": "per_request",
+        "versions": {
+          "python": "3.10.12",
+          "torch": "2.8.0",
+          "transformers": null,
+          "cuda": "12.6",
+          "compile": "on"
+        },
+        "mem": {
+          "torch_reserved_mb": 260.0,
+          "rss_mb": 1592.54296875
+        },
+        "t_ready_ns": 3685949095445
+      }
+    }
+  },
+  "conditions": [
+    "solo_bert-23_f612_r0",
+    "solo_bert-5_f612_r0",
+    "solo_llama-15_f612_r0",
+    "solo_llama-3_f612_r0",
+    "solo_yolo-1_f612_r0",
+    "solo_yolo-5_f612_r0",
+    "solo_bert-23_f816_r0",
+    "solo_bert-5_f816_r0",
+    "solo_llama-15_f816_r0",
+    "solo_llama-3_f816_r0",
+    "solo_yolo-1_f816_r0",
+    "solo_yolo-5_f816_r0",
+    "solo_bert-23_f1020_r0",
+    "solo_bert-5_f1020_r0",
+    "solo_llama-15_f1020_r0",
+    "solo_llama-3_f1020_r0",
+    "solo_yolo-1_f1020_r0",
+    "solo_yolo-5_f1020_r0",
+    "idle_f612_warm",
+    "idle_f816_warm",
+    "idle_f1020_warm"
+  ],
+  "exit_code": 0
+}

@@ -1,0 +1,19 @@
+# Layer 3: LLaMA deadline 6.70 s = 2.0 x 3.35 s (legacy plan_run3dl_670.json, session_run3dl_670, board build
+# 7cd1616; owner 2026-10-26 "tun ini sekarang"). 1 cell x 5 methods x 3 repeats = 15 conditions.
+# BERT and YOLO keep their deadline of defaults.toml. Seeds equal main.toml, so the runs pair by seed.
+# Build: python -m coexit plan configs/experiments/deadline_670.toml --out <dir>
+# gpu_mhz, n_requests, n_warmup, seed_base and order_seed_offset come from
+# configs/defaults.toml [experiment_defaults.open]; a key set here wins.
+
+[experiment]
+kind = "open"
+name = "deadline_670"
+reps = 3
+condition_prefix = "dl670_"   # keeps the condition ids apart from the main and LP runs
+deadlines_s = { llama = 6.70 }
+# Method order is load-bearing: one PCG64 permutes each repeat block in cells x methods order, so another order
+# gives another run order. List methods in defaults.toml method_order (the resolver refuses any other order).
+methods = ["all_early", "edgeserving", "coexit", "edgeserving_lp", "coexit_lp"]
+cells = [
+    { mix = "B", arrival = "poisson", cv_a = 1.0, rho = 0.9 },
+]

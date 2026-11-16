@@ -34,7 +34,7 @@ from pydantic import (
     model_validator,
 )
 
-from coexit.core.ids import EXIT_RANGE, LLAMA_TOKENS, ContractError, parse_type_id
+from coexit.core.ids import EXIT_RANGE, LLAMA_PROMPT_TOKENS, LLAMA_TOKENS, ContractError, parse_type_id
 
 EMC_LOCKABLE_MHZ = (204.0, 665.6, 2133.0, 3199.0)  # Orin Nano EMC rates that lock (legacy contracts.py:365)
 M = TypeVar("M", bound=BaseModel)
@@ -130,6 +130,8 @@ def check_family(name: str, fam: FamilyConfig) -> None:
         raise ContractError(f"families.{name}: tokens and prompt_tokens are set exactly for llama")
     if llama and fam.tokens != LLAMA_TOKENS:
         raise ContractError(f"families.llama: tokens must be {LLAMA_TOKENS} (the checkpoint list)")
+    if llama and fam.prompt_tokens != LLAMA_PROMPT_TOKENS:
+        raise ContractError(f"families.llama: prompt_tokens must be {LLAMA_PROMPT_TOKENS} (the legacy rows)")
 
 
 class SessionConfig(Frozen):

@@ -1,0 +1,24 @@
+# Layer 3: the CoExit-Unrestricted ablation, CoExit without its capacity gate (legacy plan_run3_nogate.json,
+# session_run3_nogate, board build a6fccb3). 7 cells x 1 method x 3 repeats = 21 conditions.
+# Seeds equal main.toml (seed_base + repeat), so every condition sees the arrivals of the main run.
+# Build: python -m coexit plan configs/experiments/nogate.toml --out <dir>
+# gpu_mhz, n_requests, n_warmup, seed_base, order_seed_offset and condition_prefix come from
+# configs/defaults.toml [experiment_defaults.open]; a key set here wins.
+
+[experiment]
+kind = "open"
+name = "nogate"
+reps = 3
+# Method order is load-bearing: one PCG64 permutes each repeat block in cells x methods order, so another order
+# gives another run order. List methods in defaults.toml method_order (the resolver refuses any other order).
+methods = ["coexit_nogate"]
+# Cell order is load-bearing for the same reason (legacy plan_run3.py:49-51 CELLS).
+cells = [
+    { mix = "A", arrival = "poisson", cv_a = 1.0, rho = 0.6 },
+    { mix = "A", arrival = "poisson", cv_a = 1.0, rho = 0.9 },
+    { mix = "A", arrival = "poisson", cv_a = 1.0, rho = 1.2 },
+    { mix = "B", arrival = "poisson", cv_a = 1.0, rho = 0.6 },
+    { mix = "B", arrival = "poisson", cv_a = 1.0, rho = 0.9 },
+    { mix = "B", arrival = "poisson", cv_a = 1.0, rho = 1.2 },
+    { mix = "B", arrival = "gamma", cv_a = 2.0, rho = 0.9 },
+]

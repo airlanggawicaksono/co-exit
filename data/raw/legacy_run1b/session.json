@@ -1,0 +1,293 @@
+{
+  "schema": "exp2.session/1",
+  "session_id": "s20261020T031924",
+  "plan_sha256": "c37c105002b77965e656ac3a312b21ac7b3803d1af14ea58bd1a06fb93495513",
+  "plan_kind": "closed",
+  "freeze_content_sha256": null,
+  "t_wall_start_ns": 1792466364881564415,
+  "t_mono_start_ns": 9836918671488,
+  "t_wall_end_ns": 1792469440085362056,
+  "git": {
+    "commit": "131f1f1a197aaba9d2e358f7f72b2da1cd5a57c6",
+    "dirty": true,
+    "diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "host": {
+    "python": "3.10.12",
+    "numpy": "1.26.1",
+    "platform": "linux-aarch64",
+    "boot_id": "5916029c-1b9f-4152-bb9d-b4e820fde637"
+  },
+  "board": {
+    "dry": false,
+    "snapshot_start": {
+      "power_mode_name": "MAXN_SUPER",
+      "power_mode_id": 2,
+      "boot_id": "5916029c-1b9f-4152-bb9d-b4e820fde637",
+      "gpu_min_hz": 1020000000,
+      "gpu_max_hz": 1020000000,
+      "gpu_cur_hz": 1020000000,
+      "emc_rate_hz": 3199000000,
+      "emc_min_rate_hz": 204000000,
+      "emc_max_rate_hz": 3199000000,
+      "emc_mrq_rate_locked": 1,
+      "emc_state": 1,
+      "bwmgr_halt": 1
+    },
+    "snapshot_end": {
+      "power_mode_name": "MAXN_SUPER",
+      "power_mode_id": 2,
+      "boot_id": "5916029c-1b9f-4152-bb9d-b4e820fde637",
+      "gpu_min_hz": 816000000,
+      "gpu_max_hz": 816000000,
+      "gpu_cur_hz": 816000000,
+      "emc_rate_hz": 3199000000,
+      "emc_min_rate_hz": 204000000,
+      "emc_max_rate_hz": 3199000000,
+      "emc_mrq_rate_locked": 1,
+      "emc_state": 1,
+      "bwmgr_halt": 1
+    },
+    "jetson_clocks_store": "/home/earlyexp/exp2_pilot_20261020/session_run1b/jetson_clocks.store"
+  },
+  "idle": {
+    "pre": {
+      "t0_ns": 9842138995228,
+      "t1_ns": 9872164234618,
+      "gpu_mhz": 816
+    },
+    "resident": {
+      "t0_ns": 10061750258217,
+      "t1_ns": 10091753980229,
+      "gpu_mhz": 816
+    }
+  },
+  "servers": {
+    "bert": {
+      "pid": 22983,
+      "t_spawn_ns": 9872164739739,
+      "t_ready_ns": 9901452428230,
+      "t_spawn_wall_ns": 1792466400127650650,
+      "ready": {
+        "op": "ready",
+        "family": "bert",
+        "pid": 22983,
+        "exits_warmed": [
+          5,
+          23
+        ],
+        "warmup": {
+          "load_s": 15.968376418,
+          "first_infer_s": {
+            "5": 0.667505493,
+            "23": 0.094681912
+          },
+          "n_warm": {
+            "5": 20,
+            "23": 20
+          },
+          "cv_last5": {
+            "5": 0.0005494091470080512,
+            "23": 0.0008255976234476309
+          },
+          "act_mb": {
+            "5": 4.00341796875,
+            "23": 6.00341796875
+          },
+          "inductor_cache_files_at_start": 1287
+        },
+        "input_source": "per_request",
+        "versions": {
+          "python": "3.10.12",
+          "torch": "2.8.0",
+          "transformers": "5.10.2",
+          "cuda": "12.6",
+          "compile": "on"
+        },
+        "mem": {
+          "torch_reserved_mb": 1396.0,
+          "rss_mb": 2312.70703125
+        },
+        "t_ready_ns": 9901439017341
+      }
+    },
+    "llama": {
+      "pid": 23081,
+      "t_spawn_ns": 9901452673653,
+      "t_ready_ns": 9986735171587,
+      "t_spawn_wall_ns": 1792466429415584821,
+      "ready": {
+        "op": "ready",
+        "family": "llama",
+        "pid": 23081,
+        "exits_warmed": [
+          3,
+          15
+        ],
+        "warmup": {
+          "load_s": 24.377644501,
+          "first_infer_s": {
+            "3": 4.308469048,
+            "15": 1.79499062
+          },
+          "n_warm": {
+            "3": 20,
+            "15": 20
+          },
+          "cv_last5": {
+            "3": 0.006351430916965939,
+            "15": 0.0007382885120024753
+          },
+          "act_mb": {
+            "3": 7.033203125,
+            "15": 12.033203125
+          },
+          "inductor_cache_files_at_start": 1287
+        },
+        "input_source": "per_request",
+        "versions": {
+          "python": "3.10.12",
+          "torch": "2.8.0",
+          "transformers": "5.10.2",
+          "cuda": "12.6",
+          "compile": "on"
+        },
+        "mem": {
+          "torch_reserved_mb": 2388.0,
+          "rss_mb": 3720.65625
+        },
+        "t_ready_ns": 9986728759596
+      }
+    },
+    "yolo": {
+      "pid": 23302,
+      "t_spawn_ns": 9986735651743,
+      "t_ready_ns": 10056675807436,
+      "t_spawn_wall_ns": 1792466514698563103,
+      "ready": {
+        "op": "ready",
+        "family": "yolo",
+        "pid": 23302,
+        "exits_warmed": [
+          1,
+          5
+        ],
+        "warmup": {
+          "load_s": 10.323513433,
+          "first_infer_s": {
+            "1": 9.627200072,
+            "5": 8.086771478
+          },
+          "n_warm": {
+            "1": 20,
+            "5": 20
+          },
+          "cv_last5": {
+            "1": 0.006793203779276225,
+            "5": 0.004939416117810696
+          },
+          "act_mb": {
+            "1": 63.5,
+            "5": 63.5
+          },
+          "inductor_cache_files_at_start": 1287
+        },
+        "input_source": "per_request",
+        "versions": {
+          "python": "3.10.12",
+          "torch": "2.8.0",
+          "transformers": null,
+          "cuda": "12.6",
+          "compile": "on"
+        },
+        "mem": {
+          "torch_reserved_mb": 260.0,
+          "rss_mb": 1535.44140625
+        },
+        "t_ready_ns": 10056658941795
+      }
+    }
+  },
+  "conditions": [
+    "idle_f816",
+    "solo_bert-5_f816_r0",
+    "solo_bert-23_f816_r0",
+    "solo_llama-3_f816_r0",
+    "solo_llama-15_f816_r0",
+    "solo_yolo-1_f816_r0",
+    "solo_yolo-5_f816_r0",
+    "c001_f816_r0",
+    "c002_f816_r0",
+    "c003_f816_r0",
+    "c004_f816_r0",
+    "c005_f816_r0",
+    "c006_f816_r0",
+    "c007_f816_r0",
+    "c008_f816_r0",
+    "c009_f816_r0",
+    "c010_f816_r0",
+    "c011_f816_r0",
+    "c012_f816_r0",
+    "c013_f816_r0",
+    "c014_f816_r0",
+    "c015_f816_r0",
+    "c016_f816_r0",
+    "c017_f816_r0",
+    "c018_f816_r0",
+    "c019_f816_r0",
+    "c020_f816_r0",
+    "solo_bert-5_f816_r1",
+    "solo_bert-23_f816_r1",
+    "solo_llama-3_f816_r1",
+    "solo_llama-15_f816_r1",
+    "solo_yolo-1_f816_r1",
+    "solo_yolo-5_f816_r1",
+    "c001_f816_r1",
+    "c002_f816_r1",
+    "c003_f816_r1",
+    "c004_f816_r1",
+    "c005_f816_r1",
+    "c006_f816_r1",
+    "c007_f816_r1",
+    "c008_f816_r1",
+    "c009_f816_r1",
+    "c010_f816_r1",
+    "c011_f816_r1",
+    "c012_f816_r1",
+    "c013_f816_r1",
+    "c014_f816_r1",
+    "c015_f816_r1",
+    "c016_f816_r1",
+    "c017_f816_r1",
+    "c018_f816_r1",
+    "c019_f816_r1",
+    "c020_f816_r1",
+    "solo_bert-5_f816_r2",
+    "solo_bert-23_f816_r2",
+    "solo_llama-3_f816_r2",
+    "solo_llama-15_f816_r2",
+    "solo_yolo-1_f816_r2",
+    "solo_yolo-5_f816_r2",
+    "c001_f816_r2",
+    "c002_f816_r2",
+    "c003_f816_r2",
+    "c004_f816_r2",
+    "c005_f816_r2",
+    "c006_f816_r2",
+    "c007_f816_r2",
+    "c008_f816_r2",
+    "c009_f816_r2",
+    "c010_f816_r2",
+    "c011_f816_r2",
+    "c012_f816_r2",
+    "c013_f816_r2",
+    "c014_f816_r2",
+    "c015_f816_r2",
+    "c016_f816_r2",
+    "c017_f816_r2",
+    "c018_f816_r2",
+    "c019_f816_r2",
+    "c020_f816_r2"
+  ],
+  "exit_code": 0
+}

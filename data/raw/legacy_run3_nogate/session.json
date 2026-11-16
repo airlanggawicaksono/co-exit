@@ -1,0 +1,235 @@
+{
+  "schema": "exp2.session/1",
+  "session_id": "s20261023T095349",
+  "plan_sha256": "3a20b0bd23e6dff145fd8d2a3950df7bf173edf304c920c2d711b5733e65719c",
+  "plan_kind": "open",
+  "freeze_content_sha256": "b9381c4e357755cf96804e410de1d4ddbd5f7b2dea8e2b9a09025a752e7b14ed",
+  "t_wall_start_ns": 1792749229568894059,
+  "t_mono_start_ns": 253694295320504,
+  "t_wall_end_ns": 1792753240483838201,
+  "git": {
+    "commit": "a6fccb3d2d3e782deb382d48b07d66ab0a8d8773",
+    "dirty": false,
+    "diff_sha256": null
+  },
+  "host": {
+    "python": "3.10.12",
+    "numpy": "1.26.1",
+    "platform": "linux-aarch64",
+    "boot_id": "64af3ede-2b5b-4520-9be8-66156cc48467"
+  },
+  "board": {
+    "dry": false,
+    "snapshot_start": {
+      "power_mode_name": "MAXN_SUPER",
+      "power_mode_id": 2,
+      "boot_id": "64af3ede-2b5b-4520-9be8-66156cc48467",
+      "gpu_min_hz": 1020000000,
+      "gpu_max_hz": 1020000000,
+      "gpu_cur_hz": 1020000000,
+      "emc_rate_hz": 3199000000,
+      "emc_min_rate_hz": 204000000,
+      "emc_max_rate_hz": 3199000000,
+      "emc_mrq_rate_locked": 1,
+      "emc_state": 1,
+      "bwmgr_halt": 1
+    },
+    "snapshot_end": {
+      "power_mode_name": "MAXN_SUPER",
+      "power_mode_id": 2,
+      "boot_id": "64af3ede-2b5b-4520-9be8-66156cc48467",
+      "gpu_min_hz": 1020000000,
+      "gpu_max_hz": 1020000000,
+      "gpu_cur_hz": 1020000000,
+      "emc_rate_hz": 3199000000,
+      "emc_min_rate_hz": 204000000,
+      "emc_max_rate_hz": 3199000000,
+      "emc_mrq_rate_locked": 1,
+      "emc_state": 1,
+      "bwmgr_halt": 1
+    },
+    "jetson_clocks_store": "/home/earlyexp/exp2_runs/run3/session_run3_nogate/jetson_clocks.store"
+  },
+  "idle": {
+    "pre": {
+      "t0_ns": 253699504188883,
+      "t1_ns": 253729534241427,
+      "gpu_mhz": 1020
+    },
+    "resident": {
+      "t0_ns": 253885846951070,
+      "t1_ns": 253915876032878,
+      "gpu_mhz": 1020
+    }
+  },
+  "servers": {
+    "bert": {
+      "pid": 195863,
+      "t_spawn_ns": 253729534749449,
+      "t_ready_ns": 253760587156829,
+      "t_spawn_wall_ns": 1792749264808339612,
+      "ready": {
+        "op": "ready",
+        "family": "bert",
+        "pid": 195863,
+        "exits_warmed": [
+          5,
+          23
+        ],
+        "warmup": {
+          "load_s": 16.231146596,
+          "first_infer_s": {
+            "5": 0.658467473,
+            "23": 0.075448916
+          },
+          "n_warm": {
+            "5": 20,
+            "23": 20
+          },
+          "cv_last5": {
+            "5": 0.004513675384555997,
+            "23": 0.005772695702717858
+          },
+          "act_mb": {
+            "5": 4.00341796875,
+            "23": 6.00341796875
+          },
+          "inductor_cache_files_at_start": 1287
+        },
+        "input_source": "per_request",
+        "versions": {
+          "python": "3.10.12",
+          "torch": "2.8.0",
+          "transformers": "5.10.2",
+          "cuda": "12.6",
+          "compile": "on"
+        },
+        "mem": {
+          "torch_reserved_mb": 1396.0,
+          "rss_mb": 2278.7109375
+        },
+        "t_ready_ns": 253760575953759
+      }
+    },
+    "llama": {
+      "pid": 195964,
+      "t_spawn_ns": 253760587405000,
+      "t_ready_ns": 253838989977840,
+      "t_spawn_wall_ns": 1792749295860995163,
+      "ready": {
+        "op": "ready",
+        "family": "llama",
+        "pid": 195964,
+        "exits_warmed": [
+          3,
+          15
+        ],
+        "warmup": {
+          "load_s": 19.626919068,
+          "first_infer_s": {
+            "3": 4.343766229,
+            "15": 1.734061442
+          },
+          "n_warm": {
+            "3": 20,
+            "15": 20
+          },
+          "cv_last5": {
+            "3": 0.0021978309699382816,
+            "15": 0.0008647213774652108
+          },
+          "act_mb": {
+            "3": 7.033203125,
+            "15": 12.033203125
+          },
+          "inductor_cache_files_at_start": 1287
+        },
+        "input_source": "per_request",
+        "versions": {
+          "python": "3.10.12",
+          "torch": "2.8.0",
+          "transformers": "5.10.2",
+          "cuda": "12.6",
+          "compile": "on"
+        },
+        "mem": {
+          "torch_reserved_mb": 2388.0,
+          "rss_mb": 3709.9453125
+        },
+        "t_ready_ns": 253838970701255
+      }
+    },
+    "yolo": {
+      "pid": 196176,
+      "t_spawn_ns": 253838990151512,
+      "t_ready_ns": 253880773696832,
+      "t_spawn_wall_ns": 1792749374263742315,
+      "ready": {
+        "op": "ready",
+        "family": "yolo",
+        "pid": 196176,
+        "exits_warmed": [
+          1,
+          5
+        ],
+        "warmup": {
+          "load_s": 10.360553457,
+          "first_infer_s": {
+            "1": 9.78397922,
+            "5": 8.690231993
+          },
+          "n_warm": {
+            "1": 20,
+            "5": 20
+          },
+          "cv_last5": {
+            "1": 0.01860430012137922,
+            "5": 0.007143311809022158
+          },
+          "act_mb": {
+            "1": 63.5,
+            "5": 63.5
+          },
+          "inductor_cache_files_at_start": 1287
+        },
+        "input_source": "per_request",
+        "versions": {
+          "python": "3.10.12",
+          "torch": "2.8.0",
+          "transformers": null,
+          "cuda": "12.6",
+          "compile": "on"
+        },
+        "mem": {
+          "torch_reserved_mb": 260.0,
+          "rss_mb": 1565.26171875
+        },
+        "t_ready_ns": 253880753538935
+      }
+    }
+  },
+  "conditions": [
+    "B_p_rho090_coexit_nogate_r0",
+    "B_p_rho060_coexit_nogate_r0",
+    "B_g20_rho090_coexit_nogate_r0",
+    "A_p_rho090_coexit_nogate_r0",
+    "A_p_rho120_coexit_nogate_r0",
+    "B_p_rho120_coexit_nogate_r0",
+    "A_p_rho060_coexit_nogate_r0",
+    "B_p_rho120_coexit_nogate_r1",
+    "B_g20_rho090_coexit_nogate_r1",
+    "A_p_rho120_coexit_nogate_r1",
+    "B_p_rho090_coexit_nogate_r1",
+    "A_p_rho060_coexit_nogate_r1",
+    "A_p_rho090_coexit_nogate_r1",
+    "B_p_rho060_coexit_nogate_r1",
+    "A_p_rho090_coexit_nogate_r2",
+    "A_p_rho060_coexit_nogate_r2",
+    "A_p_rho120_coexit_nogate_r2",
+    "B_p_rho120_coexit_nogate_r2",
+    "B_g20_rho090_coexit_nogate_r2",
+    "B_p_rho090_coexit_nogate_r2",
+    "B_p_rho060_coexit_nogate_r2"
+  ],
+  "exit_code": 0
+}
