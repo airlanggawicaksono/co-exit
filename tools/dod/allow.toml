@@ -1,0 +1,45 @@
+# Allow lists of the DoD gates (written by S0.5; the coordinator owns the entries after S0.6).
+# Every entry is `key = "reason"`. An empty reason fails the gate that reads the table.
+#
+# [secret]      Read by tests/test_dod_static.py -k secret (DoD 15).
+#               key = "<path glob>:<matched text>". The path is relative to the repo root with "/" separators
+#               (fnmatch glob). The entry allows exactly that matched text in the files of the glob.
+# [knob]        Read by tests/test_dod_static.py -k knob (DoD 18, PLAN_v1_1 A6 and N5).
+#               key = "<module>:<qualname>:<value>". module = dotted module name (coexit.core.ids).
+#               qualname = enclosing class and function names joined by ".". Outside functions, an
+#               assignment adds its target name: "EXIT_RANGE", "Policy.margin", "A,B" for `A, B = ...`.
+#               "<module>" = a top-level literal outside any assignment.
+#               value = Python repr of the number, sign included (0.45, -4, 1e-05).
+# [board_only]  Read by tools/dod/unused_functions.py (DoD 3).
+#               key = "<module>:<qualname>" (fnmatch glob, e.g. "coexit.board.families.bert:*").
+#               Functions that only the Jetson runs, so laptop coverage never executes them.
+
+[secret]
+"paper/main.tex:iauthor@gmail.com" = "IEEEtran template placeholder address (paper/main.tex:17), not a real person"
+"data/raw/legacy_*/session.json:/home/earlyexp" = "kept legacy session metadata holds board paths of the run user (PLAN_v1_1 minor 17)"
+"tests/golden/legacy/sim_v2/meta.json:/home/earlyexp" = "verbatim golden copy of the v2 pilot meta.json (PLAN_v1 sec. 3.4); same board user path as minor 17"
+
+[knob]
+"coexit.core.config:EMC_LOCKABLE_MHZ:204.0" = "board fact: EMC levels the Orin Nano can lock (legacy contracts.py:367); a validation set, not a knob"
+"coexit.core.config:EMC_LOCKABLE_MHZ:665.6" = "board fact: lockable EMC level (legacy contracts.py:367)"
+"coexit.core.config:EMC_LOCKABLE_MHZ:2133.0" = "board fact: lockable EMC level (legacy contracts.py:367)"
+"coexit.core.config:EMC_LOCKABLE_MHZ:3199.0" = "board fact: lockable EMC level (legacy contracts.py:367)"
+"coexit.core.ids:EXIT_RANGE:23" = "model fact: ElasticBERT-large has 24 layers, exits 0..23 (legacy contracts.py:337)"
+"coexit.core.ids:EXIT_RANGE:15" = "model fact: Llama-3.2-1B has 16 layers, exits 0..15 (legacy contracts.py:337)"
+"coexit.core.ids:EXIT_RANGE:5" = "model fact: GELAN-m early-exit model has exit heads 0..5 (legacy contracts.py:337)"
+"coexit.core.ids:YOLO_EXIT_MAX_DEPTH:3" = "model fact: backbone depth of a YOLO exit head (legacy contracts.py:338)"
+"coexit.core.ids:YOLO_EXIT_MAX_DEPTH:4" = "model fact: backbone depth of a YOLO exit head (legacy contracts.py:338)"
+"coexit.core.ids:YOLO_EXIT_MAX_DEPTH:5" = "model fact: backbone depth of a YOLO exit head (legacy contracts.py:338)"
+"coexit.core.ids:YOLO_EXIT_MAX_DEPTH:7" = "model fact: backbone depth of a YOLO exit head (legacy contracts.py:338)"
+"coexit.core.ids:YOLO_EXIT_MAX_DEPTH:8" = "model fact: backbone depth of a YOLO exit head (legacy contracts.py:338)"
+"coexit.core.ids:YOLO_EXIT_MAX_DEPTH:9" = "model fact: backbone depth of a YOLO exit head (legacy contracts.py:338)"
+"coexit.core.ids:YOLO_EXIT_MAX_DEPTH:15" = "model fact: backbone depth of a YOLO exit head (legacy contracts.py:338)"
+"coexit.core.ids:YOLO_EXIT_MAX_DEPTH:18" = "model fact: backbone depth of a YOLO exit head (legacy contracts.py:338)"
+"coexit.core.ids:YOLO_EXIT_MAX_DEPTH:21" = "model fact: backbone depth of a YOLO exit head (legacy contracts.py:338)"
+"coexit.core.ids:LLAMA_TOKENS,LLAMA_PROMPT_TOKENS,CKPT_STRIDE:32" = "legacy run fact: 32 generated tokens define the LLaMA checkpoint layout of every legacy row (contracts.py:339); FamilyConfig.tokens is validated equal to it, so there is one value"
+"coexit.core.ids:LLAMA_TOKENS,LLAMA_PROMPT_TOKENS,CKPT_STRIDE:128" = "legacy run fact: 128 prompt tokens (contracts.py:339); FamilyConfig.prompt_tokens is validated equal to it"
+"coexit.core.ids:LLAMA_TOKENS,LLAMA_PROMPT_TOKENS,CKPT_STRIDE:4" = "legacy run fact: a LLaMA checkpoint every 4 tokens (contracts.py:339), part of the row format"
+"coexit.core.ids:default_checkpoints:3" = "model fact: the first BERT checkpoint layer of the legacy checkpoint list (contracts.py:564-600)"
+"coexit.core.records:_FRAC_TOL:0.05" = "validation tolerance of legacy validate_types: ckpt_frac[target] + head_frac within 0.05 of 1 (contracts.py:1262-1339)"
+
+[board_only]

@@ -1,0 +1,49 @@
+{
+ "figure": "fig_lp_case",
+ "source": [
+  "exp2/analyze/fig_lp_case.py:39 case, --req r000434, labels CoExit and CoExit-LP (exp2-method-grounding CONTEXT.md:839)"
+ ],
+ "inputs": [
+  "BK/run3dl_20261028/run3dl/session_run3dl_201/dl201_B_p_rho090_coexit_r0/requests.jsonl",
+  "BK/run3dl_20261028/run3dl/session_run3dl_201/dl201_B_p_rho090_coexit_lp_r0/requests.jsonl"
+ ],
+ "header": [
+  "panel",
+  "part",
+  "req_id",
+  "family",
+  "exit",
+  "final",
+  "t0_s",
+  "t1_s",
+  "sub",
+  "deadline_s",
+  "paused_ms",
+  "outcome",
+  "reached",
+  "target",
+  "on_time"
+ ],
+ "rows": [
+  ["CoExit", "llama", "r000434", "llama", 15, 1, 0.001618636, 1.762154085, null, 2.01, 0.0, "complete", 32, 32, 1],
+  ["CoExit", "run", null, null, null, null, 0.001618636, 1.762154085, null, null, null, null, null, null, null],
+  ["CoExit", "other", "r000435", "bert", 5, 0, 0.024793487, 0.073592004, 0, null, null, null, null, null, null],
+  ["CoExit", "other", "r000436", "yolo", 1, 0, 0.668873681, 0.748596511, 0, null, null, null, null, null, null],
+  ["CoExit", "other", "r000437", "bert", 5, 0, 1.188880314, 1.234014841, 0, null, null, null, null, null, null],
+  ["CoExit-LP", "llama", "r000434", "llama", 15, 1, 0.001032091, 2.051756485, null, 2.01, 321.231004, "truncated", 31, 32, 0],
+  ["CoExit-LP", "run", null, null, null, null, 0.001032091, 0.067001588, null, null, null, null, null, null, null],
+  ["CoExit-LP", "run", null, null, null, null, 0.091516237, 0.686763773, null, null, null, null, null, null, null],
+  ["CoExit-LP", "run", null, null, null, null, 0.763321108, 1.19090253, null, null, null, null, null, null, null],
+  ["CoExit-LP", "run", null, null, null, null, 1.268421916, 1.801056614, null, null, null, null, null, null, null],
+  ["CoExit-LP", "run", null, null, null, null, 1.943696248, 2.051756485, null, null, null, null, null, null, null],
+  ["CoExit-LP", "pause", null, null, null, null, 0.067001588, 0.091516237, null, null, null, null, null, null, null],
+  ["CoExit-LP", "pause", null, null, null, null, 0.686763773, 0.763321108, null, null, null, null, null, null, null],
+  ["CoExit-LP", "pause", null, null, null, null, 1.19090253, 1.268421916, null, null, null, null, null, null, null],
+  ["CoExit-LP", "pause", null, null, null, null, 1.801056614, 1.943696248, null, null, null, null, null, null, null],
+  ["CoExit-LP", "other", "r000435", "bert", 5, 0, 0.067910005, 0.090233343, 0, null, null, null, null, null, null],
+  ["CoExit-LP", "other", "r000436", "yolo", 5, 1, 0.68768787, 0.762060807, 0, null, null, null, null, null, null],
+  ["CoExit-LP", "other", "r000437", "bert", 23, 1, 1.191722944, 1.267499291, 0, null, null, null, null, null, null],
+  ["CoExit-LP", "other", "r000438", "yolo", 5, 1, 1.801980135, 1.873710159, 0, null, null, null, null, null, null],
+  ["CoExit-LP", "other", "r000439", "yolo", 5, 1, 1.875034879, 1.942509901, 0, null, null, null, null, null, null]
+ ]
+}

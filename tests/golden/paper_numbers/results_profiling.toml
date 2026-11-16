@@ -1,0 +1,694 @@
+# Golden numbers of sections/results.tex lines 1-32 (\section Results and \subsection results-char), tokens 0-62.
+# Format: tests/golden/README.md. R = D:/earlyexit/EarlyExitMonoRepo. Raw values (legacy) recomputed read-only with
+# stdlib from data/frozen (run1_csv/corun.csv, corun_samples.csv.gz, slowdown.json, types.json.gz).
+
+[[n]]
+key = "results_profiling.loco_mdape_m1_pct"
+tex = "sections/results.tex"
+token = 0
+line = 7
+printed = '3.7'
+kind = "data"
+module = "slowdown"
+definition = 'Leave-one-cell-out MdAPE of the linear slowdown model M1, s = max(1, 1 + beta_DNN(f) (n - 1)), on the profiling runs: the 342 train rows of run1_csv/corun.csv (split != heldout, one row = one type in one condition, all three GPU clocks); leave out one cell_id at a time (all its clocks and repeats), refit beta on the other rows, predict s_p50 of the left-out rows; median over all left-out rows of 100 |pred - s_p50| / s_p50; percent, .1f'
+source = 'data/frozen/slowdown.json:386 selection.loco_mdape.M1, written by exp2/model/slowdown.py:353-367 loco_mdape via fit_select :380-396 (D:/earlyexit/coexit_legacy/7cd1616/exp2/model/slowdown.py); re-derived R/idea/exp2_queue_or_run/r1/a3_profiling_out.md:265'
+legacy = 3.7485977912127977
+
+[[n]]
+key = "results_profiling.loco_mdape_m0_pct"
+tex = "sections/results.tex"
+token = 1
+line = 7
+printed = '15.1'
+kind = "data"
+module = "slowdown"
+definition = 'Leave-one-cell-out MdAPE of the constant-throughput model M0, s = n / c(f), with the same folds, rows and statistic as results_profiling.loco_mdape_m1_pct (median over all left-out train rows of 100 |pred - s_p50| / s_p50); percent, .1f'
+source = 'data/frozen/slowdown.json:385 selection.loco_mdape.M0, written by exp2/model/slowdown.py:353-367 loco_mdape via fit_select :380-396; RESULTS51_PROVENANCE.md:75'
+legacy = 15.06869816536759
+
+[[n]]
+tex = "sections/results.tex"
+token = 2
+line = 8
+printed = '1020'
+kind = "ref"
+ref = "setup.gpu_mhz"
+
+[[n]]
+key = "results_profiling.heldout_mape_m1_1020_pct"
+tex = "sections/results.tex"
+token = 3
+line = 8
+printed = '8.6'
+kind = "data"
+module = "slowdown"
+definition = 'Held-out MAPE of M1 at 1020 MHz alone: the 42 rows of run1_csv/corun.csv with split == heldout and f_mhz == 1020 (6 held-out sets x 3 repeats x 2 or 3 types); s_hat = max(1, 1 + beta_DNN(1020) (n - 1)) with the frozen beta of slowdown.json params.beta; mean over the rows of 100 |s_hat - s_p50| / s_p50; percent, .1f'
+source = 'R/idea/exp2_queue_or_run/r1/a3_profiling.py:378 held_mape_f[1020] (a3_profiling_out.md:264, :273, :286, :680)'
+legacy = 8.620092578515873
+
+[[n]]
+key = "results_profiling.heldout_mape_m1_pct"
+tex = "sections/results.tex"
+token = 4
+line = 8
+printed = '5.3'
+kind = "data"
+module = "slowdown"
+definition = 'Held-out MAPE of M1 pooled over the three GPU clocks: M1 fitted on the train rows of run1_csv/corun.csv, predicted on the 126 held-out rows (split == heldout, 6 held-out sets x 3 clocks x 3 repeats x 2 or 3 types); mean over the rows of 100 |s_hat - s_p50| / s_p50; percent, .1f'
+source = 'data/frozen/slowdown.json:375 heldout_mape.M1, written by exp2/model/slowdown.py:330-338 evaluate_heldout (exp2/stats.py:52-59 mape); re-derived a3_profiling_out.md:264, :680'
+legacy = 5.3048060300392645
+
+[[n]]
+key = "results_profiling.underpredicted_share_1020_pct"
+tex = "sections/results.tex"
+token = 5
+line = 8
+printed = '31.7'
+kind = "data"
+module = "slowdown"
+definition = 'Share of the co-run requests at 1020 MHz whose slowdown exceeds (1 + delta) times the M1 prediction: every row of run1_csv/corun_samples.csv at f_mhz 1020 (34208 requests, all 20 sets, 3 repeats, Run 1 and Run 1d cells, no Run 1d preference), joined to corun.csv on (cell_id, f_mhz, repeat, type_id) for its family and set size n; count s / s_hat > 1 + 0.053 with s_hat = max(1, 1 + beta_DNN(1020) (n - 1)); 100 x count / requests; percent, .1f (10832 of 34208)'
+source = 'R/idea/exp2_queue_or_run/r1/a3_profiling.py:471-482 (Q3d; samples :306-312; DELTA :30 = contracts.COEXIT_CAP_MARGIN), a3_profiling_out.md:324, :682'
+legacy = 31.66510757717493
+
+[[n]]
+key = "results_profiling.one_plus_delta_one"
+tex = "sections/results.tex"
+token = 6
+line = 8
+printed = '1'
+kind = "structural"
+definition = 'Constant 1 of the factor 1 + delta (delta = gate margin 0.053): a request counts when its slowdown exceeds (1 + delta) times the prediction'
+
+[[n]]
+key = "results_profiling.progress_mdape_bert_pct"
+tex = "sections/results.tex"
+token = 7
+line = 8
+printed = '2.3'
+kind = "data"
+module = "requests"
+definition = 'Median APE of the predicted in-service time of BERT requests: all 224 runs (154 main + 70 preemption runs), every BERT request with outcome complete (40338); replay the measured co-runner timeline (in-service segments of all rows, a paused LLaMA is not in service), progress rate 1 / s with s = 1 + beta_bert(1020) (|A(t)| - 1), work = P95 solo latency of the run type (types.json tau_s["1020"].p95), no progress in own pauses; APE = 100 |pred - meas| / meas of t_end - t_start minus own pause time; median over requests; percent, .1f'
+source = 'R/idea/exp2_queue_or_run/r1/a2_requests.py:451 (Q3; predict_end :248), a2_requests_out.md:155, :413'
+
+[[n]]
+key = "results_profiling.progress_mdape_yolo_pct"
+tex = "sections/results.tex"
+token = 8
+line = 8
+printed = '8.8'
+kind = "data"
+module = "requests"
+definition = 'Median APE of the predicted in-service time of YOLO requests: same runs, replay and statistic as results_profiling.progress_mdape_bert_pct, for every YOLO request with outcome complete (38779), beta_yolo(1020); percent, .1f'
+source = 'R/idea/exp2_queue_or_run/r1/a2_requests.py:451 (Q3; predict_end :248), a2_requests_out.md:161, :413'
+
+[[n]]
+key = "results_profiling.progress_mdape_llama_pct"
+tex = "sections/results.tex"
+token = 9
+line = 8
+printed = '1.8'
+kind = "data"
+module = "requests"
+definition = 'Median APE of the predicted in-service time of LLaMA requests: same runs, replay and statistic as results_profiling.progress_mdape_bert_pct, for every LLaMA request with outcome complete (11736), beta_llama(1020); percent, .1f'
+source = 'R/idea/exp2_queue_or_run/r1/a2_requests.py:451 (Q3; predict_end :248), a2_requests_out.md:167, :413'
+
+[[n]]
+tex = "sections/results.tex"
+token = 10
+line = 10
+printed = '1020'
+kind = "ref"
+ref = "setup.gpu_mhz"
+
+[[n]]
+key = "results_profiling.slowdown_pair_bert_yolo_min"
+tex = "sections/results.tex"
+token = 11
+line = 10
+printed = '1.72'
+kind = "data"
+module = "slowdown"
+definition = 'Cells of fig_slowdown_sets: every row of run1_csv/corun_samples.csv at f_mhz 1020, set A from corun.csv on (cell_id, f_mhz, repeat), Run 1 and Run 1d cells pooled; cell (A, DNN) = median of the per-request slowdown s pooled over the 3 repeats. Value: minimum over the 16 BERT and YOLO cells of the 12 two-member sets; .2f (BERT in BERT-5 + LLaMA-3)'
+source = 'R/exp2/analyze/figures.py:485-495 slowdown_by_set (fig_slowdown_sets :593-611, notes :601)'
+legacy = 1.72158231332
+
+[[n]]
+key = "results_profiling.slowdown_pair_bert_yolo_max"
+tex = "sections/results.tex"
+token = 12
+line = 10
+printed = '2.20'
+kind = "data"
+module = "slowdown"
+definition = 'Maximum over the 16 BERT and YOLO cells of the 12 two-member sets, cells as in results_profiling.slowdown_pair_bert_yolo_min (1020 MHz, median per-request slowdown, repeats pooled); .2f (BERT in BERT-5 + YOLO-1)'
+source = 'R/exp2/analyze/figures.py:485-495 slowdown_by_set (fig_slowdown_sets :593-611, notes :601)'
+legacy = 2.20262361667
+
+[[n]]
+key = "results_profiling.slowdown_triple_bert_yolo_min"
+tex = "sections/results.tex"
+token = 13
+line = 10
+printed = '2.58'
+kind = "data"
+module = "slowdown"
+definition = 'Minimum over the 16 BERT and YOLO cells of the 8 three-member sets, cells as in results_profiling.slowdown_pair_bert_yolo_min (1020 MHz, median per-request slowdown, repeats pooled); .2f (YOLO in BERT-5 + LLaMA-3 + YOLO-5)'
+source = 'R/exp2/analyze/figures.py:485-495 slowdown_by_set (fig_slowdown_sets :593-611, notes :601)'
+legacy = 2.5768166049800003
+
+[[n]]
+key = "results_profiling.slowdown_triple_bert_yolo_max"
+tex = "sections/results.tex"
+token = 14
+line = 10
+printed = '3.41'
+kind = "data"
+module = "slowdown"
+definition = 'Maximum over the 16 BERT and YOLO cells of the 8 three-member sets, cells as in results_profiling.slowdown_pair_bert_yolo_min; .2f (BERT in BERT-5 + LLaMA-15 + YOLO-1)'
+source = 'R/exp2/analyze/figures.py:485-495 slowdown_by_set (fig_slowdown_sets :593-611, notes :601)'
+legacy = 3.41150510344
+
+[[n]]
+key = "results_profiling.slowdown_pair_llama3_bert_yolo_min"
+tex = "sections/results.tex"
+token = 15
+line = 10
+printed = '1.72'
+kind = "data"
+module = "slowdown"
+definition = 'Minimum over the 4 BERT and YOLO cells of the two-member sets with LLaMA-3 (LLaMA at its shallow exit as the single co-runner), cells as in results_profiling.slowdown_pair_bert_yolo_min; .2f (BERT in BERT-5 + LLaMA-3). Own key: minimum over a subset, not the same definition as token 11'
+source = 'R/exp2/analyze/figures.py:485-495 slowdown_by_set (fig_slowdown_sets :593-611, notes :601)'
+legacy = 1.72158231332
+
+[[n]]
+key = "results_profiling.slowdown_pair_llama3_bert_yolo_max"
+tex = "sections/results.tex"
+token = 16
+line = 10
+printed = '1.78'
+kind = "data"
+module = "slowdown"
+definition = 'Maximum over the 4 BERT and YOLO cells of the two-member sets with LLaMA-3, cells as in results_profiling.slowdown_pair_bert_yolo_min; .2f (YOLO in LLaMA-3 + YOLO-1)'
+source = 'R/exp2/analyze/figures.py:485-495 slowdown_by_set (fig_slowdown_sets :593-611, notes :601)'
+legacy = 1.7831017354399998
+
+[[n]]
+key = "results_profiling.slowdown_pair_llama15_llama_min"
+tex = "sections/results.tex"
+token = 17
+line = 10
+printed = '1.17'
+kind = "data"
+module = "slowdown"
+definition = 'Minimum over the 4 LLaMA cells of the two-member sets with LLaMA-15 (LLaMA at its final exit, one co-runner), cells as in results_profiling.slowdown_pair_bert_yolo_min; .2f (BERT-5 + LLaMA-15)'
+source = 'R/exp2/analyze/figures.py:485-495 slowdown_by_set (fig_slowdown_sets :593-611, notes :601)'
+legacy = 1.17035892614
+
+[[n]]
+key = "results_profiling.slowdown_pair_llama15_llama_max"
+tex = "sections/results.tex"
+token = 18
+line = 10
+printed = '1.27'
+kind = "data"
+module = "slowdown"
+definition = 'Maximum over the 4 LLaMA cells of the two-member sets with LLaMA-15, cells as in results_profiling.slowdown_pair_bert_yolo_min; .2f (LLaMA-15 + YOLO-1)'
+source = 'R/exp2/analyze/figures.py:485-495 slowdown_by_set (fig_slowdown_sets :593-611, notes :601)'
+legacy = 1.268487445255
+
+[[n]]
+key = "results_profiling.slowdown_pair_llama3_llama_min"
+tex = "sections/results.tex"
+token = 19
+line = 10
+printed = '1.62'
+kind = "data"
+module = "slowdown"
+definition = 'Minimum over the 4 LLaMA cells of the two-member sets with LLaMA-3 (LLaMA at its shallow exit, one co-runner), cells as in results_profiling.slowdown_pair_bert_yolo_min; .2f (BERT-5 + LLaMA-3)'
+source = 'R/exp2/analyze/figures.py:485-495 slowdown_by_set (fig_slowdown_sets :593-611, notes :601)'
+legacy = 1.61544679666
+
+[[n]]
+key = "results_profiling.slowdown_pair_llama3_llama_max"
+tex = "sections/results.tex"
+token = 20
+line = 10
+printed = '1.70'
+kind = "data"
+module = "slowdown"
+definition = 'Maximum over the 4 LLaMA cells of the two-member sets with LLaMA-3, cells as in results_profiling.slowdown_pair_bert_yolo_min; .2f (BERT-23 + LLaMA-3)'
+source = 'R/exp2/analyze/figures.py:485-495 slowdown_by_set (fig_slowdown_sets :593-611, notes :601)'
+legacy = 1.70076881351
+
+[[n]]
+key = "results_profiling.slowdown_pred_pair_llama"
+tex = "sections/results.tex"
+token = 21
+line = 10
+printed = '1.50'
+kind = "data"
+module = "slowdown"
+definition = 'Slowdown that M1 predicts for LLaMA (both exits) with one co-runner at 1020 MHz: 1 + beta_llama(1020) x (2 - 1), beta from slowdown.json params.beta["llama|1020"]; .2f'
+source = 'data/frozen/slowdown.json params.beta["llama|1020"] = 0.4988408252218888 (M1 fit exp2/model/slowdown.py:155-167); R/exp2/analyze/figures.py:522 notes slowdown_hist; a3_profiling_out.md:14 (1.499)'
+legacy = 1.4988408252218888
+
+[[n]]
+tex = "sections/results.tex"
+token = 22
+line = 14
+printed = '1020'
+kind = "ref"
+ref = "setup.gpu_mhz"
+
+[[n]]
+key = "results_profiling.hist_bin_width"
+tex = "sections/results.tex"
+token = 23
+line = 14
+printed = '0.05'
+kind = "config"
+module = "slowdown"
+definition = 'Bin width of the slowdown histograms in the left panel of fig_slowdown_fit (same bin edges in every DNN row, edges = multiples of 0.05 from floor(min s / 0.05) to ceil(max s / 0.05)); .2f'
+source = 'R/exp2/analyze/figures.py:467 SLOWDOWN_BIN (edges :524-525)'
+legacy = 0.05
+
+[[n]]
+tex = "sections/results.tex"
+token = 24
+line = 14
+printed = '20'
+kind = "ref"
+ref = "setup.n_cosets"
+
+[[n]]
+key = "results_profiling.n_bound_points"
+tex = "sections/results.tex"
+token = 25
+line = 14
+printed = '60'
+kind = "data"
+module = "capacity"
+definition = 'Number of points of the right panel of fig_slowdown_fit: the (profiled set, GPU frequency) keys of capacity_table over run1_csv/corun.csv (20 sets x 3 clocks, each with a measured system throughput and a throughput bound); integer'
+source = 'R/exp2/analyze/figures.py:454-459 bound_points (capacity_table :153-156), notes throughput_bound.points :519; a3_profiling_out.md:478 (n 60)'
+legacy = 60
+
+[[n]]
+tex = "sections/results.tex"
+token = 26
+line = 19
+printed = '1020'
+kind = "ref"
+ref = "setup.gpu_mhz"
+
+[[n]]
+key = "results_profiling.sets_cell_requests_llama_min"
+tex = "sections/results.tex"
+token = 27
+line = 19
+printed = '39'
+kind = "data"
+module = "slowdown"
+definition = 'Fewest requests behind one LLaMA cell of fig_slowdown_sets: cells as in results_profiling.slowdown_pair_bert_yolo_min (corun_samples.csv rows at 1020 MHz per (set A, DNN), repeats and Run 1/Run 1d cells pooled); minimum of the request count over the 16 LLaMA cells; integer'
+source = 'R/exp2/analyze/figures.py:485-495 slowdown_by_set (count = len(v)), notes slowdown_sets :601'
+legacy = 39
+
+[[n]]
+key = "results_profiling.sets_cell_requests_llama_max"
+tex = "sections/results.tex"
+token = 28
+line = 19
+printed = '72'
+kind = "data"
+module = "slowdown"
+definition = 'Most requests behind one LLaMA cell of fig_slowdown_sets: maximum of the request count over the 16 LLaMA cells (cells as in results_profiling.sets_cell_requests_llama_min); integer'
+source = 'R/exp2/analyze/figures.py:485-495 slowdown_by_set (count = len(v)), notes slowdown_sets :601'
+legacy = 72
+
+[[n]]
+key = "results_profiling.sets_cell_requests_bert_yolo_min"
+tex = "sections/results.tex"
+token = 29
+line = 19
+printed = '299'
+kind = "data"
+module = "slowdown"
+definition = 'Fewest requests behind one BERT or YOLO cell of fig_slowdown_sets: minimum of the request count over the 32 BERT and YOLO cells (cells as in results_profiling.sets_cell_requests_llama_min); integer'
+source = 'R/exp2/analyze/figures.py:485-495 slowdown_by_set (count = len(v)), notes slowdown_sets :601'
+legacy = 299
+
+[[n]]
+key = "results_profiling.sets_cell_requests_bert_yolo_max"
+tex = "sections/results.tex"
+token = 30
+line = 19
+printed = '3228'
+kind = "data"
+module = "slowdown"
+definition = 'Most requests behind one BERT or YOLO cell of fig_slowdown_sets: maximum of the request count over the 32 BERT and YOLO cells (cells as in results_profiling.sets_cell_requests_llama_min); integer'
+source = 'R/exp2/analyze/figures.py:485-495 slowdown_by_set (count = len(v)), notes slowdown_sets :601'
+legacy = 3228
+
+[[n]]
+tex = "sections/results.tex"
+token = 31
+line = 22
+printed = '1020'
+kind = "ref"
+ref = "setup.gpu_mhz"
+
+[[n]]
+key = "results_profiling.capacity_1020_llama_final_min"
+tex = "sections/results.tex"
+token = 32
+line = 22
+printed = '1.18'
+kind = "data"
+module = "capacity"
+definition = 'System throughput c(A) per (set, clock) = median over the 3 repeats of sum over the members of 1 / s_p50 (run1_csv/corun.csv; Run 1d rows, cell_id prefix d_, replace the other rows of the same set and clock). Value: minimum of c(A) at 1020 MHz over the 8 sets with LLaMA-15; .2f (BERT-23 + LLaMA-15 + YOLO-1)'
+source = 'R/exp2/analyze/figures.py:153-156 capacity_table; cap1020.py in R/idea/exp2_queue_or_run/notes/provenance/RESULTS_RUN3_PROVENANCE.md:686-713 (output :712-713)'
+legacy = 1.1807444786017705
+
+[[n]]
+key = "results_profiling.capacity_1020_llama_final_max"
+tex = "sections/results.tex"
+token = 33
+line = 22
+printed = '1.34'
+kind = "data"
+module = "capacity"
+definition = 'Maximum of c(A) at 1020 MHz over the 8 sets with LLaMA-15, c(A) as in results_profiling.capacity_1020_llama_final_min; .2f (BERT-5 + LLaMA-15)'
+source = 'R/exp2/analyze/figures.py:153-156 capacity_table; cap1020.py in RESULTS_RUN3_PROVENANCE.md:686-713 (output :712-713)'
+legacy = 1.337636980378949
+
+[[n]]
+key = "results_profiling.capacity_1020_llama_shallow_min"
+tex = "sections/results.tex"
+token = 34
+line = 22
+printed = '1.13'
+kind = "data"
+module = "capacity"
+definition = 'Minimum of c(A) at 1020 MHz over the 8 sets with LLaMA-3, c(A) as in results_profiling.capacity_1020_llama_final_min; .2f (BERT-23 + LLaMA-3 + YOLO-1)'
+source = 'R/exp2/analyze/figures.py:153-156 capacity_table; cap1020.py in RESULTS_RUN3_PROVENANCE.md:686-713 (output :712-713)'
+legacy = 1.1313676269493211
+
+[[n]]
+key = "results_profiling.capacity_1020_llama_shallow_max"
+tex = "sections/results.tex"
+token = 35
+line = 22
+printed = '1.20'
+kind = "data"
+module = "capacity"
+definition = 'Maximum of c(A) at 1020 MHz over the 8 sets with LLaMA-3, c(A) as in results_profiling.capacity_1020_llama_final_min; .2f (BERT-5 + LLaMA-3 + YOLO-5)'
+source = 'R/exp2/analyze/figures.py:153-156 capacity_table; cap1020.py in RESULTS_RUN3_PROVENANCE.md:686-713 (output :712-713)'
+legacy = 1.1957298441835384
+
+[[n]]
+key = "results_profiling.capacity_1020_pairs_min"
+tex = "sections/results.tex"
+token = 36
+line = 22
+printed = '0.97'
+kind = "data"
+module = "capacity"
+definition = 'Minimum of c(A) at 1020 MHz over the 4 BERT and YOLO pairs (sets without LLaMA), c(A) as in results_profiling.capacity_1020_llama_final_min; .2f (BERT-23 + YOLO-1)'
+source = 'R/exp2/analyze/figures.py:153-156 capacity_table; cap1020.py in RESULTS_RUN3_PROVENANCE.md:686-713 (output :712-713)'
+legacy = 0.9725662412658846
+
+[[n]]
+key = "results_profiling.capacity_1020_pairs_max"
+tex = "sections/results.tex"
+token = 37
+line = 22
+printed = '1.03'
+kind = "data"
+module = "capacity"
+definition = 'Maximum of c(A) at 1020 MHz over the 4 BERT and YOLO pairs, c(A) as in results_profiling.capacity_1020_llama_final_min; .2f (BERT-5 + YOLO-5)'
+source = 'R/exp2/analyze/figures.py:153-156 capacity_table; cap1020.py in RESULTS_RUN3_PROVENANCE.md:686-713 (output :712-713)'
+legacy = 1.0251421726827203
+
+[[n]]
+key = "results_profiling.depth_final_one"
+tex = "sections/results.tex"
+token = 38
+line = 26
+printed = '1'
+kind = "structural"
+definition = 'Normalized depth of the final exit, 1 by definition: depth of the exit over the depth of the last exit of the family (figures.depth_ratio, R/exp2/analyze/figures.py:198)'
+
+[[n]]
+tex = "sections/results.tex"
+token = 39
+line = 26
+printed = '0.25'
+kind = "ref"
+ref = "model.depth_shallow_bert_llama"
+
+[[n]]
+tex = "sections/results.tex"
+token = 40
+line = 26
+printed = '0.41'
+kind = "ref"
+ref = "model.depth_shallow_yolo"
+
+[[n]]
+key = "results_profiling.capacity_repeat_range_max"
+tex = "sections/results.tex"
+token = 41
+line = 26
+printed = '0.017'
+kind = "data"
+module = "capacity"
+definition = 'Largest repeat spread of fig_capacity outside the exception: per (set, clock) of the 60 points, the 3 per-repeat values sum over the members of 1 / s_p50 (run1_csv/corun.csv, Run 1d rows first); range = max - min over the repeats; maximum over the 59 points other than BERT-5 + YOLO-1 at 1020 MHz (the point with the largest range, 0.0330); .3f (BERT-23 + LLaMA-3 at 1020 MHz)'
+source = 'R/idea/exp2_queue_or_run/r1/a3_profiling.py:171-175 CAP_REPS (per point in a3_profiling_out.md:23-82, column c over repeats); RESULTS51_PROVENANCE.md:58'
+legacy = 0.01697898168783496
+
+[[n]]
+tex = "sections/results.tex"
+token = 42
+line = 26
+printed = '1020'
+kind = "ref"
+ref = "setup.gpu_mhz"
+
+[[n]]
+key = "results_profiling.capacity_exception_rep_min"
+tex = "sections/results.tex"
+token = 43
+line = 26
+printed = '0.993'
+kind = "data"
+module = "capacity"
+definition = 'Lowest of the 3 per-repeat system throughput values (sum over the members of 1 / s_p50, run1_csv/corun.csv, Run 1d rows first) of BERT-5 + YOLO-1 at 1020 MHz (cell c005, held-out); .3f'
+source = 'R/idea/exp2_queue_or_run/r1/a3_profiling.py:171-175 CAP_REPS, a3_profiling_out.md:67; RESULTS51_PROVENANCE.md:59'
+legacy = 0.9933919557578351
+
+[[n]]
+key = "results_profiling.capacity_exception_rep_max"
+tex = "sections/results.tex"
+token = 44
+line = 26
+printed = '1.026'
+kind = "data"
+module = "capacity"
+definition = 'Highest of the 3 per-repeat system throughput values of BERT-5 + YOLO-1 at 1020 MHz, as in results_profiling.capacity_exception_rep_min; .3f'
+source = 'R/idea/exp2_queue_or_run/r1/a3_profiling.py:171-175 CAP_REPS, a3_profiling_out.md:67; RESULTS51_PROVENANCE.md:59'
+legacy = 1.0263810429017541
+
+[[n]]
+tex = "sections/results.tex"
+token = 45
+line = 26
+printed = '1020'
+kind = "ref"
+ref = "setup.gpu_mhz"
+
+[[n]]
+tex = "sections/results.tex"
+token = 46
+line = 29
+printed = '60'
+kind = "ref"
+ref = "results_profiling.n_bound_points"
+
+[[n]]
+key = "results_profiling.c_over_bound_min"
+tex = "sections/results.tex"
+token = 47
+line = 29
+printed = '0.74'
+kind = "data"
+module = "capacity"
+definition = 'Lowest ratio of measured system throughput to throughput bound over the 60 (set, clock) points: c(A) of capacity_table (median over 3 repeats, Run 1d rows first) over c_bar(A) = max sum r_t subject to sum u_t r_t <= 1, 0 <= r_t <= 1 (fill the lowest u first), u_t = types.json u of the type at that clock; minimum of c / c_bar; .2f'
+source = 'R/exp2/analyze/figures.py:515 ratio, notes throughput_bound.c_over_bound_min_median_max :519-520, takeaway :585-586 (throughput_bound :440-451, bound_points :454-459)'
+legacy = 0.7401392274771006
+
+[[n]]
+key = "results_profiling.c_over_bound_max"
+tex = "sections/results.tex"
+token = 48
+line = 29
+printed = '0.87'
+kind = "data"
+module = "capacity"
+definition = 'Highest ratio c / c_bar over the 60 (set, clock) points, as in results_profiling.c_over_bound_min; .2f'
+source = 'R/exp2/analyze/figures.py:515 ratio, notes throughput_bound.c_over_bound_min_median_max :519-520, takeaway :585-586'
+legacy = 0.8741146620106385
+
+[[n]]
+key = "results_profiling.bound_rank_corr"
+tex = "sections/results.tex"
+token = 49
+line = 29
+printed = '0.94'
+kind = "data"
+module = "capacity"
+definition = 'Spearman rank correlation (Pearson correlation of average ranks, ties averaged) between the throughput bound c_bar(A) and the measured system throughput c(A) over the 60 (set, clock) points (c and c_bar as in results_profiling.c_over_bound_min); .2f. Raw 0.9347 gives 0.93 at .2f; the printed 0.94 rounds the 3-decimal output 0.935 (DISCREPANCIES candidate)'
+source = 'R/idea/exp2_queue_or_run/r1/a3_profiling.py:706-714 (Q4d; spearman :106-108, rank_avg :92-104, c_bound :560-570), a3_profiling_out.md:478 (0.935), :685'
+legacy = 0.9347271269194491
+
+[[n]]
+key = "results_profiling.m1_rank_corr"
+tex = "sections/results.tex"
+token = 50
+line = 29
+printed = '0.88'
+kind = "data"
+module = "capacity"
+definition = 'Spearman rank correlation between the M1 prediction c_hat(A) = sum over the members of 1 / max(1, 1 + beta_DNN(f) (n - 1)) (frozen slowdown.json beta) and the measured c(A) over the same 60 points, statistic as in results_profiling.bound_rank_corr; .2f'
+source = 'R/idea/exp2_queue_or_run/r1/a3_profiling.py:706-714 (Q4d; c_hat :90-92), a3_profiling_out.md:479 (0.882), :505, :685'
+legacy = 0.8816650346921244
+
+[[n]]
+key = "results_profiling.gate_rejects_above_one"
+tex = "sections/results.tex"
+token = 51
+line = 29
+printed = '12'
+kind = "data"
+module = "capacity"
+definition = 'Number of the 60 (set, clock) points with measured c(A) >= 1 that the co-running decision rejects, c_hat(A) (M1) < 1 + delta with delta = 0.053; integer (9 at 612 MHz, 1 at 816 MHz, 2 at 1020 MHz; no point is allowed with c < 1)'
+source = 'R/idea/exp2_queue_or_run/r1/a3_profiling.py:745-760 score_rows (miss = not allowed and c >= 1; Q1 :204-233), a3_profiling_out.md:505 (12), Q1d :94-107, :688'
+legacy = 12
+
+[[n]]
+tex = "sections/results.tex"
+token = 52
+line = 31
+printed = '0.1'
+kind = "ref"
+ref = "setup.deadline_short_s"
+
+[[n]]
+tex = "sections/results.tex"
+token = 53
+line = 31
+printed = '1020'
+kind = "ref"
+ref = "setup.gpu_mhz"
+
+[[n]]
+key = "results_profiling.pred_latency_pair_bert_final_ms"
+tex = "sections/results.tex"
+token = 54
+line = 31
+printed = '157.9'
+kind = "data"
+module = "slowdown"
+definition = 'Predicted co-run latency of BERT-23 (final exit) with one co-runner at 1020 MHz: (1 + beta_bert(1020)) x tau_P95, tau_P95 = types.json tau_s["1020"].p95 of bert:23; milliseconds, .1f'
+source = 'R/idea/exp2_queue_or_run/r1/a3_profiling.py:286-303 (Q2a), a3_profiling_out.md:128, :677'
+legacy = 157.90818156530995
+
+[[n]]
+key = "results_profiling.pred_latency_pair_yolo_final_ms"
+tex = "sections/results.tex"
+token = 55
+line = 31
+printed = '122.6'
+kind = "data"
+module = "slowdown"
+definition = 'Predicted co-run latency of YOLO-5 (final exit) with one co-runner at 1020 MHz: (1 + beta_yolo(1020)) x types.json tau_s["1020"].p95 of yolo:5; milliseconds, .1f'
+source = 'R/idea/exp2_queue_or_run/r1/a3_profiling.py:286-303 (Q2a), a3_profiling_out.md:134, :677'
+legacy = 122.58260390696185
+
+[[n]]
+key = "results_profiling.pred_latency_pair_bert_shallow_ms"
+tex = "sections/results.tex"
+token = 56
+line = 31
+printed = '46.3'
+kind = "data"
+module = "slowdown"
+definition = 'Predicted co-run latency of BERT-5 (shallow exit) with one co-runner at 1020 MHz: (1 + beta_bert(1020)) x types.json tau_s["1020"].p95 of bert:5; milliseconds, .1f'
+source = 'R/idea/exp2_queue_or_run/r1/a3_profiling.py:286-303 (Q2a), a3_profiling_out.md:131'
+legacy = 46.262891167268435
+
+[[n]]
+key = "results_profiling.pred_latency_pair_yolo_shallow_ms"
+tex = "sections/results.tex"
+token = 57
+line = 31
+printed = '75.6'
+kind = "data"
+module = "slowdown"
+definition = 'Predicted co-run latency of YOLO-1 (shallow exit) with one co-runner at 1020 MHz: (1 + beta_yolo(1020)) x types.json tau_s["1020"].p95 of yolo:1; milliseconds, .1f'
+source = 'R/idea/exp2_queue_or_run/r1/a3_profiling.py:286-303 (Q2a), a3_profiling_out.md:137'
+legacy = 75.58555566264832
+
+[[n]]
+key = "results_profiling.median_latency_llama_sets_bert_final_min_ms"
+tex = "sections/results.tex"
+token = 58
+line = 31
+printed = '136'
+kind = "data"
+module = "slowdown"
+definition = 'Measured latency of BERT-23 next to LLaMA in the profiling runs at 1020 MHz: per request of run1_csv/corun_samples.csv, latency = s x tau_solo_p50 of its corun.csv row (Run 1d rows first); per set, median over its BERT-23 requests pooled over the 3 repeats; minimum over the 6 profiled sets with LLaMA that hold BERT-23; milliseconds, integer (BERT-23 + LLaMA-3)'
+source = 'R/idea/exp2_queue_or_run/r1/a3_profiling.py:306-335 (Q2b; prefer_d :164-167), _q2_span :348-353, a3_profiling_out.md:678 (135.8)'
+legacy = 135.81068349973802
+
+[[n]]
+key = "results_profiling.median_latency_llama_sets_bert_final_max_ms"
+tex = "sections/results.tex"
+token = 59
+line = 31
+printed = '249'
+kind = "data"
+module = "slowdown"
+definition = 'Maximum over the same 6 sets of the median measured latency of BERT-23 at 1020 MHz, as in results_profiling.median_latency_llama_sets_bert_final_min_ms; milliseconds, integer (BERT-23 + LLaMA-15 + YOLO-1)'
+source = 'R/idea/exp2_queue_or_run/r1/a3_profiling.py:306-335 (Q2b), _q2_span :348-353, a3_profiling_out.md:678 (249.4)'
+legacy = 249.35353899977233
+
+[[n]]
+key = "results_profiling.median_latency_llama_sets_yolo_final_min_ms"
+tex = "sections/results.tex"
+token = 60
+line = 31
+printed = '112'
+kind = "data"
+module = "slowdown"
+definition = 'Minimum over the 6 profiled sets with LLaMA that hold YOLO-5 of the median measured latency of YOLO-5 at 1020 MHz (latency = s x tau_solo_p50 of its corun.csv row, Run 1d rows first, 3 repeats pooled); milliseconds, integer (LLaMA-3 + YOLO-5)'
+source = 'R/idea/exp2_queue_or_run/r1/a3_profiling.py:306-335 (Q2b), _q2_span :348-353, a3_profiling_out.md:679 (112.0)'
+legacy = 112.0429325000259
+
+[[n]]
+key = "results_profiling.median_latency_llama_sets_yolo_final_max_ms"
+tex = "sections/results.tex"
+token = 61
+line = 31
+printed = '184'
+kind = "data"
+module = "slowdown"
+definition = 'Maximum over the same 6 sets of the median measured latency of YOLO-5 at 1020 MHz, as in results_profiling.median_latency_llama_sets_yolo_final_min_ms; milliseconds, integer (BERT-23 + LLaMA-15 + YOLO-5)'
+source = 'R/idea/exp2_queue_or_run/r1/a3_profiling.py:306-335 (Q2b), _q2_span :348-353, a3_profiling_out.md:679 (184.1)'
+legacy = 184.14679249989013
+
+[[n]]
+tex = "sections/results.tex"
+token = 62
+line = 31
+printed = '0.1'
+kind = "ref"
+ref = "setup.deadline_short_s"

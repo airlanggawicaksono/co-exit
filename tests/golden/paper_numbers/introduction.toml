@@ -1,0 +1,209 @@
+# Golden numbers of sections/introduction.tex (tokens 0-22, all lines). Format: tests/golden/README.md.
+# Written by agent CC-S03-introduction (2026-11-16). Paths: R = D:/earlyexit/EarlyExitMonoRepo,
+# BK = D:/earlyexit/jetson_backup_20261020.
+
+[[n]]
+tex = "sections/introduction.tex"
+token = 0
+line = 3
+printed = '0.1'
+kind = "ref"
+ref = "setup.deadline_short_s"
+
+[[n]]
+tex = "sections/introduction.tex"
+token = 1
+line = 7
+printed = '0.1'
+kind = "ref"
+ref = "setup.deadline_short_s"
+
+[[n]]
+key = "introduction.bert_final_solo_p95_ms"
+tex = "sections/introduction.tex"
+token = 2
+line = 9
+printed = '77'
+kind = "data"
+module = "slowdown"
+definition = "Solo latency of the BERT final exit (exit index 23, 24 of 24 layers) at 1020 MHz, in ms. Data set: profiling runs (Run 1), the 1543 BERT exit-23 requests that ran alone on the idle GPU (run1_csv solo_samples). Statistic: nearest-rank 95th percentile (P95), types.json tau_s['1020'].p95 = 0.077448242 s, the value that the deadline check of CoExit uses (a3_profiling Q2: 2.039 x 77.4 = 157.9 ms). Times 1000, rounded from the raw value to an integer ms. Not the same key as the 77.4 of tab:setup-dnns (different printed string). The mean 76.688 ms would also round to 77."
+source = "data/frozen/types.json.gz types[1] (family bert, exit 23) tau_s['1020'].p95, built by coexit_legacy/7cd1616/exp2/model/build_types.py:44-47 (stats.p_nearest_rank) from run1_csv/solo_samples.csv; R/idea/exp2_queue_or_run/r1/a3_profiling_out.md:128 (Q2, a3_profiling.py:279-355); CC-anl REPORT.md:77"
+legacy = 0.077448242
+
+[[n]]
+tex = "sections/introduction.tex"
+token = 3
+line = 9
+printed = '0.1'
+kind = "ref"
+ref = "setup.deadline_short_s"
+
+[[n]]
+key = "introduction.convergo_deadlines_met_pct"
+tex = "sections/introduction.tex"
+token = 4
+line = 11
+printed = '98'
+kind = "cited"
+definition = "Share of deadlines that Convergo met on a Jetson Xavier (NX) with two Edge TPUs, in percent, as Convergo reports it: '93% for accuracy, 95% for throughput, and 98% for deadlines met' (Sec. IV-B, Fig. 6, author manuscript p. 8). Checked in R/idea/exp2_queue_or_run/notes/reading/CONVERGO_DEEP_READ.md:207 (K2) and :124 (device)."
+source = "convergo"
+
+[[n]]
+tex = "sections/introduction.tex"
+token = 5
+line = 21
+printed = '1020'
+kind = "ref"
+ref = "setup.gpu_mhz"
+
+[[n]]
+tex = "sections/introduction.tex"
+token = 6
+line = 21
+printed = '154'
+kind = "ref"
+ref = "setup.n_main_runs"
+
+[[n]]
+key = "introduction.coexit_viol_gain_min_pp"
+tex = "sections/introduction.tex"
+token = 7
+line = 21
+printed = '34'
+kind = "data"
+module = "main_prose"
+definition = "Smallest reduction of the violation ratio of CoExit against EdgeServing in mix B (H2), in percentage points. Data set: main runs, reps.csv rows with family all and deadline_scale 1.0 (analysis_run3_all; analysis_run3lp_all and its _nowarm copy give the same values). Cells: the four mix B cells, Poisson rho 0.6, 0.9, 1.2 and Gamma rho 0.9. Per cell: mean over the 5 seeds that CoExit and EdgeServing share, paired by seed, of 100 x (slo_violation_ratio of CoExit - slo_violation_ratio of EdgeServing). Cell values -34.52, -45.36, -53.60 and Gamma -34.40. Statistic: the smallest absolute cell value (Gamma rho 0.9, 34.40), rounded from the raw value to an integer."
+source = "R/idea/exp2_queue_or_run/r1/a1_stats.py:330-382 (hyp_table H2; paired :191-209) -> a1_stats_out.md:228-231; R/idea/exp2_queue_or_run/notes/provenance/RESULTS_RUN3_PROVENANCE.md:260 (RD7b; rd7b.py verbatim at :914-927); CC-anl REPORT.md:60"
+legacy = -34.4
+
+[[n]]
+tex = "sections/introduction.tex"
+token = 8
+line = 21
+printed = '54'
+kind = "ref"
+ref = "abstract.viol_gain_max_pp"
+
+[[n]]
+tex = "sections/introduction.tex"
+token = 9
+line = 21
+printed = '31'
+kind = "ref"
+ref = "abstract.viol_gain_min_pp"
+
+[[n]]
+key = "introduction.greedy_viol_gain_max_pp"
+tex = "sections/introduction.tex"
+token = 10
+line = 21
+printed = '52'
+kind = "data"
+module = "main_prose"
+definition = "Largest reduction of the violation ratio of Deadline-Greedy against EdgeServing in mix B, in percentage points. Data set: main runs, reps.csv rows with family all and deadline_scale 1.0 (analysis_run3_all). Cells: the four mix B cells, Poisson rho 0.6, 0.9, 1.2 and Gamma rho 0.9. Per cell: mean over the 3 seeds that Deadline-Greedy and EdgeServing share (Deadline-Greedy has 3 repeats), paired by seed, of 100 x (slo_violation_ratio of Deadline-Greedy - slo_violation_ratio of EdgeServing). Cell values -31.4667, -43.8667, -52.0667 and Gamma -33.80. Statistic: the largest absolute cell value (Poisson rho 1.2, 52.0667), rounded from the raw value to an integer. Poisson cells only give the same value."
+source = "R/idea/exp2_queue_or_run/notes/provenance/RESULTS_RUN3_PROVENANCE.md:266 (RD7[B] and RD7b; rd7.py block [B] verbatim at :853-859, rd7b.py verbatim at :914-927); CC-anl REPORT.md:86"
+legacy = -52.066667
+
+[[n]]
+tex = "sections/introduction.tex"
+token = 11
+line = 21
+printed = '1.5'
+kind = "ref"
+ref = "results_main.mixa_viol_gain_max_pp"
+
+[[n]]
+tex = "sections/introduction.tex"
+token = 12
+line = 23
+printed = '70'
+kind = "ref"
+ref = "setup.n_lp_runs"
+
+[[n]]
+key = "introduction.es_lp_viol_gain_min_pp"
+tex = "sections/introduction.tex"
+token = 13
+line = 23
+printed = '33'
+kind = "data"
+module = "lp"
+definition = "Smallest reduction of the violation ratio of EdgeServing-LP against EdgeServing in mix B, in percentage points. Data set: main and preemption runs (224 kept runs), reps.csv rows with family all and deadline_scale 1.0 (analysis_run3lp_all; the _nowarm copy gives the same values). Cells: the four mix B cells, Poisson rho 0.6, 0.9, 1.2 and Gamma rho 0.9. Per cell: mean over the 5 seeds that EdgeServing-LP and EdgeServing share, paired by seed, of 100 x (slo_violation_ratio of EdgeServing-LP - slo_violation_ratio of EdgeServing). Cell values -33.20, -43.72, -49.84 and Gamma -33.48. Statistic: the smallest absolute cell value (Poisson rho 0.6, 33.20), rounded from the raw value to an integer."
+source = "R/idea/exp2_queue_or_run/r1/a1_stats.py:385-435 (Q3; paired :191-209) -> a1_stats_out.md:241-244 and :407; CC-anl REPORT.md:87"
+legacy = -33.2
+
+[[n]]
+key = "introduction.es_lp_viol_gain_max_pp"
+tex = "sections/introduction.tex"
+token = 14
+line = 23
+printed = '50'
+kind = "data"
+module = "lp"
+definition = "Largest reduction of the violation ratio of EdgeServing-LP against EdgeServing in mix B, in percentage points. Same data set, cells and per-cell paired mean as introduction.es_lp_viol_gain_min_pp (5 shared seeds, 100 x (viol EdgeServing-LP - viol EdgeServing)). Cell values -33.20, -43.72, -49.84 and Gamma -33.48. Statistic: the largest absolute cell value (Poisson rho 1.2, 49.84), rounded from the raw value to an integer."
+source = "R/idea/exp2_queue_or_run/r1/a1_stats.py:385-435 (Q3; paired :191-209) -> a1_stats_out.md:243 and :407; CC-anl REPORT.md:87"
+legacy = -49.84
+
+[[n]]
+tex = "sections/introduction.tex"
+token = 15
+line = 23
+printed = '0.11'
+kind = "ref"
+ref = "abstract.lp_depth_gain_min"
+
+[[n]]
+tex = "sections/introduction.tex"
+token = 16
+line = 23
+printed = '0.18'
+kind = "ref"
+ref = "abstract.lp_depth_gain_max"
+
+[[n]]
+tex = "sections/introduction.tex"
+token = 17
+line = 23
+printed = '6'
+kind = "ref"
+ref = "abstract.llama_viol_gain_min_pp"
+
+[[n]]
+tex = "sections/introduction.tex"
+token = 18
+line = 23
+printed = '16'
+kind = "ref"
+ref = "abstract.llama_viol_gain_max_pp"
+
+[[n]]
+tex = "sections/introduction.tex"
+token = 19
+line = 23
+printed = '30'
+kind = "ref"
+ref = "setup.n_dl_runs"
+
+[[n]]
+tex = "sections/introduction.tex"
+token = 20
+line = 23
+printed = '5.9'
+kind = "ref"
+ref = "results_lp.coexit_lp_equiv_bound_pp"
+
+[[n]]
+tex = "sections/introduction.tex"
+token = 21
+line = 29
+printed = '254'
+kind = "ref"
+ref = "abstract.n_board_runs"
+
+[[n]]
+tex = "sections/introduction.tex"
+token = 22
+line = 31
+printed = '0.94'
+kind = "ref"
+ref = "results_profiling.bound_rank_corr"

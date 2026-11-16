@@ -1,0 +1,110 @@
+{
+  "args": {
+    "types": "exp2/frozen/run2/types.json",
+    "slowdown": "exp2/frozen/run2/slowdown.json",
+    "power": "exp2/frozen/run2/power.json",
+    "out": "/home/earlyexp/exp2_runs/coexit_pilot_20261022_v2",
+    "deadlines": {
+      "bert": 0.1,
+      "yolo": 0.1,
+      "llama": 3.35
+    },
+    "deadline_scales": [
+      0.75,
+      1.0,
+      1.5
+    ],
+    "mixes": [
+      "A",
+      "B"
+    ],
+    "rhos": [
+      0.3,
+      0.6,
+      0.9,
+      1.2,
+      1.5
+    ],
+    "gamma_mix": "B",
+    "gamma_rhos": [
+      0.9,
+      1.2
+    ],
+    "gamma_cv": 2.0,
+    "methods": [
+      "all_final",
+      "all_early",
+      "edgeserving",
+      "greedy",
+      "coexit"
+    ],
+    "reps": 10,
+    "n_requests": 550,
+    "n_warmup": 50,
+    "seed": 20261022,
+    "f_mhz": 1020,
+    "no_sample_slowdown": false,
+    "sim_slowdown": "cells",
+    "run1_dir": "exp2/frozen/run2/run1_csv",
+    "smoke": false,
+    "summarize_only": false
+  },
+  "config": {
+    "n_requests": 550,
+    "n_warmup": 50,
+    "seed": 20261022,
+    "f_mhz": 1020,
+    "sample_slowdown": true,
+    "sim_slowdown": "cells",
+    "deadlines_s": {
+      "bert": 0.1,
+      "llama": 3.35,
+      "yolo": 0.1
+    },
+    "inputs_sha256": {
+      "types": "efee085624b9a18b9639bb05a99d8eb8086cc9fc99f4c64f4d8f050dfa47dcc3",
+      "slowdown": "80b9eb5f7ed398398f762ef84cb9167e7e6910f2cb2e69be0dc4e1c4c3180e55",
+      "power": "b326e9364b54e74c61212caea1e6c30ec37dd5da7cfba9b12f6cd9144c169f8f",
+      "run1_dir/ckpt.csv": "11b396a24060b60bcaf1ad0119b9d50e144c03b23096bf146b56150fd626e319",
+      "run1_dir/corun.csv": "e2924f496d4a5efab64a7cf4ac112ff0d459b2c46c00d505dcd375e0729bdf40",
+      "run1_dir/corun_samples.csv": "585c7c7b532613a93be9ed069a62b6c4fd86fdea1edb5e28e5c7a2a638e2075b",
+      "run1_dir/idle.csv": "4e3b27da8a81a59acf835cd719a7afa8526b8c1c2ff62b4c76159b8272cbdb83",
+      "run1_dir/mem.csv": "e8cd6c8da16c6358789bd44a5b9d8ab4fe78f6facc5d2034f580557673b7b69b",
+      "run1_dir/offsets.csv": "9fdf3018d2f4c77d1ed6cf0b456a04c49f143d8e519f207ed6cc04597d318167",
+      "run1_dir/screen.csv": "ad045ade29eba654d9427b703f1c645192f7a12998ac76da4efa8a946b43351e",
+      "run1_dir/solo.csv": "ea080cc9a5a2f73d5bb83ffa36a6eccc0715ae3096b52a787023bd688b9a88c3",
+      "run1_dir/solo_samples.csv": "99401b5bca026971b426baaf134659450fc79059360e0526404a1d9cc04f4607",
+      "run1_dir/warmup.csv": "f0f569aa096be5922af01e6a46de547e8ed993d1ef56ccab0ce9a1ea3d893f7b"
+    }
+  },
+  "git": {
+    "commit": "67a113ae2d3c0735d1cbb3b0c8a6d32c7672925b",
+    "dirty": false
+  },
+  "inputs_sha256": {
+    "types": "efee085624b9a18b9639bb05a99d8eb8086cc9fc99f4c64f4d8f050dfa47dcc3",
+    "slowdown": "80b9eb5f7ed398398f762ef84cb9167e7e6910f2cb2e69be0dc4e1c4c3180e55",
+    "power": "b326e9364b54e74c61212caea1e6c30ec37dd5da7cfba9b12f6cd9144c169f8f",
+    "run1_dir/ckpt.csv": "11b396a24060b60bcaf1ad0119b9d50e144c03b23096bf146b56150fd626e319",
+    "run1_dir/corun.csv": "e2924f496d4a5efab64a7cf4ac112ff0d459b2c46c00d505dcd375e0729bdf40",
+    "run1_dir/corun_samples.csv": "585c7c7b532613a93be9ed069a62b6c4fd86fdea1edb5e28e5c7a2a638e2075b",
+    "run1_dir/idle.csv": "4e3b27da8a81a59acf835cd719a7afa8526b8c1c2ff62b4c76159b8272cbdb83",
+    "run1_dir/mem.csv": "e8cd6c8da16c6358789bd44a5b9d8ab4fe78f6facc5d2034f580557673b7b69b",
+    "run1_dir/offsets.csv": "9fdf3018d2f4c77d1ed6cf0b456a04c49f143d8e519f207ed6cc04597d318167",
+    "run1_dir/screen.csv": "ad045ade29eba654d9427b703f1c645192f7a12998ac76da4efa8a946b43351e",
+    "run1_dir/solo.csv": "ea080cc9a5a2f73d5bb83ffa36a6eccc0715ae3096b52a787023bd688b9a88c3",
+    "run1_dir/solo_samples.csv": "99401b5bca026971b426baaf134659450fc79059360e0526404a1d9cc04f4607",
+    "run1_dir/warmup.csv": "f0f569aa096be5922af01e6a46de547e8ed993d1ef56ccab0ce9a1ea3d893f7b"
+  },
+  "python": "3.10.12 (main, Mar  3 2026, 11:56:32) [GCC 11.4.0]",
+  "platform": "linux",
+  "policy_slowdown": "M1",
+  "smoke": false,
+  "warnings": [],
+  "n_sims_total": 1800,
+  "n_sims_run": 1800,
+  "n_sims_skipped": 0,
+  "start": "2026-10-22T14:18:22+00:00",
+  "end": "2026-10-22T14:21:21+00:00",
+  "wall_s": 179.162
+}

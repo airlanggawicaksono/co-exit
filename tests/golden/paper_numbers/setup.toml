@@ -1,0 +1,1268 @@
+# Golden numbers of sections/setup.tex (part "setup", all lines, tokens 0-124). Format: tests/golden/README.md.
+# Agent CC-S03-setup, 2026-11-16. Raw values re-read read-only (stdlib) on 2026-11-16:
+#   FR  = D:/earlyexit/co-exit/data/frozen (types.json.gz, run1_csv/)
+#   BK  = D:/earlyexit/jetson_backup_20261020
+#   AN3 = BK/run3_20261023/run3/analysis_run3_all/runs.csv (154 main runs, all kept)
+#   ANLP = BK/run3lp_20261026_full/run3lp/analysis_run3lp_all/runs.csv (224 runs; method edgeserving_lp or coexit_lp = 70)
+#   DL  = BK/run3dl_20261028/run3dl/analysis_run3dl_201/runs.csv and analysis_run3dl_670/runs.csv (15 + 15)
+#   OLD = D:/earlyexit/coexit_legacy/7cd1616 (old code), R = D:/earlyexit/EarlyExitMonoRepo
+# The 18 setup.* registry keys sit on their registry tokens. Inside this file, a repeat of the same quantity with the
+# same printed string is a ref to the first key of that quantity.
+
+# ---------------------------------------------------------------- tab:setup-platform (lines 7-14)
+
+[[n]]
+key = "setup.tab_platform_colw_1"
+tex = "sections/setup.tex"
+token = 0
+line = 7
+printed = '1.5'
+kind = "structural"
+definition = "Width in cm of column 1 (Experiment) of tab:setup-platform, p{1.5cm}"
+
+[[n]]
+key = "setup.tab_platform_colw_2"
+tex = "sections/setup.tex"
+token = 1
+line = 7
+printed = '2.3'
+kind = "structural"
+definition = "Width in cm of column 2 (Purpose) of tab:setup-platform, p{2.3cm}"
+
+[[n]]
+key = "setup.tab_platform_colw_3"
+tex = "sections/setup.tex"
+token = 2
+line = 7
+printed = '3.6'
+kind = "structural"
+definition = "Width in cm of column 3 (Conditions) of tab:setup-platform, p{3.6cm}"
+
+[[n]]
+key = "setup.tab_platform_colw_4"
+tex = "sections/setup.tex"
+token = 3
+line = 7
+printed = '2.7'
+kind = "structural"
+definition = "Width in cm of column 4 (Methods) of tab:setup-platform, p{2.7cm}"
+
+[[n]]
+key = "setup.tab_platform_colw_5"
+tex = "sections/setup.tex"
+token = 4
+line = 7
+printed = '1.4'
+kind = "structural"
+definition = "Width in cm of column 5 (Runs, time) of tab:setup-platform, p{1.4cm}"
+
+[[n]]
+key = "setup.tab_platform_colw_6"
+tex = "sections/setup.tex"
+token = 5
+line = 7
+printed = '2.6'
+kind = "structural"
+definition = "Width in cm of column 6 (Data per run) of tab:setup-platform, p{2.6cm}"
+
+[[n]]
+key = "setup.n_cosets"
+tex = "sections/setup.tex"
+token = 6
+line = 11
+printed = '20'
+kind = "data"
+module = "setup"
+definition = "Number of distinct co-run sets (column A, the set of request types that run together) in the profiling data FR/run1_csv/corun.csv. Each set is profiled at the three co-run clocks 612, 816 and 1020 MHz (60 set-clock combinations). Integer count, no rounding."
+source = "R/idea/exp2_queue_or_run/notes/provenance/RESULTS51_PROVENANCE.md:47 (corun.csv distinct A = 20; f_mhz in {612, 816, 1020})"
+legacy = 20
+
+[[n]]
+key = "setup.gpu_mhz_low"
+tex = "sections/setup.tex"
+token = 7
+line = 11
+printed = '612'
+kind = "config"
+module = "setup"
+definition = "Lowest GPU clock (MHz) at which the profiling runs measured the request types alone and in the 20 co-run sets (lowest f_mhz of FR/run1_csv/corun.csv). Integer MHz."
+source = "R/idea/exp2_queue_or_run/notes/provenance/RESULTS51_PROVENANCE.md:47 (corun.csv f_mhz in {612, 816, 1020}); FR/types.json corun_levels_mhz; OLD exp2/contracts.py:350 GRID_LEVELS_MHZ (612, 1020)"
+legacy = 612
+
+[[n]]
+key = "setup.gpu_mhz_mid"
+tex = "sections/setup.tex"
+token = 8
+line = 11
+printed = '816'
+kind = "config"
+module = "setup"
+definition = "Middle GPU clock (MHz) of the three co-run clocks of the profiling runs (612, 816, 1020; f_mhz of FR/run1_csv/corun.csv). Integer MHz."
+source = "R/idea/exp2_queue_or_run/notes/provenance/RESULTS51_PROVENANCE.md:47 (corun.csv f_mhz in {612, 816, 1020}); FR/types.json corun_levels_mhz"
+legacy = 816
+
+[[n]]
+tex = "sections/setup.tex"
+token = 9
+line = 11
+printed = '1020'
+kind = "ref"
+ref = "setup.gpu_mhz"
+
+[[n]]
+key = "setup.profiling_wall_h"
+tex = "sections/setup.tex"
+token = 10
+line = 11
+printed = '3.05'
+kind = "data"
+module = "setup"
+definition = "Board time in hours of the profiling conditions that fed the fit of the linear slowdown model M1: the 228 kept conditions with role 'co-run, train (beta fit)' (138) or 'solo at a co-run clock (baseline of s)' (90), at 612, 816 and 1020 MHz. Board time of one condition = t_mono_end - t_mono_start of its manifest (includes the 5 s settle). Sum = 10977 s, / 3600, 2 decimals. Excludes the held-out co-run conditions (54, 0.76 h), solo at 408/714 MHz (0.38 h), idle power (0.09 h), dropped conditions (87, 0.87 h), server start-up and gaps (all run conditions: 5.14 h)."
+source = "R/idea/exp2_queue_or_run/r1/a3_profiling.py:829-849 (Q5b FIT TOTAL), :1031-1033; output a3_profiling_out.md:617 and :692"
+legacy = 3.049
+
+[[n]]
+tex = "sections/setup.tex"
+token = 11
+line = 12
+printed = '7'
+kind = "ref"
+ref = "results_main.n_cells"
+
+[[n]]
+key = "setup.n_main_runs"
+tex = "sections/setup.tex"
+token = 12
+line = 12
+printed = '154'
+kind = "data"
+module = "setup"
+definition = "Number of main runs that passed the validity screen: rows of AN3 runs.csv with kept == 1 (sessions session_run3, session_run3x, session_run3_nogate). 7 cells x (CoExit and EdgeServing with 5 repeats + All-Final, All-Early, Deadline-Greedy and CoExit-Unrestricted with 3 repeats) = 7 x 22. Integer count."
+source = "AN3 runs.csv (154 rows, 154 kept), written by OLD exp2/analyze/run3.py:172-198; agent-W-setup STATE.md:36"
+legacy = 154
+
+[[n]]
+key = "setup.main_wall_h"
+tex = "sections/setup.tex"
+token = 13
+line = 12
+printed = '7.6'
+kind = "data"
+module = "setup"
+definition = "Board time in hours of the 154 main runs: sum over the rows of AN3 runs.csv of wall_s (= (t_mono_end_ns - t_mono_start_ns) / 1e9 of each run manifest, settle included, server start-up and gaps between runs excluded), / 3600, 1 decimal."
+source = "hand-typed: no script prints it. Sum of AN3 runs.csv wall_s (column from OLD exp2/analyze/run3.py:180); agent-W-setup STATE.md:36 (wall 7.6 h)"
+legacy = 7.6426
+
+[[n]]
+tex = "sections/setup.tex"
+token = 14
+line = 13
+printed = '7'
+kind = "ref"
+ref = "results_main.n_cells"
+
+[[n]]
+key = "setup.n_lp_traces"
+tex = "sections/setup.tex"
+token = 15
+line = 13
+printed = '5'
+kind = "config"
+module = "setup"
+definition = "Number of arrival traces (repeats k = 0..4, seeds 20261022..20261026) that each preemption method runs per cell. They are the traces of the 5 main-run repeats of CoExit and EdgeServing. Integer count."
+source = "OLD exp2/model/plan_run3.py:28-30 (--reps 5 --methods edgeserving_lp,coexit_lp, seeds SEED .. SEED + 4); ANLP runs.csv rep 0..4"
+legacy = 5
+
+[[n]]
+key = "setup.n_lp_runs"
+tex = "sections/setup.tex"
+token = 16
+line = 13
+printed = '70'
+kind = "data"
+module = "setup"
+definition = "Number of preemption runs that passed the validity screen: rows of ANLP runs.csv with method edgeserving_lp or coexit_lp and kept == 1 (session_run3lp). 7 cells x 2 methods x 5 repeats. Integer count."
+source = "ANLP runs.csv (70 rows with an LP method, all kept); R/.claude/work/exp2-method-grounding/CONTEXT.md:696 (70/70 valid)"
+legacy = 70
+
+[[n]]
+key = "setup.lp_wall_h"
+tex = "sections/setup.tex"
+token = 17
+line = 13
+printed = '3.4'
+kind = "data"
+module = "setup"
+definition = "Board time in hours of the 70 preemption runs: sum of wall_s over the rows of ANLP runs.csv with method edgeserving_lp or coexit_lp (wall_s = (t_mono_end_ns - t_mono_start_ns) / 1e9 per run), / 3600, 1 decimal."
+source = "hand-typed: no script prints it. Sum of ANLP runs.csv wall_s of the LP methods (column from OLD exp2/analyze/run3.py:180)"
+legacy = 3.4446
+
+[[n]]
+tex = "sections/setup.tex"
+token = 18
+line = 14
+printed = '0.9'
+kind = "ref"
+ref = "setup.rho_mid"
+
+[[n]]
+key = "setup.deadline_llama_short_s"
+tex = "sections/setup.tex"
+token = 19
+line = 14
+printed = '2.01'
+kind = "config"
+module = "setup"
+definition = "Short LLaMA deadline (s) of the deadline runs: 0.6 x 3.35 s (SLO scale as in DistServe). BERT and YOLO keep 0.1 s. 2 decimals."
+source = "R/.claude/work/exp2-method-grounding/CONTEXT.md:766 (design), :771 (plan_run3 --llama-deadline 2.01, plan_run3dl_201.json); DL analysis_run3dl_201 rows deadline_s"
+legacy = 2.01
+
+[[n]]
+key = "setup.deadline_llama_long_s"
+tex = "sections/setup.tex"
+token = 20
+line = 14
+printed = '6.70'
+kind = "config"
+module = "setup"
+definition = "Long LLaMA deadline (s) of the deadline runs: 2.0 x 3.35 s. BERT and YOLO keep 0.1 s. 2 decimals."
+source = "R/.claude/work/exp2-method-grounding/CONTEXT.md:766 (design), :771 (plan_run3 --llama-deadline 6.70, plan_run3dl_670.json); DL analysis_run3dl_670 rows deadline_s"
+legacy = 6.7
+
+[[n]]
+key = "setup.n_dl_traces"
+tex = "sections/setup.tex"
+token = 21
+line = 14
+printed = '3'
+kind = "config"
+module = "setup"
+definition = "Number of arrival traces per method and deadline in the deadline runs: repeats k = 0..2 (seeds 20261022..20261024) of cell B Poisson rho 0.9, the same arrivals as main-run repeats 0..2. Integer count."
+source = "R/.claude/work/exp2-method-grounding/CONTEXT.md:766, :771 (--reps 3, seeds 20261022-24)"
+legacy = 3
+
+[[n]]
+key = "setup.n_dl_runs"
+tex = "sections/setup.tex"
+token = 22
+line = 14
+printed = '30'
+kind = "data"
+module = "setup"
+definition = "Number of deadline runs that passed the validity screen: rows with kept == 1 of DL analysis_run3dl_201/runs.csv (15) plus analysis_run3dl_670/runs.csv (15). 2 deadlines x 5 methods (All-Early, EdgeServing, CoExit, EdgeServing-LP, CoExit-LP) x 3 repeats. Integer count."
+source = "DL runs.csv (15 + 15 rows, all kept); R/.claude/work/exp2-method-grounding/CONTEXT.md:802 (30/30 valid)"
+legacy = 30
+
+[[n]]
+key = "setup.dl_wall_h_per_deadline"
+tex = "sections/setup.tex"
+token = 23
+line = 14
+printed = '1.09'
+kind = "data"
+module = "setup"
+definition = "Board time in hours per LLaMA deadline of the deadline runs: for each deadline, sum of wall_s of its 15 runs in DL runs.csv (wall_s = (t_mono_end_ns - t_mono_start_ns) / 1e9), / 3600, 2 decimals. Both deadlines round to 1.09 (2.01 s: 1.0888 h, 6.70 s: 1.0904 h)."
+source = "hand-typed: no script prints it. Sum of DL runs.csv wall_s per session (column from OLD exp2/analyze/run3.py:180); R/.claude/work/exp2-method-grounding/CONTEXT.md:802 (board time 1.09 h per deadline)"
+legacy = "1.0888 (2.01 s), 1.0904 (6.70 s)"
+
+# ---------------------------------------------------------------- Platform (line 21)
+
+[[n]]
+key = "setup.board_mem_gb"
+tex = "sections/setup.tex"
+token = 24
+line = 21
+printed = '8'
+kind = "config"
+module = "setup"
+definition = "Shared LPDDR5 memory of the Jetson Orin Nano board, in GB (board model Jetson Orin Nano 8 GB). Integer GB."
+source = "hand-typed: board model, prose in OLD exp2/frozen/run2/ANALYSIS_PLAN.md:9 (Jetson Orin Nano 8 GB); not in the session metadata"
+legacy = 8
+
+[[n]]
+key = "setup.gpu_mhz"
+tex = "sections/setup.tex"
+token = 25
+line = 21
+printed = '1020'
+kind = "config"
+module = "setup"
+definition = "Locked GPU clock (MHz) of every main, preemption and deadline run, the highest lockable GPU clock in MAXN_SUPER; also the highest profiling clock and the clock of every solo latency in tab:setup-dnns. Integer MHz."
+source = "OLD exp2/model/plan_run3.py:54 (F_MHZ = 1020); manifest gpu_mhz and board_readback.gpu_mhz 1020 (e.g. BK/run3_20261023/run3/session_run3/A_p_rho060_all_early_r0/manifest.json:6)"
+legacy = 1020
+
+[[n]]
+key = "setup.emc_mhz"
+tex = "sections/setup.tex"
+token = 26
+line = 21
+printed = '3199'
+kind = "config"
+module = "setup"
+definition = "Locked memory (EMC) clock (MHz) of every main, preemption and deadline run, the highest lockable EMC clock. Integer MHz."
+source = "OLD exp2/contracts.py:365 (EMC_LOCKABLE_MHZ max 3199.0); manifest emc_mhz 3199.0 (BK/run3_20261023/run3/session_run3/A_p_rho060_all_early_r0/manifest.json:7)"
+legacy = 3199.0
+
+[[n]]
+key = "setup.l4t_release"
+tex = "sections/setup.tex"
+token = 27
+line = 21
+printed = '36.5'
+kind = "config"
+module = "setup"
+definition = "Jetson Linux (L4T) release of the board, R36.5 (the tokenizer cuts the R and the 3; printed 36.5). Version string, no rounding."
+source = "hand-typed: not recorded in the session metadata (R/idea/exp2_queue_or_run/r1/CODEFACTS_R1.md:52-53); prose JetPack R36.5 in OLD exp2/frozen/run2/ANALYSIS_PLAN.md:9"
+legacy = "R36.5"
+
+[[n]]
+key = "setup.cuda_version"
+tex = "sections/setup.tex"
+token = 28
+line = 21
+printed = '12.6'
+kind = "config"
+module = "setup"
+definition = "CUDA version of the PyTorch build on the board (torch.version.cuda), recorded per server at ready. Version string."
+source = "session metadata BK/run3lp_20261026_full/run3lp/session_run3lp/session.json:148-154 (versions.cuda 12.6); R/idea/exp2_queue_or_run/r1/CODEFACTS_R1.md:9, :47-49"
+legacy = "12.6"
+
+[[n]]
+key = "setup.python_version_minor"
+tex = "sections/setup.tex"
+token = 29
+line = 21
+printed = '3.10'
+kind = "config"
+module = "setup"
+definition = "Python version of the board runs, major.minor part of 3.10.12. Version string."
+source = "session metadata BK/run3lp_20261026_full/run3lp/session_run3lp/session.json:16 (host.python 3.10.12)"
+legacy = "3.10.12"
+
+[[n]]
+key = "setup.python_version_patch"
+tex = "sections/setup.tex"
+token = 30
+line = 21
+printed = '12'
+kind = "config"
+module = "setup"
+definition = "Python version of the board runs, patch part of 3.10.12. Version string."
+source = "session metadata BK/run3lp_20261026_full/run3lp/session_run3lp/session.json:16 (host.python 3.10.12)"
+legacy = "3.10.12"
+
+[[n]]
+key = "setup.torch_version_minor"
+tex = "sections/setup.tex"
+token = 31
+line = 21
+printed = '2.8'
+kind = "config"
+module = "setup"
+definition = "PyTorch version of the board servers, major.minor part of 2.8.0. Version string."
+source = "session metadata BK/run3lp_20261026_full/run3lp/session_run3lp/session.json:148-154 (versions.torch 2.8.0)"
+legacy = "2.8.0"
+
+[[n]]
+key = "setup.torch_version_patch"
+tex = "sections/setup.tex"
+token = 32
+line = 21
+printed = '0'
+kind = "config"
+module = "setup"
+definition = "PyTorch version of the board servers, patch part of 2.8.0. Version string."
+source = "session metadata BK/run3lp_20261026_full/run3lp/session_run3lp/session.json:148-154 (versions.torch 2.8.0)"
+legacy = "2.8.0"
+
+[[n]]
+key = "setup.transformers_version_minor"
+tex = "sections/setup.tex"
+token = 33
+line = 21
+printed = '5.10'
+kind = "config"
+module = "setup"
+definition = "Hugging Face Transformers version of the LLaMA server, major.minor part of 5.10.2. Version string."
+source = "session metadata BK/run3lp_20261026_full/run3lp/session_run3lp/session.json:148-154 (versions.transformers 5.10.2)"
+legacy = "5.10.2"
+
+[[n]]
+key = "setup.transformers_version_patch"
+tex = "sections/setup.tex"
+token = 34
+line = 21
+printed = '2'
+kind = "config"
+module = "setup"
+definition = "Hugging Face Transformers version of the LLaMA server, patch part of 5.10.2. Version string."
+source = "session metadata BK/run3lp_20261026_full/run3lp/session_run3lp/session.json:148-154 (versions.transformers 5.10.2)"
+legacy = "5.10.2"
+
+[[n]]
+tex = "sections/setup.tex"
+token = 35
+line = 21
+printed = '254'
+kind = "ref"
+ref = "abstract.n_board_runs"
+
+[[n]]
+key = "setup.telemetry_hz"
+tex = "sections/setup.tex"
+token = 36
+line = 21
+printed = '1'
+kind = "config"
+module = "setup"
+definition = "Sampling rate (Hz) of the clock, load, memory and temperature telemetry (telemetry/clocks.csv) of every board run. Integer Hz."
+source = "OLD exp2/board/telemetry.py:153 (clocks_hz=1.0); BK/run3_20261023/run3/session_run3/telemetry/meta.json (clocks_target_hz 1)"
+legacy = 1
+
+[[n]]
+key = "setup.max_tj_c"
+tex = "sections/setup.tex"
+token = 37
+line = 21
+printed = '68.0'
+kind = "data"
+module = "setup"
+definition = "Highest junction temperature (C) over the 254 main, preemption and deadline runs: max over the rows of AN3 runs.csv (154), the LP-method rows of ANLP runs.csv (70) and DL runs.csv (15 + 15) of max_tj_c (max of temp_tj_thermal_mc / 1000 in the run window after the settle, 1 Hz telemetry). 1 decimal. Per experiment: main 66.5, preemption 68.0, deadline 63.3 / 65.0."
+source = "runs.csv max_tj_c from OLD exp2/analyze/run3.py:181-184 (screen.screen_window); R/.claude/work/exp2-method-grounding/CONTEXT.md:696 (LP max Tj 68.0), :802 (DL 63.3/65.0)"
+legacy = 68.0
+
+[[n]]
+key = "setup.min_mem_available_mb"
+tex = "sections/setup.tex"
+token = 38
+line = 21
+printed = '265.7'
+kind = "data"
+module = "setup"
+definition = "Lowest free memory (MemAvailable, MB) over the 254 main, preemption and deadline runs: min over the rows of AN3 runs.csv (154), the LP-method rows of ANLP runs.csv (70) and DL runs.csv (15 + 15) of min_mem_available_mb (min in the run window after the settle, 1 Hz telemetry). 1 decimal. Per experiment: main 298.7, preemption 334.5, deadline 265.7 (2.01 s) / 353.1 (6.70 s)."
+source = "runs.csv min_mem_available_mb from OLD exp2/analyze/run3.py:181-184 (screen.screen_window); R/.claude/work/exp2-method-grounding/CONTEXT.md:802 (min MemAvailable 265.7/353.1 MB)"
+legacy = 265.6796875
+
+# ---------------------------------------------------------------- Workloads (line 23)
+
+[[n]]
+key = "setup.n_requests"
+tex = "sections/setup.tex"
+token = 39
+line = 23
+printed = '550'
+kind = "config"
+module = "setup"
+definition = "Requests sent by each main, preemption and deadline run (warm-up included). Integer count."
+source = "OLD exp2/model/plan_run3.py:55 (N_REQUESTS = 550); runs.csv n_rows 550 in every run"
+legacy = 550
+
+[[n]]
+key = "setup.n_warmup"
+tex = "sections/setup.tex"
+token = 40
+line = 23
+printed = '50'
+kind = "config"
+module = "setup"
+definition = "Warm-up requests at the start of each main, preemption and deadline run, excluded from every metric. Integer count."
+source = "OLD exp2/model/plan_run3.py:55 (N_WARMUP = 50)"
+legacy = 50
+
+[[n]]
+key = "setup.mix_a_p"
+tex = "sections/setup.tex"
+token = 41
+line = 23
+printed = '0.5'
+kind = "config"
+module = "setup"
+definition = "Probability that a mix A request goes to BERT (bert:23), and the same probability for YOLO (yolo:5)."
+source = "OLD exp2/model/coexit_pilot.py:66 (MIXES A = bert:23 0.5, yolo:5 0.5)"
+legacy = 0.5
+
+[[n]]
+key = "setup.mix_b_p_bert_yolo"
+tex = "sections/setup.tex"
+token = 42
+line = 23
+printed = '0.4'
+kind = "config"
+module = "setup"
+definition = "Probability that a mix B request goes to BERT (bert:23), and the same probability for YOLO (yolo:5)."
+source = "OLD exp2/model/coexit_pilot.py:67 (MIXES B = llama:15 0.2, bert:23 0.4, yolo:5 0.4)"
+legacy = 0.4
+
+[[n]]
+key = "setup.mix_b_p_llama"
+tex = "sections/setup.tex"
+token = 43
+line = 23
+printed = '0.2'
+kind = "config"
+module = "setup"
+definition = "Probability that a mix B request goes to LLaMA (llama:15)."
+source = "OLD exp2/model/coexit_pilot.py:67 (MIXES B = llama:15 0.2, bert:23 0.4, yolo:5 0.4)"
+legacy = 0.2
+
+[[n]]
+key = "setup.mix_b_llama_work_share_pct"
+tex = "sections/setup.tex"
+token = 44
+line = 23
+printed = '86'
+kind = "data"
+module = "setup"
+definition = "Share (%) of the solo work of mix B carried by LLaMA requests at the final exits: 0.2 x tau(llama:15) / (0.2 x tau(llama:15) + 0.4 x tau(bert:23) + 0.4 x tau(yolo:5)), tau = mean solo latency at 1020 MHz from types.json tau_s['1020'].mean (1738.53, 76.69, 63.55 ms). Same in all mix B cells (independent of rho). x 100, integer from the raw 86.11 (P95 latencies give 86.08)."
+source = "R/idea/exp2_queue_or_run/r1/a1_stats.py:503-565 (Q6); output a1_stats_out.md:375, :393 (86.11 %)"
+legacy = 86.11
+
+[[n]]
+key = "setup.rho_overload_threshold"
+tex = "sections/setup.tex"
+token = 45
+line = 23
+printed = '1'
+kind = "structural"
+definition = "The constant 1 of rho > 1: the load above which the offered solo work exceeds the capacity of serial execution"
+
+[[n]]
+key = "setup.rho_low"
+tex = "sections/setup.tex"
+token = 46
+line = 23
+printed = '0.6'
+kind = "config"
+module = "setup"
+definition = "Load rho 0.6 (arrival rate times the mean final-exit solo latency of the mix) of the cells A/B Poisson rho 0.6."
+source = "OLD exp2/model/plan_run3.py:49-51 (CELLS); rate from OLD exp2/contracts.py:1160-1169 (rate_for_load)"
+legacy = 0.6
+
+[[n]]
+key = "setup.rho_mid"
+tex = "sections/setup.tex"
+token = 47
+line = 23
+printed = '0.9'
+kind = "config"
+module = "setup"
+definition = "Load rho 0.9 (arrival rate times the mean final-exit solo latency of the mix) of the cells A/B Poisson rho 0.9, B Gamma rho 0.9 and the deadline runs."
+source = "OLD exp2/model/plan_run3.py:49-51 (CELLS); rate from OLD exp2/contracts.py:1160-1169 (rate_for_load)"
+legacy = 0.9
+
+[[n]]
+key = "setup.rho_high"
+tex = "sections/setup.tex"
+token = 48
+line = 23
+printed = '1.2'
+kind = "config"
+module = "setup"
+definition = "Load rho 1.2 (arrival rate times the mean final-exit solo latency of the mix) of the cells A/B Poisson rho 1.2."
+source = "OLD exp2/model/plan_run3.py:49-51 (CELLS); rate from OLD exp2/contracts.py:1160-1169 (rate_for_load)"
+legacy = 1.2
+
+[[n]]
+tex = "sections/setup.tex"
+token = 49
+line = 23
+printed = '0.9'
+kind = "ref"
+ref = "setup.rho_mid"
+
+[[n]]
+key = "setup.gamma_cv"
+tex = "sections/setup.tex"
+token = 50
+line = 23
+printed = '2.0'
+kind = "config"
+module = "setup"
+definition = "Coefficient of variation of the inter-arrival times of the Gamma cell (mix B, rho 0.9): shape 1/cv^2, scale mean x cv^2. 1 decimal."
+source = "OLD exp2/model/plan_run3.py:51 (B, gamma, 2.0, 0.9); OLD exp2/model/coexit_pilot.py:179 (--gamma-cv 2.0)"
+legacy = 2.0
+
+[[n]]
+key = "setup.rate_b_bert_yolo_rho060"
+tex = "sections/setup.tex"
+token = 51
+line = 23
+printed = '0.59'
+kind = "config"
+module = "setup"
+definition = "Arrival rate (requests/s) of BERT, equal to that of YOLO, in mix B at rho 0.6: 0.4 x rate_per_s, rate_per_s = rho / sum_j p_j x tau_j with tau_j = types.json tau_s['1020'].mean of llama:15, bert:23, yolo:5 (manifest workload.rate_per_s 1.4859). 2 decimals from the raw 0.5944."
+source = "OLD exp2/contracts.py:1160-1169 (rate_for_load); R/idea/exp2_queue_or_run/r1/a1_stats.py:503-565 (Q6), output a1_stats_out.md:371, :373"
+legacy = 0.5944
+
+[[n]]
+key = "setup.rate_b_bert_yolo_rho090"
+tex = "sections/setup.tex"
+token = 52
+line = 23
+printed = '0.89'
+kind = "config"
+module = "setup"
+definition = "Arrival rate (requests/s) of BERT, equal to that of YOLO, in mix B at rho 0.9 (Poisson and Gamma): 0.4 x rate_per_s (2.2288), rate_for_load as for rho 0.6. 2 decimals from the raw 0.8915."
+source = "OLD exp2/contracts.py:1160-1169 (rate_for_load); R/idea/exp2_queue_or_run/r1/a1_stats.py:503-565 (Q6), output a1_stats_out.md:374, :376"
+legacy = 0.8915
+
+[[n]]
+key = "setup.rate_b_bert_yolo_rho120"
+tex = "sections/setup.tex"
+token = 53
+line = 23
+printed = '1.19'
+kind = "config"
+module = "setup"
+definition = "Arrival rate (requests/s) of BERT, equal to that of YOLO, in mix B at rho 1.2: 0.4 x rate_per_s (2.9718), rate_for_load as for rho 0.6. 2 decimals from the raw 1.1887."
+source = "OLD exp2/contracts.py:1160-1169 (rate_for_load); R/idea/exp2_queue_or_run/r1/a1_stats.py:503-565 (Q6), output a1_stats_out.md:377, :379"
+legacy = 1.1887
+
+[[n]]
+key = "setup.rate_b_llama_rho060"
+tex = "sections/setup.tex"
+token = 54
+line = 23
+printed = '0.30'
+kind = "config"
+module = "setup"
+definition = "Arrival rate (requests/s) of LLaMA in mix B at rho 0.6: 0.2 x rate_per_s (1.4859), rate_for_load as above. 2 decimals from the raw 0.2972."
+source = "OLD exp2/contracts.py:1160-1169 (rate_for_load); R/idea/exp2_queue_or_run/r1/a1_stats.py:503-565 (Q6), output a1_stats_out.md:372"
+legacy = 0.2972
+
+[[n]]
+key = "setup.rate_b_llama_rho090"
+tex = "sections/setup.tex"
+token = 55
+line = 23
+printed = '0.45'
+kind = "config"
+module = "setup"
+definition = "Arrival rate (requests/s) of LLaMA in mix B at rho 0.9: 0.2 x rate_per_s (2.2288), rate_for_load as above. 2 decimals from the raw 0.4458."
+source = "OLD exp2/contracts.py:1160-1169 (rate_for_load); R/idea/exp2_queue_or_run/r1/a1_stats.py:503-565 (Q6), output a1_stats_out.md:375"
+legacy = 0.4458
+
+[[n]]
+key = "setup.rate_b_llama_rho120"
+tex = "sections/setup.tex"
+token = 56
+line = 23
+printed = '0.59'
+kind = "config"
+module = "setup"
+definition = "Arrival rate (requests/s) of LLaMA in mix B at rho 1.2: 0.2 x rate_per_s (2.9718), rate_for_load as above. 2 decimals from the raw 0.5944 (same value as the BERT rate at rho 0.6, different quantity)."
+source = "OLD exp2/contracts.py:1160-1169 (rate_for_load); R/idea/exp2_queue_or_run/r1/a1_stats.py:503-565 (Q6), output a1_stats_out.md:378"
+legacy = 0.5944
+
+[[n]]
+key = "setup.seed_base"
+tex = "sections/setup.tex"
+token = 57
+line = 23
+printed = '20261022'
+kind = "config"
+module = "setup"
+definition = "Base seed of the arrival traces: repeat k of a cell uses seed 20261022 + k (numpy PCG64), shared by all methods of the cell. Integer."
+source = "OLD exp2/model/plan_run3.py:57 (SEED = 20261022), :91 (seed SEED + rep)"
+legacy = 20261022
+
+# ---------------------------------------------------------------- Metrics and statistics (line 25)
+
+[[n]]
+tex = "sections/setup.tex"
+token = 58
+line = 25
+printed = '99'
+kind = "ref"
+ref = "results_main.p99_percentile"
+
+[[n]]
+key = "setup.ci_level_pct"
+tex = "sections/setup.tex"
+token = 59
+line = 25
+printed = '95'
+kind = "config"
+module = "setup"
+definition = "Confidence level (%) of every confidence interval: two-sided Student t, n - 1 degrees of freedom, over repeats (paired by seed for differences). Integer percent."
+source = "R/idea/exp2_queue_or_run/notes/provenance/RESULTS_RUN3_PROVENANCE.md:28-31 (CI rule: Student t, 95 %, t975 table of exp2/stats.py)"
+legacy = 95
+
+[[n]]
+tex = "sections/setup.tex"
+token = 60
+line = 25
+printed = '7'
+kind = "ref"
+ref = "results_main.n_cells"
+
+# ---------------------------------------------------------------- tab:setup-dnns (lines 32-39)
+
+[[n]]
+key = "setup.tau_percentile"
+tex = "sections/setup.tex"
+token = 61
+line = 32
+printed = '95'
+kind = "config"
+module = "setup"
+definition = "Percentile of the solo latency tau of each type (nearest rank over the solo samples at the clock): tau_s[clock].p95 of types.json, used in tab:setup-dnns and by EdgeServing. Integer percent."
+source = "OLD exp2/model/build_types.py:47 (p95 = stats.p_nearest_rank(xs, 0.95))"
+legacy = 0.95
+
+[[n]]
+tex = "sections/setup.tex"
+token = 62
+line = 32
+printed = '95'
+kind = "ref"
+ref = "setup.tau_percentile"
+
+[[n]]
+tex = "sections/setup.tex"
+token = 63
+line = 32
+printed = '1020'
+kind = "ref"
+ref = "setup.gpu_mhz"
+
+[[n]]
+key = "setup.n_solo_requests_min"
+tex = "sections/setup.tex"
+token = 64
+line = 32
+printed = '69'
+kind = "data"
+module = "setup"
+definition = "Smallest number of solo samples at 1020 MHz over the six exits of tab:setup-dnns (bert:5, bert:23, yolo:1, yolo:5, llama:3, llama:15): min of len(types.json tau_s['1020'].samples), reached by llama:15 (LLaMA final exit). Integer count."
+source = "OLD exp2/model/build_types.py:44-47 (samples = solo_samples.csv tau_s per type and clock); FR/types.json.gz llama:15 tau_s['1020'].samples (69)"
+legacy = 69
+
+[[n]]
+key = "setup.n_solo_requests_max"
+tex = "sections/setup.tex"
+token = 65
+line = 32
+printed = '5389'
+kind = "data"
+module = "setup"
+definition = "Largest number of solo samples at 1020 MHz over the six exits of tab:setup-dnns: max of len(types.json tau_s['1020'].samples), reached by bert:5 (BERT shallow exit). Integer count."
+source = "OLD exp2/model/build_types.py:44-47; FR/types.json.gz bert:5 tau_s['1020'].samples (5389)"
+legacy = 5389
+
+[[n]]
+key = "setup.tab_dnns_colw_1"
+tex = "sections/setup.tex"
+token = 66
+line = 33
+printed = '2.3'
+kind = "structural"
+definition = "Width in cm of column 1 (DNN) of tab:setup-dnns, p{2.3cm}"
+
+[[n]]
+key = "setup.tab_dnns_colw_2"
+tex = "sections/setup.tex"
+token = 67
+line = 33
+printed = '2.0'
+kind = "structural"
+definition = "Width in cm of column 2 (Request) of tab:setup-dnns, p{2.0cm}"
+
+[[n]]
+key = "setup.tab_dnns_colw_3"
+tex = "sections/setup.tex"
+token = 68
+line = 33
+printed = '2.0'
+kind = "structural"
+definition = "Width in cm of column 3 (Shallow / final exit) of tab:setup-dnns, p{2.0cm}"
+
+[[n]]
+key = "setup.tab_dnns_colw_4"
+tex = "sections/setup.tex"
+token = 69
+line = 33
+printed = '1.6'
+kind = "structural"
+definition = "Width in cm of column 4 (Solo, shallow exit) of tab:setup-dnns, p{1.6cm}"
+
+[[n]]
+key = "setup.tab_dnns_colw_5"
+tex = "sections/setup.tex"
+token = 70
+line = 33
+printed = '1.6'
+kind = "structural"
+definition = "Width in cm of column 5 (Solo, final exit) of tab:setup-dnns, p{1.6cm}"
+
+[[n]]
+key = "setup.tab_dnns_colw_6"
+tex = "sections/setup.tex"
+token = 71
+line = 33
+printed = '2.7'
+kind = "structural"
+definition = "Width in cm of column 6 (Deadline and source) of tab:setup-dnns, p{2.7cm}"
+
+[[n]]
+key = "setup.sst2_name"
+tex = "sections/setup.tex"
+token = 72
+line = 37
+printed = '2'
+kind = "structural"
+definition = "The 2 of the data set name SST-2"
+
+[[n]]
+key = "setup.bert_seq_tokens"
+tex = "sections/setup.tex"
+token = 73
+line = 37
+printed = '128'
+kind = "config"
+module = "setup"
+definition = "Tokens of one BERT request: one SST-2 sentence padded or truncated to 128 tokens. Integer."
+source = "OLD exp2/serve/fam_bert.py:28 (MAX_SEQ_LENGTH = 128), :220"
+legacy = 128
+
+[[n]]
+key = "setup.bert_exit_shallow"
+tex = "sections/setup.tex"
+token = 74
+line = 37
+printed = '5'
+kind = "config"
+module = "setup"
+definition = "Index (from 0) of the BERT shallow exit. Integer."
+source = "OLD exp2/contracts.py:373 (EXIT_MENU bert (5, 23))"
+legacy = 5
+
+[[n]]
+key = "setup.bert_exit_final"
+tex = "sections/setup.tex"
+token = 75
+line = 37
+printed = '23'
+kind = "config"
+module = "setup"
+definition = "Index (from 0) of the BERT final exit. Integer."
+source = "OLD exp2/contracts.py:373 (EXIT_MENU bert (5, 23))"
+legacy = 23
+
+[[n]]
+key = "setup.bert_depth_shallow"
+tex = "sections/setup.tex"
+token = 76
+line = 37
+printed = '6'
+kind = "config"
+module = "setup"
+definition = "Depth (encoder layers up to the exit) of the BERT shallow exit: depth(bert, 5) = exit + 1. Integer."
+source = "OLD exp2/contracts.py:576-583 (depth: bert/llama exit + 1)"
+legacy = 6
+
+[[n]]
+key = "setup.bert_depth_final"
+tex = "sections/setup.tex"
+token = 77
+line = 37
+printed = '24'
+kind = "config"
+module = "setup"
+definition = "Depth (encoder layers up to the exit) of the BERT final exit: depth(bert, 23) = exit + 1. Integer."
+source = "OLD exp2/contracts.py:576-583 (depth: bert/llama exit + 1)"
+legacy = 24
+
+[[n]]
+key = "setup.bert_n_layers"
+tex = "sections/setup.tex"
+token = 78
+line = 37
+printed = '24'
+kind = "config"
+module = "setup"
+definition = "Number of encoder layers of ElasticBERT-large (exits 0..23). Integer."
+source = "OLD exp2/contracts.py:335 (EXIT_RANGE bert (0, 23), 24 exits); R/idea/exp2_queue_or_run/r1/CODEFACTS_R1.md:31 (24 encoder layers compiled)"
+legacy = 24
+
+# Solo latencies of tab:setup-dnns: rows bert, yolo, llama (lines 37-39), 4 cells each (tokens 79-82, 90-93, 104-107).
+[[table]]
+key = "setup.tab_dnns.tau"
+tex = "sections/setup.tex"
+kind = "data"
+module = "setup"
+source = "OLD exp2/model/build_types.py:44-47 (p95 nearest rank, mean); FR/types.json.gz tau_s['1020'] of bert:5, bert:23, yolo:1, yolo:5, llama:3, llama:15; R/.claude/agent-resume/agent-CC-anl/REPORT.md:64"
+rows = ["bert", "yolo", "llama"]
+cols = ["shallow_p95", "shallow_mean", "final_p95", "final_mean"]
+first_tokens = [79, 90, 104]
+printed = [["22.7", "22.1", "77.4", "76.7"], ["39.7", "39.1", "64.4", "63.5"], ["0.644", "0.638", "1.755", "1.739"]]
+legacy = [[0.022690272, 0.022103512674150977, 0.077448242, 0.07668827847764102], [0.039717704, 0.03911661307790932, 0.064413095, 0.06354611120632357], [0.643940808, 0.6379675843411765, 1.754518008, 1.7385307058260873]]
+
+[table.definition]
+shallow_p95 = "95th percentile (nearest rank) of the solo latencies at 1020 MHz of the shallow-exit type of {row} (bert:5, yolo:1, llama:3): types.json tau_s['1020'].p95, from the profiling-run requests that ran alone on the idle GPU (solo_samples.csv). Printed in ms with 1 decimal for bert and yolo, in s with 3 decimals for llama"
+shallow_mean = "Mean of the solo latencies at 1020 MHz of the shallow-exit type of {row} (bert:5, yolo:1, llama:3): types.json tau_s['1020'].mean. Printed in ms with 1 decimal for bert and yolo, in s with 3 decimals for llama"
+final_p95 = "95th percentile (nearest rank) of the solo latencies at 1020 MHz of the final-exit type of {row} (bert:23, yolo:5, llama:15): types.json tau_s['1020'].p95. Printed in ms with 1 decimal for bert and yolo, in s with 3 decimals for llama"
+final_mean = "Mean of the solo latencies at 1020 MHz of the final-exit type of {row} (bert:23, yolo:5, llama:15): types.json tau_s['1020'].mean. Printed in ms with 1 decimal for bert and yolo, in s with 3 decimals for llama"
+
+[[n]]
+key = "setup.deadline_short_s"
+tex = "sections/setup.tex"
+token = 83
+line = 37
+printed = '0.1'
+kind = "config"
+module = "setup"
+definition = "Relative deadline (s) of every BERT and YOLO request in all main, preemption and deadline runs. 1 decimal."
+source = "OLD exp2/model/plan_run3.py:53 (DEADLINES_S bert 0.1, yolo 0.1)"
+legacy = 0.1
+
+[[n]]
+key = "setup.yolo_img_w_px"
+tex = "sections/setup.tex"
+token = 84
+line = 38
+printed = '640'
+kind = "config"
+module = "setup"
+definition = "Width in pixels of the letterboxed image of one YOLO request. Integer."
+source = "OLD exp2/serve/fam_yolo.py:31 (IMG_SIZE = 640), :3"
+legacy = 640
+
+[[n]]
+key = "setup.yolo_img_h_px"
+tex = "sections/setup.tex"
+token = 85
+line = 38
+printed = '640'
+kind = "config"
+module = "setup"
+definition = "Height in pixels of the letterboxed image of one YOLO request (the tokenizer cuts the 6 of 640). Integer."
+source = "OLD exp2/serve/fam_yolo.py:31 (IMG_SIZE = 640), :3"
+legacy = 640
+
+[[n]]
+key = "setup.yolo_exit_shallow"
+tex = "sections/setup.tex"
+token = 86
+line = 38
+printed = '1'
+kind = "config"
+module = "setup"
+definition = "Index (from 0) of the YOLO shallow exit. Integer."
+source = "OLD exp2/contracts.py:373 (EXIT_MENU yolo (1, 5))"
+legacy = 1
+
+[[n]]
+key = "setup.yolo_exit_final"
+tex = "sections/setup.tex"
+token = 87
+line = 38
+printed = '5'
+kind = "config"
+module = "setup"
+definition = "Index (from 0) of the YOLO final exit. Integer."
+source = "OLD exp2/contracts.py:373 (EXIT_MENU yolo (1, 5))"
+legacy = 5
+
+[[n]]
+key = "setup.yolo_depth_shallow"
+tex = "sections/setup.tex"
+token = 88
+line = 38
+printed = '9'
+kind = "config"
+module = "setup"
+definition = "Depth (blocks up to the exit) of the YOLO shallow exit: depth(yolo, 1) = YOLO_EXIT_MAX_DEPTH[1] + 1 = 8 + 1. Integer."
+source = "OLD exp2/contracts.py:336 (YOLO_EXIT_MAX_DEPTH), :576-583 (depth)"
+legacy = 9
+
+[[n]]
+key = "setup.yolo_depth_final"
+tex = "sections/setup.tex"
+token = 89
+line = 38
+printed = '22'
+kind = "config"
+module = "setup"
+definition = "Depth (blocks up to the exit) of the YOLO final exit: depth(yolo, 5) = YOLO_EXIT_MAX_DEPTH[5] + 1 = 21 + 1. Integer."
+source = "OLD exp2/contracts.py:336 (YOLO_EXIT_MAX_DEPTH), :576-583 (depth)"
+legacy = 22
+
+[[n]]
+tex = "sections/setup.tex"
+token = 94
+line = 38
+printed = '0.1'
+kind = "ref"
+ref = "setup.deadline_short_s"
+
+[[n]]
+key = "setup.llama_name_version"
+tex = "sections/setup.tex"
+token = 95
+line = 39
+printed = '3.2'
+kind = "structural"
+definition = "The 3.2 of the model name Llama-3.2-1B"
+
+[[n]]
+key = "setup.llama_name_size"
+tex = "sections/setup.tex"
+token = 96
+line = 39
+printed = '1'
+kind = "structural"
+definition = "The 1 of the model name Llama-3.2-1B (1B parameters)"
+
+[[n]]
+key = "setup.llama_prompt_tokens"
+tex = "sections/setup.tex"
+token = 97
+line = 39
+printed = '128'
+kind = "config"
+module = "setup"
+definition = "Tokens of the fixed prompt of one LLaMA request. Integer."
+source = "OLD exp2/contracts.py:337 (LLAMA_PROMPT_TOKENS = 128)"
+legacy = 128
+
+[[n]]
+key = "setup.llama_gen_tokens"
+tex = "sections/setup.tex"
+token = 98
+line = 39
+printed = '32'
+kind = "config"
+module = "setup"
+definition = "Tokens generated (greedy, EOS ignored) by one LLaMA request; every token is a deadline checkpoint. Integer."
+source = "OLD exp2/contracts.py:337 (LLAMA_TOKENS = 32)"
+legacy = 32
+
+[[n]]
+key = "setup.llama_exit_shallow"
+tex = "sections/setup.tex"
+token = 99
+line = 39
+printed = '3'
+kind = "config"
+module = "setup"
+definition = "Index (from 0) of the LLaMA shallow exit. Integer."
+source = "OLD exp2/contracts.py:373 (EXIT_MENU llama (3, 15))"
+legacy = 3
+
+[[n]]
+key = "setup.llama_exit_final"
+tex = "sections/setup.tex"
+token = 100
+line = 39
+printed = '15'
+kind = "config"
+module = "setup"
+definition = "Index (from 0) of the LLaMA final exit. Integer."
+source = "OLD exp2/contracts.py:373 (EXIT_MENU llama (3, 15))"
+legacy = 15
+
+[[n]]
+key = "setup.llama_depth_shallow"
+tex = "sections/setup.tex"
+token = 101
+line = 39
+printed = '4'
+kind = "config"
+module = "setup"
+definition = "Depth (decoder layers up to the exit) of the LLaMA shallow exit: depth(llama, 3) = exit + 1. Integer."
+source = "OLD exp2/contracts.py:576-583 (depth: bert/llama exit + 1)"
+legacy = 4
+
+[[n]]
+key = "setup.llama_depth_final"
+tex = "sections/setup.tex"
+token = 102
+line = 39
+printed = '16'
+kind = "config"
+module = "setup"
+definition = "Depth (decoder layers up to the exit) of the LLaMA final exit: depth(llama, 15) = exit + 1. Integer."
+source = "OLD exp2/contracts.py:576-583 (depth: bert/llama exit + 1)"
+legacy = 16
+
+[[n]]
+key = "setup.llama_n_layers"
+tex = "sections/setup.tex"
+token = 103
+line = 39
+printed = '16'
+kind = "config"
+module = "setup"
+definition = "Number of decoder layers of Llama-3.2-1B (exits 0..15). Integer."
+source = "OLD exp2/contracts.py:335 (EXIT_RANGE llama (0, 15), 16 exits)"
+legacy = 16
+
+[[n]]
+key = "setup.deadline_llama_s"
+tex = "sections/setup.tex"
+token = 108
+line = 39
+printed = '3.35'
+kind = "config"
+module = "setup"
+definition = "Relative deadline (s) of every LLaMA request in the main and preemption runs: 0.25 s time to first token + 31 further tokens x 0.1 s time per output token (DistServe chatbot SLO). 2 decimals."
+source = "OLD exp2/model/plan_run3.py:53 (DEADLINES_S llama 3.35)"
+legacy = 3.35
+
+[[n]]
+key = "setup.distserve_ttft_s"
+tex = "sections/setup.tex"
+token = 109
+line = 39
+printed = '0.25'
+kind = "cited"
+definition = "Time-to-first-token SLO (s) of the chatbot workload in DistServe, used as the first-token part of the LLaMA deadline"
+source = "distserve"
+
+[[n]]
+key = "setup.llama_tokens_after_first"
+tex = "sections/setup.tex"
+token = 110
+line = 39
+printed = '31'
+kind = "config"
+module = "setup"
+definition = "Generated LLaMA tokens after the first one: LLAMA_TOKENS - 1 = 32 - 1, each given one time-per-output-token budget in the LLaMA deadline. Integer."
+source = "OLD exp2/contracts.py:337 (LLAMA_TOKENS = 32), minus the first token"
+legacy = 31
+
+[[n]]
+key = "setup.distserve_tpot_s"
+tex = "sections/setup.tex"
+token = 111
+line = 39
+printed = '0.1'
+kind = "cited"
+definition = "Time-per-output-token SLO (s) of the chatbot workload in DistServe (the tokenizer cuts the 0. of 0.1), used per further token in the LLaMA deadline. Not the BERT/YOLO deadline"
+source = "distserve"
+
+[[n]]
+tex = "sections/setup.tex"
+token = 112
+line = 44
+printed = '0.1'
+kind = "ref"
+ref = "setup.deadline_short_s"
+
+# ---------------------------------------------------------------- Serving system (line 50)
+
+[[n]]
+key = "setup.cuda_mps_tegra_min_version"
+tex = "sections/setup.tex"
+token = 113
+line = 50
+printed = '12.5'
+kind = "cited"
+definition = "First CUDA version that supports MPS on Tegra GPUs"
+source = "cuda125 (also nvtaskset)"
+
+[[n]]
+tex = "sections/setup.tex"
+token = 114
+line = 50
+printed = '12.6'
+kind = "ref"
+ref = "setup.cuda_version"
+
+# ---------------------------------------------------------------- tab:setup-methods (lines 58-64)
+
+[[n]]
+key = "setup.tab_methods_colw_1"
+tex = "sections/setup.tex"
+token = 115
+line = 58
+printed = '2.1'
+kind = "structural"
+definition = "Width in cm of column 1 (Method) of tab:setup-methods, p{2.1cm}"
+
+[[n]]
+key = "setup.tab_methods_colw_2"
+tex = "sections/setup.tex"
+token = 116
+line = 58
+printed = '2.4'
+kind = "structural"
+definition = "Width in cm of column 2 (Co-running) of tab:setup-methods, p{2.4cm}"
+
+[[n]]
+key = "setup.tab_methods_colw_3"
+tex = "sections/setup.tex"
+token = 117
+line = 58
+printed = '4.6'
+kind = "structural"
+definition = "Width in cm of column 3 (Exit choice) of tab:setup-methods, p{4.6cm}"
+
+[[n]]
+key = "setup.tab_methods_colw_4"
+tex = "sections/setup.tex"
+token = 118
+line = 58
+printed = '2.7'
+kind = "structural"
+definition = "Width in cm of column 4 (Origin) of tab:setup-methods, p{2.7cm}"
+
+[[n]]
+tex = "sections/setup.tex"
+token = 119
+line = 64
+printed = '95'
+kind = "ref"
+ref = "setup.tau_percentile"
+
+[[n]]
+key = "setup.edgeserving_score_exp_const"
+tex = "sections/setup.tex"
+token = 120
+line = 64
+printed = '1'
+kind = "structural"
+definition = "The constant 1 subtracted in the exponent (w_q + tau_h) / D_q - 1 of the EdgeServing stability score"
+
+[[n]]
+tex = "sections/setup.tex"
+token = 121
+line = 64
+printed = '95'
+kind = "ref"
+ref = "setup.tau_percentile"
+
+[[n]]
+key = "setup.edgeserving_c"
+tex = "sections/setup.tex"
+token = 122
+line = 64
+printed = '10'
+kind = "config"
+module = "setup"
+definition = "Cap C of each term min(e^((w_q + tau_h) / D_q - 1), C) of the EdgeServing stability score. Integer."
+source = "OLD exp2/contracts.py:372 (EDGESERVING_C = 10.0)"
+legacy = 10.0
+
+# ---------------------------------------------------------------- Hypotheses and deviations (lines 80-82)
+
+[[n]]
+key = "setup.plan_push_lead_min"
+tex = "sections/setup.tex"
+token = 123
+line = 80
+printed = '31'
+kind = "data"
+module = "setup"
+definition = "Minutes between the push of the main-run plan code (commit 45b1092, plan_run3.py with methods, cells, seeds and repeats) to GitHub and the start of the main runs: push time from the reflog (epoch 1792722270 = 2026-10-23 09:24:30 +0700) to session_run3 telemetry t_wall_start_ns (1792724181.73 s = 09:56:21 +0700) = 1911.7 s = 31.86 min, printed truncated to 31 (nearest rounding gives 32)."
+source = "hand-typed: no script prints it. R/.git/logs/refs/remotes/origin/exp2-dev:7 (push 45b1092, 1792722270); BK/run3_20261023/run3/session_run3/telemetry/meta.json (t_wall_start_ns 1792724181727088531); R/idea/exp2_queue_or_run/r1/CODEFACTS_R1.md via CONTEXT.md:774 (pushed 09:24, main runs 09:56)"
+legacy = 31.86
+
+[[n]]
+tex = "sections/setup.tex"
+token = 124
+line = 82
+printed = '95'
+kind = "ref"
+ref = "setup.ci_level_pct"

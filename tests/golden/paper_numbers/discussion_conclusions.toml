@@ -1,0 +1,219 @@
+# Golden numbers of sections/discussion.tex (tokens 0-11) and sections/conclusions.tex (tokens 0-11).
+# Format: tests/golden/README.md. Paths in source are relative to D:/earlyexit/EarlyExitMonoRepo (R) unless absolute.
+# Written by agent CC-S03-discussion_conclusions, 2026-11-16.
+
+# ---- sections/discussion.tex
+
+[[n]]
+tex = "sections/discussion.tex"
+token = 0
+line = 9
+printed = '1020'
+kind = "ref"
+ref = "setup.gpu_mhz"
+
+[[n]]
+tex = "sections/discussion.tex"
+token = 1
+line = 13
+printed = '0.96'
+kind = "ref"
+ref = "results_rest.theta_quality_es_lp_bert_yolo"
+
+[[n]]
+tex = "sections/discussion.tex"
+token = 2
+line = 17
+printed = '612'
+kind = "ref"
+ref = "setup.gpu_mhz_low"
+
+[[n]]
+key = "discussion_conclusions.c612_llama_final_min"
+tex = "sections/discussion.tex"
+token = 3
+line = 17
+printed = '0.95'
+kind = "data"
+module = "capacity"
+definition = "Measured system throughput c of a co-run set in the profiling runs (Run 1, corun.csv): per (set, clock, repeat) c = sum over the set members of 1/s_p50, s_p50 = median slowdown of that member in that condition; median over repeats; rows of Run 1d (cell_id prefix d_) replace the other rows of the same (set, clock). Cells: GPU clock 612 MHz, the 8 co-run sets that contain LLaMA at its final exit (type llama:15). Statistic: minimum over the 8 sets (raw 0.949464, set bert:23|llama:15|yolo:1). Unit: none (ratio). Rounding: 2 decimals from raw."
+source = "R/idea/exp2_queue_or_run/r1/a3_profiling.py:253-258 (_rng over CAP, l15) and :974 -> a3_profiling_out.md:676; same rule as cap1020.py, R/idea/exp2_queue_or_run/notes/provenance/RESULTS_RUN3_PROVENANCE.md:686-713 (rule RESULTS51_PROVENANCE.md sec. 2); input D:/earlyexit/co-exit/data/frozen/run1_csv/corun.csv"
+legacy = 0.949464
+
+[[n]]
+key = "discussion_conclusions.c612_llama_final_max"
+tex = "sections/discussion.tex"
+token = 4
+line = 17
+printed = '1.00'
+kind = "data"
+module = "capacity"
+definition = "Measured system throughput c of a co-run set in the profiling runs (Run 1, corun.csv): per (set, clock, repeat) c = sum over the set members of 1/s_p50, s_p50 = median slowdown of that member in that condition; median over repeats; rows of Run 1d (cell_id prefix d_) replace the other rows of the same (set, clock). Cells: GPU clock 612 MHz, the 8 co-run sets that contain LLaMA at its final exit (type llama:15). Statistic: maximum over the 8 sets (raw 1.000820, set bert:5|llama:15). Unit: none (ratio). Rounding: 2 decimals from raw."
+source = "R/idea/exp2_queue_or_run/r1/a3_profiling.py:253-258 (_rng over CAP, l15) and :974 -> a3_profiling_out.md:676; same rule as cap1020.py, R/idea/exp2_queue_or_run/notes/provenance/RESULTS_RUN3_PROVENANCE.md:686-713 (rule RESULTS51_PROVENANCE.md sec. 2); input D:/earlyexit/co-exit/data/frozen/run1_csv/corun.csv"
+legacy = 1.000820
+
+[[n]]
+key = "discussion_conclusions.bound612_llama_final_min"
+tex = "sections/discussion.tex"
+token = 5
+line = 17
+printed = '1.19'
+kind = "data"
+module = "capacity"
+definition = "Throughput bound c_bound of a co-run set, evaluated post hoc: c_bound = max sum over the set members of r_t subject to sum u_t r_t <= 1 and 0 <= r_t <= 1 (fill the lowest u first, fractional knapsack), u_t = solo GPU busy fraction of member type t at the same clock (types.json u). Cells: GPU clock 612 MHz, the 8 co-run sets of the profiling runs that contain LLaMA at its final exit (type llama:15). Statistic: minimum over the 8 sets (raw 1.190895, set bert:23|llama:15). Unit: none (ratio). Rounding: 2 decimals from raw."
+source = "R/idea/exp2_queue_or_run/r1/a3_profiling.py:560-570 (c_bound) and :652-655 (Q4c loop) -> a3_profiling_out.md:405-430 (Q4c table, 612 MHz rows with LLaMA-15); inputs D:/earlyexit/co-exit/data/frozen/types.json.gz (u), run1_csv/corun.csv (set list)"
+legacy = 1.190895
+
+[[n]]
+key = "discussion_conclusions.bound612_llama_final_max"
+tex = "sections/discussion.tex"
+token = 6
+line = 17
+printed = '1.21'
+kind = "data"
+module = "capacity"
+definition = "Throughput bound c_bound of a co-run set, evaluated post hoc: c_bound = max sum over the set members of r_t subject to sum u_t r_t <= 1 and 0 <= r_t <= 1 (fill the lowest u first, fractional knapsack), u_t = solo GPU busy fraction of member type t at the same clock (types.json u). Cells: GPU clock 612 MHz, the 8 co-run sets of the profiling runs that contain LLaMA at its final exit (type llama:15). Statistic: maximum over the 8 sets (raw 1.205982, sets bert:5|llama:15, bert:5|llama:15|yolo:1 and bert:5|llama:15|yolo:5). Unit: none (ratio). Rounding: 2 decimals from raw."
+source = "R/idea/exp2_queue_or_run/r1/a3_profiling.py:560-570 (c_bound) and :652-655 (Q4c loop) -> a3_profiling_out.md:405-430 (Q4c table, 612 MHz rows with LLaMA-15); inputs D:/earlyexit/co-exit/data/frozen/types.json.gz (u), run1_csv/corun.csv (set list)"
+legacy = 1.205982
+
+[[n]]
+tex = "sections/discussion.tex"
+token = 7
+line = 17
+printed = '0.2'
+kind = "ref"
+ref = "setup.mix_b_p_llama"
+
+[[n]]
+tex = "sections/discussion.tex"
+token = 8
+line = 23
+printed = '22.4'
+kind = "ref"
+ref = "results_rest.dl201_llama_viol_coexit_lp_pct"
+
+[[n]]
+tex = "sections/discussion.tex"
+token = 9
+line = 23
+printed = '2.01'
+kind = "ref"
+ref = "setup.deadline_llama_short_s"
+
+[[n]]
+tex = "sections/discussion.tex"
+token = 10
+line = 23
+printed = '12.4'
+kind = "ref"
+ref = "results_rest.dl201_llama_viol_coexit_pct"
+
+[[n]]
+key = "discussion_conclusions.es_expired_share_b_pct"
+tex = "sections/discussion.tex"
+token = 11
+line = 27
+printed = '46'
+kind = "data"
+module = "main_prose"
+definition = "Share of the measured requests of EdgeServing that expired in the queue. Data set: main runs (run3_20261023, session folders session_run3, session_run3x, session_run3_nogate), condition B_p_rho090_edgeserving_r0, _r1, _r2 (mix B, Poisson arrivals, rho 0.9, repeats 0-2 only, pooled). Measured = rows of requests.jsonl with is_warmup false (500 per run, 1500 in total). Expired = outcome expired_in_queue. Statistic: 682 / 1500 = 0.454667. Unit: percent. Rounding: fig6chk (a) prints the share .3f as 0.455, and the paper prints that as the integer 46. The integer from the raw value (45.47 %) is 45 (DISCREPANCIES candidate, see the hand-back of agent CC-S03-discussion_conclusions)."
+source = "fig6chk.py part (a), R/idea/exp2_queue_or_run/notes/provenance/RESULTS_RUN3_PROVENANCE.md:741-752 (code) and :201 (682/1500 = 0.455, F6[a]); R/.claude/agent-resume/agent-CC-anl/REPORT.md:96 and :158 (open question 3)"
+legacy = 0.454667
+
+# ---- sections/conclusions.tex
+
+[[n]]
+tex = "sections/conclusions.tex"
+token = 0
+line = 3
+printed = '254'
+kind = "ref"
+ref = "abstract.n_board_runs"
+
+[[n]]
+tex = "sections/conclusions.tex"
+token = 1
+line = 3
+printed = '1020'
+kind = "ref"
+ref = "setup.gpu_mhz"
+
+[[n]]
+tex = "sections/conclusions.tex"
+token = 2
+line = 3
+printed = '34'
+kind = "ref"
+ref = "introduction.coexit_viol_gain_min_pp"
+
+[[n]]
+tex = "sections/conclusions.tex"
+token = 3
+line = 3
+printed = '54'
+kind = "ref"
+ref = "abstract.viol_gain_max_pp"
+
+[[n]]
+tex = "sections/conclusions.tex"
+token = 4
+line = 3
+printed = '33'
+kind = "ref"
+ref = "introduction.es_lp_viol_gain_min_pp"
+
+[[n]]
+tex = "sections/conclusions.tex"
+token = 5
+line = 3
+printed = '50'
+kind = "ref"
+ref = "introduction.es_lp_viol_gain_max_pp"
+
+[[n]]
+tex = "sections/conclusions.tex"
+token = 6
+line = 3
+printed = '31'
+kind = "ref"
+ref = "abstract.viol_gain_min_pp"
+
+[[n]]
+tex = "sections/conclusions.tex"
+token = 7
+line = 3
+printed = '52'
+kind = "ref"
+ref = "introduction.greedy_viol_gain_max_pp"
+
+[[n]]
+tex = "sections/conclusions.tex"
+token = 8
+line = 5
+printed = '0.11'
+kind = "ref"
+ref = "abstract.lp_depth_gain_min"
+
+[[n]]
+tex = "sections/conclusions.tex"
+token = 9
+line = 5
+printed = '0.18'
+kind = "ref"
+ref = "abstract.lp_depth_gain_max"
+
+[[n]]
+tex = "sections/conclusions.tex"
+token = 10
+line = 5
+printed = '6'
+kind = "ref"
+ref = "abstract.llama_viol_gain_min_pp"
+
+[[n]]
+tex = "sections/conclusions.tex"
+token = 11
+line = 5
+printed = '16'
+kind = "ref"
+ref = "abstract.llama_viol_gain_max_pp"

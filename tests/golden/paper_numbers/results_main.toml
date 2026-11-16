@@ -1,0 +1,1317 @@
+# Golden numbers of sections/results.tex lines 33-110 (\subsection results-main), tokens 63-388 (326 tokens).
+# Format: tests/golden/README.md. Writer: agent CC-S03-results_main, 2026-11-16.
+# Data set "main runs": 154 board runs at 1020 MHz, 7 cells, CoExit and EdgeServing 5 repeats per cell, All-Final,
+# All-Early and Deadline-Greedy 3 (seeds 20261022+k, paired by seed = same arrival trace), 500 measured requests each.
+# Raw values: BK = D:/earlyexit/jetson_backup_20261020; AN = BK/run3_20261023/run3/analysis_run3_all (summary.csv,
+# reps.csv); the main-run rows of BK/run3lp_20261026_full/run3lp/analysis_run3lp_all_nowarm give the same values.
+# Violation differences are in percentage points (100 x ratio difference). "Gain" = the other method minus CoExit
+# (the paper prints "lower by"); legacy keeps the sign of the source (CoExit minus the other method).
+
+# ---------------------------------------------------------------- tab:results-hyp (lines 37-49)
+
+[[n]]
+key = "results_main.hyp_tabcolsep_pt"
+tex = "sections/results.tex"
+token = 63
+line = 37
+printed = '3'
+kind = "structural"
+definition = "Column separation {3pt} of tab:results-hyp (layout)"
+
+[[n]]
+tex = "sections/results.tex"
+token = 64
+line = 38
+printed = '95'
+kind = "ref"
+ref = "setup.ci_level_pct"
+
+[[n]]
+key = "results_main.hyp_col1_width_cm"
+tex = "sections/results.tex"
+token = 65
+line = 39
+printed = '0.5'
+kind = "structural"
+definition = "Width p{0.5cm} of column 1 (hypothesis id) of tab:results-hyp (layout)"
+
+[[n]]
+key = "results_main.hyp_col2_width_cm"
+tex = "sections/results.tex"
+token = 66
+line = 39
+printed = '3.2'
+kind = "structural"
+definition = "Width p{3.2cm} of column 2 (hypothesis) of tab:results-hyp (layout)"
+
+[[n]]
+key = "results_main.hyp_col3_width_cm"
+tex = "sections/results.tex"
+token = 67
+line = 39
+printed = '1.9'
+kind = "structural"
+definition = "Width p{1.9cm} of column 3 (fails if) of tab:results-hyp (layout)"
+
+[[n]]
+key = "results_main.hyp_col4_width_cm"
+tex = "sections/results.tex"
+token = 68
+line = 39
+printed = '4.4'
+kind = "structural"
+definition = "Width p{4.4cm} of column 4 (measured outcome) of tab:results-hyp (layout)"
+
+[[n]]
+key = "results_main.hyp_col5_width_cm"
+tex = "sections/results.tex"
+token = 69
+line = 39
+printed = '1.7'
+kind = "structural"
+definition = "Width p{1.7cm} of column 5 (verdict) of tab:results-hyp (layout)"
+
+# H1 row (line 43): module slowdown (PLAN_v1 sec. 4a)
+
+[[n]]
+tex = "sections/results.tex"
+token = 70
+line = 43
+printed = '10'
+kind = "ref"
+ref = "method.loco_mdape_target_pct"
+
+[[n]]
+tex = "sections/results.tex"
+token = 71
+line = 43
+printed = '10'
+kind = "ref"
+ref = "method.loco_mdape_target_pct"
+
+[[n]]
+tex = "sections/results.tex"
+token = 72
+line = 43
+printed = '3.7'
+kind = "ref"
+ref = "results_profiling.loco_mdape_m1_pct"
+
+[[n]]
+tex = "sections/results.tex"
+token = 73
+line = 43
+printed = '5.3'
+kind = "ref"
+ref = "results_profiling.heldout_mape_m1_pct"
+
+[[n]]
+tex = "sections/results.tex"
+token = 74
+line = 43
+printed = '15.1'
+kind = "ref"
+ref = "results_profiling.loco_mdape_m0_pct"
+
+[[n]]
+key = "results_main.heldout_mape_m0_pct"
+tex = "sections/results.tex"
+token = 75
+line = 43
+printed = '13.4'
+kind = "data"
+module = "slowdown"
+definition = "MAPE in percent of the constant-throughput slowdown model M0 (one co-run capacity per GPU frequency for all sets) on the held-out co-run sets of the profiling runs (Run 1, three GPU frequencies pooled); the model is fitted without these sets. slowdown.json heldout_mape.M0, 1 decimal"
+source = "data/frozen/slowdown.json heldout_mape.M0 (legacy exp2/model/slowdown.py fit_select :380-396); RESULTS_RUN3_PROVENANCE.md:38"
+legacy = 13.389127328838352
+
+# H2 row (line 44): module main_table
+
+[[n]]
+key = "results_main.h2_viol_gain_b_min_pp"
+tex = "sections/results.tex"
+token = 76
+line = 44
+printed = '34.4'
+kind = "data"
+module = "main_table"
+definition = "H2, mix B: smallest over the four mix B cells (Poisson rho 0.6, 0.9, 1.2 and Gamma rho 0.9) of EdgeServing minus CoExit violation ratio in percentage points; per cell the mean over the 5 repeats paired by seed of 100 x (V_EdgeServing - V_CoExit), main runs. Minimum at Gamma 0.9 (CoExit - EdgeServing -34.40; the other cells -34.52, -45.36, -53.60). 1 decimal"
+source = "idea/exp2_queue_or_run/r1/a1_stats.py:330-342 hyp_table (paired :191-209), output a1_stats_out.md:228-231; RESULTS_RUN3_PROVENANCE.md:260 (rd7b.py :912-927)"
+legacy = -34.4
+
+[[n]]
+key = "results_main.h2_viol_gain_b_max_pp"
+tex = "sections/results.tex"
+token = 77
+line = 44
+printed = '53.6'
+kind = "data"
+module = "main_table"
+definition = "H2, mix B: largest over the four mix B cells of EdgeServing minus CoExit violation ratio in percentage points, per cell the mean over the 5 repeats paired by seed, main runs. Maximum at Poisson rho 1.2 (CoExit - EdgeServing -53.60). 1 decimal"
+source = "idea/exp2_queue_or_run/r1/a1_stats.py:330-342 hyp_table, output a1_stats_out.md:230; RESULTS_RUN3_PROVENANCE.md:260 (rd7b.py)"
+legacy = -53.6
+
+[[n]]
+key = "results_main.h2_depth_gain_b_min"
+tex = "sections/results.tex"
+token = 78
+line = 44
+printed = '0.089'
+kind = "data"
+module = "main_table"
+definition = "H2, mix B: smallest over the four mix B cells of CoExit minus EdgeServing mean normalized depth, per cell the mean over the 5 repeats paired by seed, main runs. Minimum at Gamma rho 0.9 (+0.0894; others +0.1045, +0.1380, +0.1572). 3 decimals"
+source = "RESULTS_RUN3_PROVENANCE.md:87 (res6.py [B2] :376 with paired() :366-371; tabs6b.py pair :593-598), AN reps.csv mean_norm_depth"
+legacy = 0.089418
+
+[[n]]
+key = "results_main.h2_depth_gain_b_max"
+tex = "sections/results.tex"
+token = 79
+line = 44
+printed = '0.157'
+kind = "data"
+module = "main_table"
+definition = "H2, mix B: largest over the four mix B cells of CoExit minus EdgeServing mean normalized depth, per cell the mean over the 5 repeats paired by seed, main runs. Maximum at Poisson rho 1.2 (+0.1572). 3 decimals"
+source = "RESULTS_RUN3_PROVENANCE.md:87 (res6.py [B2] :376; tabs6b.py pair :593-598), AN reps.csv mean_norm_depth"
+legacy = 0.157155
+
+[[n]]
+key = "results_main.h2_viol_gain_a06_pp"
+tex = "sections/results.tex"
+token = 80
+line = 44
+printed = '1.5'
+kind = "data"
+module = "main_table"
+definition = "H2, mix A at Poisson rho 0.6 (one cell): EdgeServing minus CoExit violation ratio in percentage points, mean over the 5 repeats paired by seed, main runs (CoExit - EdgeServing -1.52). 1 decimal"
+source = "idea/exp2_queue_or_run/r1/a1_stats.py:330-342 hyp_table, output a1_stats_out.md:225; RESULTS_RUN3_PROVENANCE.md:260"
+legacy = -1.52
+
+[[n]]
+key = "results_main.h2_viol_gain_a06_ci_lo_pp"
+tex = "sections/results.tex"
+token = 81
+line = 44
+printed = '0.3'
+kind = "data"
+module = "main_table"
+definition = "Lower end of the unadjusted 95% Student-t CI (4 df, t 2.7764) of EdgeServing minus CoExit violation in percentage points at mix A rho 0.6, 5 repeats paired by seed = minus the upper end of the CoExit - EdgeServing CI [-2.6927, -0.3473]. 1 decimal"
+source = "idea/exp2_queue_or_run/r1/a1_stats.py:191-209 paired (lo95/hi95), output a1_stats_out.md:225; RESULTS_RUN3_PROVENANCE.md:260"
+legacy = -0.34732
+
+[[n]]
+key = "results_main.h2_viol_gain_a06_ci_hi_pp"
+tex = "sections/results.tex"
+token = 82
+line = 44
+printed = '2.7'
+kind = "data"
+module = "main_table"
+definition = "Upper end of the same CI (EdgeServing minus CoExit, mix A rho 0.6) = minus the lower end -2.6927 of the CoExit - EdgeServing CI. 1 decimal"
+source = "idea/exp2_queue_or_run/r1/a1_stats.py:191-209 paired, output a1_stats_out.md:225; RESULTS_RUN3_PROVENANCE.md:260"
+legacy = -2.69268
+
+[[n]]
+tex = "sections/results.tex"
+token = 83
+line = 44
+printed = '0.6'
+kind = "ref"
+ref = "setup.rho_low"
+
+[[n]]
+key = "results_main.h2_p_a06"
+tex = "sections/results.tex"
+token = 84
+line = 44
+printed = '0.023'
+kind = "data"
+module = "main_table"
+definition = "Two-sided unadjusted p of the paired Student t test (4 df) of CoExit - EdgeServing violation at mix A rho 0.6, 5 repeats paired by seed, main runs. 3 decimals"
+source = "idea/exp2_queue_or_run/r1/a1_stats.py:89-93 p_two, :191-209 paired, output a1_stats_out.md:225; RESULTS_RUN3_PROVENANCE.md:265 (rd7.py [D])"
+legacy = 0.022784
+
+[[n]]
+key = "results_main.h2_p_holm_a06"
+tex = "sections/results.tex"
+token = 85
+line = 44
+printed = '0.068'
+kind = "data"
+module = "main_table"
+definition = "Holm-adjusted p of the same test (mix A rho 0.6), Holm step-down over the 7 cells of H2 at alpha 0.05. 3 decimals"
+source = "idea/exp2_queue_or_run/r1/a1_stats.py:128-135 holm, :330-342 hyp_table, output a1_stats_out.md:225"
+legacy = 0.068353
+
+[[n]]
+tex = "sections/results.tex"
+token = 86
+line = 44
+printed = '0.9'
+kind = "ref"
+ref = "setup.rho_mid"
+
+[[n]]
+tex = "sections/results.tex"
+token = 87
+line = 44
+printed = '1.2'
+kind = "ref"
+ref = "setup.rho_high"
+
+# H3 row (line 45): module main_table
+
+[[n]]
+tex = "sections/results.tex"
+token = 88
+line = 45
+printed = '34.4'
+kind = "ref"
+ref = "results_main.h2_viol_gain_b_min_pp"
+
+[[n]]
+tex = "sections/results.tex"
+token = 89
+line = 45
+printed = '53.6'
+kind = "ref"
+ref = "results_main.h2_viol_gain_b_max_pp"
+
+[[n]]
+key = "results_main.mixa_viol_gain_min_pp"
+tex = "sections/results.tex"
+token = 90
+line = 45
+printed = '0.7'
+kind = "data"
+module = "main_table"
+definition = "H3, mix A: smallest over the three mix A cells (Poisson rho 0.6, 0.9, 1.2) of EdgeServing minus CoExit violation ratio in percentage points, per cell the mean over the 5 repeats paired by seed, main runs (CoExit - EdgeServing -1.52, -0.92, -0.72). Minimum at rho 1.2. 1 decimal"
+source = "idea/exp2_queue_or_run/r1/a1_stats.py:330-342 hyp_table, output a1_stats_out.md:225-227; RESULTS_RUN3_PROVENANCE.md:260"
+legacy = -0.72
+
+[[n]]
+key = "results_main.mixa_viol_gain_max_pp"
+tex = "sections/results.tex"
+token = 91
+line = 45
+printed = '1.5'
+kind = "data"
+module = "main_table"
+definition = "H3, mix A: largest over the three mix A cells of EdgeServing minus CoExit violation ratio in percentage points, per cell the mean over the 5 repeats paired by seed, main runs. Maximum at rho 0.6 (CoExit - EdgeServing -1.52). 1 decimal. Registry key; results.tex:103 refs it"
+source = "idea/exp2_queue_or_run/r1/a1_stats.py:330-342 hyp_table, output a1_stats_out.md:225; RESULTS_RUN3_PROVENANCE.md:260"
+legacy = -1.52
+
+[[n]]
+tex = "sections/results.tex"
+token = 92
+line = 45
+printed = '1020'
+kind = "ref"
+ref = "setup.gpu_mhz"
+
+# H4 row (line 46): module main_table
+
+[[n]]
+key = "results_main.h4_n_cells_lower"
+tex = "sections/results.tex"
+token = 93
+line = 46
+printed = '7'
+kind = "data"
+module = "main_table"
+definition = "H4: number of main-run cells in which the mean CoExit - Deadline-Greedy violation difference (3 repeats paired by seed) is below zero. Count"
+source = "idea/exp2_queue_or_run/r1/a1_stats.py:345-374 (direction count :373), output a1_stats_out.md:202-208, :219"
+legacy = 7
+
+[[n]]
+key = "results_main.n_cells"
+tex = "sections/results.tex"
+token = 94
+line = 46
+printed = '7'
+kind = "config"
+module = "setup"
+definition = "Number of cells of the main runs: mix A and mix B at Poisson rho 0.6, 0.9 and 1.2, plus mix B at rho 0.9 with Gamma arrivals. Count (also the size of the Holm families of H2 and H4)"
+source = "idea/exp2_queue_or_run/r1/a1_stats.py:34-37 CELLS; RESULTS_RUN3_PROVENANCE.md:265 (Holm over 7 cells)"
+legacy = 7
+
+[[n]]
+key = "results_main.h4_viol_gain_min_pp"
+tex = "sections/results.tex"
+token = 95
+line = 46
+printed = '0.2'
+kind = "data"
+module = "main_table"
+definition = "H4: smallest over the 7 cells of Deadline-Greedy minus CoExit violation ratio in percentage points, per cell the mean over the 3 repeats paired by seed, main runs (CoExit - Greedy -4.00, -4.07, -2.80, -1.27, -0.20, -1.07, Gamma -3.53). Minimum at mix B Poisson rho 0.9. 1 decimal"
+source = "idea/exp2_queue_or_run/r1/a1_stats.py:345 hyp_table('coexit', 'greedy'), output a1_stats_out.md:202-208; RESULTS_RUN3_PROVENANCE.md:261 (rd7b.py)"
+legacy = -0.2
+
+[[n]]
+key = "results_main.h4_viol_gain_max_pp"
+tex = "sections/results.tex"
+token = 96
+line = 46
+printed = '4.1'
+kind = "data"
+module = "main_table"
+definition = "H4: largest over the 7 cells of Deadline-Greedy minus CoExit violation ratio in percentage points, per cell the mean over the 3 repeats paired by seed, main runs. Maximum at mix A Poisson rho 0.9 (-4.067). 1 decimal"
+source = "idea/exp2_queue_or_run/r1/a1_stats.py:345 hyp_table, output a1_stats_out.md:203; RESULTS_RUN3_PROVENANCE.md:261"
+legacy = -4.066667
+
+[[n]]
+key = "results_main.h4_n_cells_ci_excl0"
+tex = "sections/results.tex"
+token = 97
+line = 46
+printed = '2'
+kind = "data"
+module = "main_table"
+definition = "H4: number of the 7 cells in which the unadjusted 95% Student-t CI (2 df, t 4.3027) of the paired CoExit - Deadline-Greedy violation difference (3 repeats) excludes zero (mix A rho 0.9 and mix B Gamma rho 0.9). Count"
+source = "idea/exp2_queue_or_run/r1/a1_stats.py:349 n4u (excl0 :209), output a1_stats_out.md:203, :208, :217"
+legacy = 2
+
+[[n]]
+tex = "sections/results.tex"
+token = 98
+line = 46
+printed = '0.9'
+kind = "ref"
+ref = "setup.rho_mid"
+
+[[n]]
+key = "results_main.h4_viol_gain_a09_pp"
+tex = "sections/results.tex"
+token = 99
+line = 46
+printed = '4.1'
+kind = "data"
+module = "main_table"
+definition = "H4 at mix A Poisson rho 0.9 (one cell): Deadline-Greedy minus CoExit violation ratio in percentage points, mean over the 3 repeats paired by seed, main runs (CoExit - Greedy -4.067). 1 decimal"
+source = "idea/exp2_queue_or_run/r1/a1_stats.py:345 hyp_table, output a1_stats_out.md:203; RESULTS_RUN3_PROVENANCE.md:261"
+legacy = -4.066667
+
+[[n]]
+key = "results_main.h4_viol_gain_a09_ci_lo_pp"
+tex = "sections/results.tex"
+token = 100
+line = 46
+printed = '0.3'
+kind = "data"
+module = "main_table"
+definition = "Lower end of the unadjusted 95% Student-t CI (2 df, t 4.3027) of Deadline-Greedy minus CoExit violation in percentage points at mix A rho 0.9, 3 repeats paired by seed = minus the upper end of the CoExit - Greedy CI [-7.8286, -0.3047]. 1 decimal"
+source = "idea/exp2_queue_or_run/r1/a1_stats.py:191-209 paired, output a1_stats_out.md:203; RESULTS_RUN3_PROVENANCE.md:261"
+legacy = -0.304708
+
+[[n]]
+key = "results_main.h4_viol_gain_a09_ci_hi_pp"
+tex = "sections/results.tex"
+token = 101
+line = 46
+printed = '7.8'
+kind = "data"
+module = "main_table"
+definition = "Upper end of the same CI (Deadline-Greedy minus CoExit, mix A rho 0.9) = minus the lower end -7.8286 of the CoExit - Greedy CI. 1 decimal"
+source = "idea/exp2_queue_or_run/r1/a1_stats.py:191-209 paired, output a1_stats_out.md:203; RESULTS_RUN3_PROVENANCE.md:261"
+legacy = -7.828625
+
+[[n]]
+key = "results_main.h4_viol_gain_gamma_pp"
+tex = "sections/results.tex"
+token = 102
+line = 46
+printed = '3.5'
+kind = "data"
+module = "main_table"
+definition = "H4 at mix B rho 0.9 with Gamma arrivals (one cell): Deadline-Greedy minus CoExit violation ratio in percentage points, mean over the 3 repeats paired by seed, main runs (CoExit - Greedy -3.533). 1 decimal"
+source = "idea/exp2_queue_or_run/r1/a1_stats.py:345 hyp_table, output a1_stats_out.md:208; RESULTS_RUN3_PROVENANCE.md:261"
+legacy = -3.533333
+
+[[n]]
+key = "results_main.h4_viol_gain_gamma_ci_lo_pp"
+tex = "sections/results.tex"
+token = 103
+line = 46
+printed = '1.2'
+kind = "data"
+module = "main_table"
+definition = "Lower end of the unadjusted 95% Student-t CI (2 df) of Deadline-Greedy minus CoExit violation in percentage points at mix B Gamma rho 0.9, 3 repeats paired by seed = minus the upper end of the CoExit - Greedy CI [-5.8813, -1.1854]. 1 decimal"
+source = "idea/exp2_queue_or_run/r1/a1_stats.py:191-209 paired, output a1_stats_out.md:208; RESULTS_RUN3_PROVENANCE.md:261"
+legacy = -1.185392
+
+[[n]]
+key = "results_main.h4_viol_gain_gamma_ci_hi_pp"
+tex = "sections/results.tex"
+token = 104
+line = 46
+printed = '5.9'
+kind = "data"
+module = "main_table"
+definition = "Upper end of the same CI (Deadline-Greedy minus CoExit, mix B Gamma rho 0.9) = minus the lower end -5.8813 of the CoExit - Greedy CI. 1 decimal"
+source = "idea/exp2_queue_or_run/r1/a1_stats.py:191-209 paired, output a1_stats_out.md:208; RESULTS_RUN3_PROVENANCE.md:261"
+legacy = -5.881274
+
+[[n]]
+key = "results_main.h4_p_min"
+tex = "sections/results.tex"
+token = 105
+line = 46
+printed = '0.023'
+kind = "data"
+module = "main_table"
+definition = "H4: smallest over the 7 cells of the two-sided unadjusted p of the paired Student t test (2 df) of CoExit - Deadline-Greedy violation, 3 repeats paired by seed, main runs; at mix B Gamma rho 0.9 (above the first Holm threshold 0.05/7 = 0.0071). 3 decimals"
+source = "idea/exp2_queue_or_run/r1/a1_stats.py:89-93 p_two, :345-370, output a1_stats_out.md:208, :217"
+legacy = 0.023031
+
+[[n]]
+key = "results_main.h4_depth_gain_min"
+tex = "sections/results.tex"
+token = 106
+line = 46
+printed = '0.009'
+kind = "data"
+module = "main_table"
+definition = "H4: smallest over the 7 cells of CoExit minus Deadline-Greedy mean normalized depth, per cell the mean over the 3 repeats paired by seed, main runs (+0.086, +0.082, +0.077, +0.019, +0.012, +0.009, Gamma +0.038). Minimum at mix B Poisson rho 1.2. 3 decimals"
+source = "RESULTS_RUN3_PROVENANCE.md:121 (res6.py [D2] :380 with paired() :366-371), :266; AN reps.csv mean_norm_depth"
+legacy = 0.008712
+
+[[n]]
+key = "results_main.h4_depth_gain_max"
+tex = "sections/results.tex"
+token = 107
+line = 46
+printed = '0.086'
+kind = "data"
+module = "main_table"
+definition = "H4: largest over the 7 cells of CoExit minus Deadline-Greedy mean normalized depth, per cell the mean over the 3 repeats paired by seed, main runs. Maximum at mix A Poisson rho 0.6 (+0.0857). 3 decimals"
+source = "RESULTS_RUN3_PROVENANCE.md:121 (res6.py [D2] :380), :266; AN reps.csv mean_norm_depth"
+legacy = 0.085652
+
+[[n]]
+key = "results_main.h4_depth_n_cells_ci_excl0"
+tex = "sections/results.tex"
+token = 108
+line = 46
+printed = '6'
+kind = "data"
+module = "main_table"
+definition = "H4: number of the 7 cells in which the 95% Student-t CI (2 df) of the paired CoExit - Deadline-Greedy depth difference (3 repeats) excludes zero (all cells except mix B Poisson rho 0.9, CI [-0.004, +0.027]). Count"
+source = "RESULTS_RUN3_PROVENANCE.md:121 (res6.py [D2] :380), :73; AN reps.csv mean_norm_depth"
+legacy = 6
+
+[[n]]
+tex = "sections/results.tex"
+token = 109
+line = 46
+printed = '7'
+kind = "ref"
+ref = "results_main.n_cells"
+
+# ---------------------------------------------------------------- tab:results-main caption (lines 51-52)
+
+[[n]]
+key = "results_main.main_tabcolsep_pt"
+tex = "sections/results.tex"
+token = 110
+line = 51
+printed = '3'
+kind = "structural"
+definition = "Column separation {3pt} of tab:results-main (layout)"
+
+[[n]]
+tex = "sections/results.tex"
+token = 111
+line = 52
+printed = '2.0'
+kind = "ref"
+ref = "setup.gamma_cv"
+
+[[n]]
+tex = "sections/results.tex"
+token = 112
+line = 52
+printed = '95'
+kind = "ref"
+ref = "setup.ci_level_pct"
+
+[[n]]
+key = "results_main.p99_percentile"
+tex = "sections/results.tex"
+token = 113
+line = 52
+printed = '99'
+kind = "config"
+module = "setup"
+definition = "Percentile of the per-run response-time statistic P99 of tab:results-main (c): nearest-rank 0.99 quantile of the response times of the 500 measured requests of a run. Percent"
+source = "coexit_legacy/7cd1616/exp2/model/coexit_pilot.py:118 (stats.p_nearest_rank(srt, 0.99)); contracts.py:100-104 (Pilot metrics)"
+legacy = 99
+
+[[n]]
+key = "results_main.n_measured_requests"
+tex = "sections/results.tex"
+token = 114
+line = 52
+printed = '500'
+kind = "config"
+module = "setup"
+definition = "Measured requests per main run: 550 requests sent minus the first 50 warm-up requests, all DNNs of the mix together. Count"
+source = "RESULTS_RUN3_PROVENANCE.md:65 (AN runs.csv n_rows 550 for all 154 kept runs, 50 warm-up + 500 measured); coexit_legacy/7cd1616/exp2/contracts.py:351 (RUN2_N_MEASURED, RUN2_N_WARMUP = 500, 50)"
+legacy = 500
+
+[[n]]
+tex = "sections/results.tex"
+token = 115
+line = 52
+printed = '99'
+kind = "ref"
+ref = "results_main.p99_percentile"
+
+[[n]]
+tex = "sections/results.tex"
+token = 116
+line = 52
+printed = '3.35'
+kind = "ref"
+ref = "setup.deadline_llama_s"
+
+# ---------------------------------------------------------------- tab:results-main (a) violation ratio (lines 58-64)
+
+[[n]]
+tex = "sections/results.tex"
+token = 117
+line = 58
+printed = '0.6'
+kind = "ref"
+ref = "setup.rho_low"
+
+[[n]]
+tex = "sections/results.tex"
+token = 128
+line = 59
+printed = '0.9'
+kind = "ref"
+ref = "setup.rho_mid"
+
+[[n]]
+tex = "sections/results.tex"
+token = 139
+line = 60
+printed = '1.2'
+kind = "ref"
+ref = "setup.rho_high"
+
+[[n]]
+tex = "sections/results.tex"
+token = 150
+line = 61
+printed = '0.6'
+kind = "ref"
+ref = "setup.rho_low"
+
+[[n]]
+tex = "sections/results.tex"
+token = 161
+line = 62
+printed = '0.9'
+kind = "ref"
+ref = "setup.rho_mid"
+
+[[n]]
+tex = "sections/results.tex"
+token = 172
+line = 63
+printed = '1.2'
+kind = "ref"
+ref = "setup.rho_high"
+
+[[n]]
+tex = "sections/results.tex"
+token = 183
+line = 64
+printed = '0.9'
+kind = "ref"
+ref = "setup.rho_mid"
+
+[[table]]
+key = "results_main.tab_main.viol"
+tex = "sections/results.tex"
+kind = "data"
+module = "main_table"
+source = 'RESULTS_RUN3_PROVENANCE.md:70 and :524-527 (tabs6.py, pm() :515-520): viol_mean and (viol_ci_hi - viol_ci_lo)/2, %.3f; input AN = BK/run3_20261023/run3/analysis_run3_all/summary.csv, family all, deadline scale 1.0 (same values in BK/run3lp_20261026_full/run3lp/analysis_run3lp_all_nowarm/summary.csv); same as idea/exp2_queue_or_run/r1/a1_stats.py summ :180-188 (a1_stats_out.md:30-40); dagger: RESULTS_RUN3_PROVENANCE.md:264'
+rows = ["a_0.6", "a_0.9", "a_1.2", "b_0.6", "b_0.9", "b_1.2", "b_0.9_gamma"]
+cols = ["all_final.mean", "all_final.hw", "all_early.mean", "all_early.hw", "edgeserving.mean", "edgeserving.hw", "greedy.mean", "greedy.hw", "coexit.mean", "coexit.hw"]
+first_tokens = [118, 129, 140, 151, 162, 173, 184]  # row labels are tokens 117, 128, 139, 150, 161, 172, 183 ([[n]] refs to setup.rho_*)
+printed = [
+  ['0.541', '0.046', '0.024', '0.020', '0.161', '0.011', '0.185', '0.060', '0.146', '0.012'],
+  ['0.707', '0.010', '0.047', '0.025', '0.218', '0.005', '0.244', '0.013', '0.209', '0.015'],
+  ['0.811', '0.016', '0.080', '0.031', '0.288', '0.024', '0.298', '0.060', '0.281', '0.030'],
+  ['0.451', '0.053', '0.004', '0.000^\dagger', '0.369', '0.028', '0.042', '0.010', '0.024', '0.011'],
+  ['0.633', '0.062', '0.011', '0.013', '0.495', '0.039', '0.051', '0.008', '0.041', '0.015'],
+  ['0.758', '0.091', '0.015', '0.014', '0.591', '0.056', '0.071', '0.042', '0.055', '0.011'],
+  ['0.825', '0.025', '0.129', '0.040', '0.600', '0.036', '0.279', '0.022', '0.256', '0.028'],
+]
+legacy = [
+  [0.5406666666666667, 0.04616360215152682, 0.02400000000000002, 0.01987332002593764, 0.16120000000000004, 0.01118858197585379, 0.18466666666666667, 0.06010105112894809, 0.14600000000000002, 0.011647651544238441],
+  [0.7066666666666667, 0.01034240364862593, 0.04733333333333337, 0.025495489412922547, 0.21839999999999998, 0.004776699174283444, 0.244, 0.013144965628457683, 0.20919999999999997, 0.015166362955118806],
+  [0.8106666666666668, 0.01597094648263253, 0.07999999999999996, 0.031027210945877844, 0.28840000000000005, 0.023649974279427888, 0.298, 0.06044234320319919, 0.2812, 0.03044433691953896],
+  [0.45133333333333336, 0.05312474610854878, 0.0040000000000000036, 0.0, 0.36879999999999996, 0.02779729683387222, 0.04200000000000004, 0.00993666001296882, 0.02360000000000002, 0.011021993290217528],
+  [0.6326666666666667, 0.06212068397351855, 0.010666666666666677, 0.01250335632291498, 0.4948, 0.03861492338387329, 0.05133333333333338, 0.007589249444078412, 0.041200000000000035, 0.014858280147257971],
+  [0.758, 0.0912064149551628, 0.01466666666666668, 0.014342333333333346, 0.5908, 0.05582152261547868, 0.07133333333333332, 0.042255152595367204, 0.05480000000000003, 0.011460850064388739],
+  [0.8246666666666668, 0.025495489412922345, 0.12933333333333333, 0.04015853333333336, 0.5995999999999999, 0.03552924269062874, 0.2793333333333334, 0.0224034408536824, 0.2556, 0.0276192498660192],
+]
+
+[table.definition]
+"all_final.mean" = "Mean over the 3 repeats (All-Final, main runs, cell {row}) of the per-run violation ratio of all DNNs: 1 - on-time completions / 500 measured requests, where dropped, stopped, truncated and late requests miss. summary.csv viol_mean, 3 decimals"
+"all_final.hw" = "Half-width (viol_ci_hi - viol_ci_lo)/2 of the 95% Student-t CI (n - 1 df) of the mean violation ratio of All-Final over its 3 repeats in cell {row}, main runs, 3 decimals"
+"all_early.mean" = "Mean over the 3 repeats (All-Early, main runs, cell {row}) of the per-run violation ratio of all DNNs: 1 - on-time completions / 500 measured requests, where dropped, stopped, truncated and late requests miss. summary.csv viol_mean, 3 decimals"
+"all_early.hw" = "Half-width (viol_ci_hi - viol_ci_lo)/2 of the 95% Student-t CI (n - 1 df) of the mean violation ratio of All-Early over its 3 repeats in cell {row}, main runs, 3 decimals. Cell b_0.6 carries the dagger mark: the three runs gave the same value (0.004), so the zero half-width does not show precision"
+"edgeserving.mean" = "Mean over the 5 repeats (EdgeServing, main runs, cell {row}) of the per-run violation ratio of all DNNs: 1 - on-time completions / 500 measured requests, where dropped, stopped, truncated and late requests miss. summary.csv viol_mean, 3 decimals"
+"edgeserving.hw" = "Half-width (viol_ci_hi - viol_ci_lo)/2 of the 95% Student-t CI (n - 1 df) of the mean violation ratio of EdgeServing over its 5 repeats in cell {row}, main runs, 3 decimals"
+"greedy.mean" = "Mean over the 3 repeats (Deadline-Greedy, main runs, cell {row}) of the per-run violation ratio of all DNNs: 1 - on-time completions / 500 measured requests, where dropped, stopped, truncated and late requests miss. summary.csv viol_mean, 3 decimals"
+"greedy.hw" = "Half-width (viol_ci_hi - viol_ci_lo)/2 of the 95% Student-t CI (n - 1 df) of the mean violation ratio of Deadline-Greedy over its 3 repeats in cell {row}, main runs, 3 decimals"
+"coexit.mean" = "Mean over the 5 repeats (CoExit, main runs, cell {row}) of the per-run violation ratio of all DNNs: 1 - on-time completions / 500 measured requests, where dropped, stopped, truncated and late requests miss. summary.csv viol_mean, 3 decimals"
+"coexit.hw" = "Half-width (viol_ci_hi - viol_ci_lo)/2 of the 95% Student-t CI (n - 1 df) of the mean violation ratio of CoExit over its 5 repeats in cell {row}, main runs, 3 decimals"
+
+# ---------------------------------------------------------------- tab:results-main (b) normalized depth (lines 67-73)
+
+[[n]]
+tex = "sections/results.tex"
+token = 194
+line = 67
+printed = '0.6'
+kind = "ref"
+ref = "setup.rho_low"
+
+[[n]]
+tex = "sections/results.tex"
+token = 205
+line = 68
+printed = '0.9'
+kind = "ref"
+ref = "setup.rho_mid"
+
+[[n]]
+tex = "sections/results.tex"
+token = 216
+line = 69
+printed = '1.2'
+kind = "ref"
+ref = "setup.rho_high"
+
+[[n]]
+tex = "sections/results.tex"
+token = 227
+line = 70
+printed = '0.6'
+kind = "ref"
+ref = "setup.rho_low"
+
+[[n]]
+tex = "sections/results.tex"
+token = 238
+line = 71
+printed = '0.9'
+kind = "ref"
+ref = "setup.rho_mid"
+
+[[n]]
+tex = "sections/results.tex"
+token = 249
+line = 72
+printed = '1.2'
+kind = "ref"
+ref = "setup.rho_high"
+
+[[n]]
+tex = "sections/results.tex"
+token = 260
+line = 73
+printed = '0.9'
+kind = "ref"
+ref = "setup.rho_mid"
+
+[[table]]
+key = "results_main.tab_main.depth"
+tex = "sections/results.tex"
+kind = "data"
+module = "main_table"
+source = 'RESULTS_RUN3_PROVENANCE.md:69 and :601-608 (tabs6b.py): depth_mean and (depth_ci_hi - depth_ci_lo)/2, %.3f; input AN = BK/run3_20261023/run3/analysis_run3_all/summary.csv, family all, deadline scale 1.0 (same values in BK/run3lp_20261026_full/run3lp/analysis_run3lp_all_nowarm/summary.csv); same as a1_stats_out.md:42-52'
+rows = ["a_0.6", "a_0.9", "a_1.2", "b_0.6", "b_0.9", "b_1.2", "b_0.9_gamma"]
+cols = ["all_final.mean", "all_final.hw", "all_early.mean", "all_early.hw", "edgeserving.mean", "edgeserving.hw", "greedy.mean", "greedy.hw", "coexit.mean", "coexit.hw"]
+first_tokens = [195, 206, 217, 228, 239, 250, 261]  # row labels are tokens 194, 205, 216, 227, 238, 249, 260 ([[n]] refs to setup.rho_*)
+printed = [
+  ['0.459', '0.046', '0.321', '0.012', '0.672', '0.017', '0.593', '0.063', '0.671', '0.015'],
+  ['0.293', '0.010', '0.312', '0.022', '0.552', '0.014', '0.479', '0.008', '0.552', '0.018'],
+  ['0.189', '0.016', '0.299', '0.025', '0.453', '0.022', '0.388', '0.033', '0.450', '0.028'],
+  ['0.549', '0.053', '0.313', '0.010', '0.591', '0.035', '0.687', '0.037', '0.696', '0.024'],
+  ['0.367', '0.062', '0.310', '0.013', '0.444', '0.043', '0.578', '0.039', '0.582', '0.026'],
+  ['0.242', '0.091', '0.308', '0.012', '0.336', '0.057', '0.494', '0.077', '0.493', '0.042'],
+  ['0.175', '0.025', '0.266', '0.020', '0.317', '0.037', '0.360', '0.017', '0.407', '0.021'],
+]
+legacy = [
+  [0.4593333333333333, 0.04616360215152668, 0.32089393939393845, 0.012001781885922214, 0.6717727272727275, 0.01728295062192786, 0.5933030303030306, 0.06298826446193895, 0.671354545454546, 0.015167402534303709],
+  [0.2933333333333333, 0.01034240364862593, 0.3116666666666657, 0.021980290751197618, 0.5524454545454546, 0.014241120625203663, 0.4787878787878785, 0.007914102536364487, 0.5521636363636364, 0.017918871315080076],
+  [0.18933333333333335, 0.015970946482632503, 0.2985151515151507, 0.02452197244501686, 0.453181818181818, 0.021573852165804763, 0.38771212121212084, 0.032570581421658196, 0.4504363636363634, 0.02836597599319296],
+  [0.5486666666666666, 0.05312474610854878, 0.31274242424242343, 0.009659044747008738, 0.5912181818181818, 0.03512301309178356, 0.6871363636363643, 0.037073115244534716, 0.6957636363636373, 0.02386566461587869],
+  [0.3673333333333333, 0.062120683973518664, 0.31012121212121135, 0.01341206391497679, 0.44408181818181813, 0.04264106212023333, 0.5778333333333336, 0.03937411946386593, 0.5820727272727277, 0.026493994105049934],
+  [0.242, 0.09120641495516274, 0.3084848484848477, 0.01176194917799539, 0.3355545454545454, 0.05677738420760153, 0.49383333333333274, 0.07697908645725166, 0.4927090909090904, 0.041570873833038646],
+  [0.17533333333333334, 0.025495489412922512, 0.2664545454545449, 0.020321535868098928, 0.3171363636363636, 0.03726023743730039, 0.3601515151515147, 0.017314327319367773, 0.4065545454545451, 0.02103498480583249],
+]
+
+[table.definition]
+"all_final.mean" = "Mean over the 3 repeats (All-Final, main runs, cell {row}) of the per-run mean normalized depth of all DNNs: per measured request depth(run exit) / depth(final exit) when it completes on time, else 0, averaged over the 500 measured requests. summary.csv depth_mean, 3 decimals"
+"all_final.hw" = "Half-width (depth_ci_hi - depth_ci_lo)/2 of the 95% Student-t CI (n - 1 df) of the mean normalized depth of All-Final over its 3 repeats in cell {row}, main runs, 3 decimals"
+"all_early.mean" = "Mean over the 3 repeats (All-Early, main runs, cell {row}) of the per-run mean normalized depth of all DNNs: per measured request depth(run exit) / depth(final exit) when it completes on time, else 0, averaged over the 500 measured requests. summary.csv depth_mean, 3 decimals"
+"all_early.hw" = "Half-width (depth_ci_hi - depth_ci_lo)/2 of the 95% Student-t CI (n - 1 df) of the mean normalized depth of All-Early over its 3 repeats in cell {row}, main runs, 3 decimals"
+"edgeserving.mean" = "Mean over the 5 repeats (EdgeServing, main runs, cell {row}) of the per-run mean normalized depth of all DNNs: per measured request depth(run exit) / depth(final exit) when it completes on time, else 0, averaged over the 500 measured requests. summary.csv depth_mean, 3 decimals"
+"edgeserving.hw" = "Half-width (depth_ci_hi - depth_ci_lo)/2 of the 95% Student-t CI (n - 1 df) of the mean normalized depth of EdgeServing over its 5 repeats in cell {row}, main runs, 3 decimals"
+"greedy.mean" = "Mean over the 3 repeats (Deadline-Greedy, main runs, cell {row}) of the per-run mean normalized depth of all DNNs: per measured request depth(run exit) / depth(final exit) when it completes on time, else 0, averaged over the 500 measured requests. summary.csv depth_mean, 3 decimals"
+"greedy.hw" = "Half-width (depth_ci_hi - depth_ci_lo)/2 of the 95% Student-t CI (n - 1 df) of the mean normalized depth of Deadline-Greedy over its 3 repeats in cell {row}, main runs, 3 decimals"
+"coexit.mean" = "Mean over the 5 repeats (CoExit, main runs, cell {row}) of the per-run mean normalized depth of all DNNs: per measured request depth(run exit) / depth(final exit) when it completes on time, else 0, averaged over the 500 measured requests. summary.csv depth_mean, 3 decimals"
+"coexit.hw" = "Half-width (depth_ci_hi - depth_ci_lo)/2 of the 95% Student-t CI (n - 1 df) of the mean normalized depth of CoExit over its 5 repeats in cell {row}, main runs, 3 decimals"
+
+# ---------------------------------------------------------------- tab:results-main (c) P99 response time (lines 75-82)
+
+[[n]]
+tex = "sections/results.tex"
+token = 271
+line = 75
+printed = '99'
+kind = "ref"
+ref = "results_main.p99_percentile"
+
+[[n]]
+tex = "sections/results.tex"
+token = 272
+line = 76
+printed = '0.6'
+kind = "ref"
+ref = "setup.rho_low"
+
+[[n]]
+tex = "sections/results.tex"
+token = 278
+line = 77
+printed = '0.9'
+kind = "ref"
+ref = "setup.rho_mid"
+
+[[n]]
+tex = "sections/results.tex"
+token = 284
+line = 78
+printed = '1.2'
+kind = "ref"
+ref = "setup.rho_high"
+
+[[n]]
+tex = "sections/results.tex"
+token = 290
+line = 79
+printed = '0.6'
+kind = "ref"
+ref = "setup.rho_low"
+
+[[n]]
+tex = "sections/results.tex"
+token = 296
+line = 80
+printed = '0.9'
+kind = "ref"
+ref = "setup.rho_mid"
+
+[[n]]
+tex = "sections/results.tex"
+token = 302
+line = 81
+printed = '1.2'
+kind = "ref"
+ref = "setup.rho_high"
+
+[[n]]
+tex = "sections/results.tex"
+token = 308
+line = 82
+printed = '0.9'
+kind = "ref"
+ref = "setup.rho_mid"
+
+[[table]]
+key = "results_main.tab_main.p99"
+tex = "sections/results.tex"
+kind = "data"
+module = "main_table"
+source = 'RESULTS_RUN3_PROVENANCE.md:70 and :531-533 (tabs6.py): p99_R_s_mean, %.3f; per-run p99_R_s = stats.p_nearest_rank(R, 0.99), coexit_legacy/7cd1616/exp2/model/coexit_pilot.py:98,118; input AN = BK/run3_20261023/run3/analysis_run3_all/summary.csv, family all, deadline scale 1.0 (same values in BK/run3lp_20261026_full/run3lp/analysis_run3lp_all_nowarm/summary.csv)'
+rows = ["a_0.6", "a_0.9", "a_1.2", "b_0.6", "b_0.9", "b_1.2", "b_0.9_gamma"]
+cols = ["all_final", "all_early", "edgeserving", "greedy", "coexit"]
+first_tokens = [273, 279, 285, 291, 297, 303, 309]  # row labels are tokens 272, 278, 284, 290, 296, 302, 308 ([[n]] refs to setup.rho_*)
+printed = [
+  ['0.136', '0.106', '0.117', '0.123', '0.115'],
+  ['0.138', '0.115', '0.121', '0.127', '0.118'],
+  ['0.144', '0.119', '0.123', '0.128', '0.122'],
+  ['3.384', '1.225', '3.187', '3.251', '3.117'],
+  ['3.396', '1.393', '3.299', '3.335', '3.201'],
+  ['3.403', '1.659', '3.339', '3.316', '3.272'],
+  ['3.404', '2.401', '3.362', '3.364', '3.323'],
+]
+legacy = [
+  [0.13585730933333331, 0.10633431533333333, 0.11710058540000001, 0.12293525, 0.1151216628],
+  [0.13822451433333335, 0.11457441, 0.1208091998, 0.126543014, 0.11805366580000001],
+  [0.143786273, 0.11947189033333333, 0.12308637520000001, 0.12848880666666665, 0.1217891324],
+  [3.383717725666667, 1.2254415413333333, 3.1872735886, 3.2509967970000004, 3.1173116854],
+  [3.395822959, 1.3928495313333336, 3.2986444796, 3.335105108, 3.2009588804000004],
+  [3.4029168490000004, 1.6591935519999998, 3.33858697, 3.3158856033333333, 3.2716446919999997],
+  [3.403942472666667, 2.4007230513333333, 3.3620190154, 3.363589322333333, 3.3226070432],
+]
+
+[table.definition]
+"all_final" = "Mean over the 3 repeats (All-Final, main runs, cell {row}) of the per-run P99 response time in seconds, all DNNs: nearest-rank 0.99 quantile of R = t_done - t_arrival over the 500 measured requests, with R = the relative deadline for a request that expired in the queue. summary.csv p99_R_s_mean, 3 decimals"
+"all_early" = "Mean over the 3 repeats (All-Early, main runs, cell {row}) of the per-run P99 response time in seconds, all DNNs: nearest-rank 0.99 quantile of R = t_done - t_arrival over the 500 measured requests, with R = the relative deadline for a request that expired in the queue. summary.csv p99_R_s_mean, 3 decimals"
+"edgeserving" = "Mean over the 5 repeats (EdgeServing, main runs, cell {row}) of the per-run P99 response time in seconds, all DNNs: nearest-rank 0.99 quantile of R = t_done - t_arrival over the 500 measured requests, with R = the relative deadline for a request that expired in the queue. summary.csv p99_R_s_mean, 3 decimals"
+"greedy" = "Mean over the 3 repeats (Deadline-Greedy, main runs, cell {row}) of the per-run P99 response time in seconds, all DNNs: nearest-rank 0.99 quantile of R = t_done - t_arrival over the 500 measured requests, with R = the relative deadline for a request that expired in the queue. summary.csv p99_R_s_mean, 3 decimals"
+"coexit" = "Mean over the 5 repeats (CoExit, main runs, cell {row}) of the per-run P99 response time in seconds, all DNNs: nearest-rank 0.99 quantile of R = t_done - t_arrival over the 500 measured requests, with R = the relative deadline for a request that expired in the queue. summary.csv p99_R_s_mean, 3 decimals"
+
+# ---------------------------------------------------------------- tab:results-main (d) share of shallow exits (lines 85-91)
+
+[[n]]
+tex = "sections/results.tex"
+token = 314
+line = 85
+printed = '0.6'
+kind = "ref"
+ref = "setup.rho_low"
+
+[[n]]
+tex = "sections/results.tex"
+token = 320
+line = 86
+printed = '0.9'
+kind = "ref"
+ref = "setup.rho_mid"
+
+[[n]]
+tex = "sections/results.tex"
+token = 326
+line = 87
+printed = '1.2'
+kind = "ref"
+ref = "setup.rho_high"
+
+[[n]]
+tex = "sections/results.tex"
+token = 332
+line = 88
+printed = '0.6'
+kind = "ref"
+ref = "setup.rho_low"
+
+[[n]]
+tex = "sections/results.tex"
+token = 338
+line = 89
+printed = '0.9'
+kind = "ref"
+ref = "setup.rho_mid"
+
+[[n]]
+tex = "sections/results.tex"
+token = 344
+line = 90
+printed = '1.2'
+kind = "ref"
+ref = "setup.rho_high"
+
+[[n]]
+tex = "sections/results.tex"
+token = 350
+line = 91
+printed = '0.9'
+kind = "ref"
+ref = "setup.rho_mid"
+
+[[table]]
+key = "results_main.tab_main.shallow"
+tex = "sections/results.tex"
+kind = "data"
+module = "main_table"
+source = 'RESULTS_RUN3_PROVENANCE.md:263 and :844-847 (rd7.py [A]): share_floor_mean, %.3f; per-run share_floor = floor runs / admitted requests, coexit_legacy/7cd1616/exp2/model/coexit_pilot.py:105-108,119; input AN = BK/run3_20261023/run3/analysis_run3_all/summary.csv, family all, deadline scale 1.0 (same values in BK/run3lp_20261026_full/run3lp/analysis_run3lp_all_nowarm/summary.csv)'
+rows = ["a_0.6", "a_0.9", "a_1.2", "b_0.6", "b_0.9", "b_1.2", "b_0.9_gamma"]
+cols = ["all_final", "all_early", "edgeserving", "greedy", "coexit"]
+first_tokens = [315, 321, 327, 333, 339, 345, 351]  # row labels are tokens 314, 320, 326, 332, 338, 344, 350 ([[n]] refs to setup.rho_*)
+printed = [
+  ['0.000', '1.000', '0.367', '0.411', '0.382'],
+  ['0.000', '1.000', '0.511', '0.537', '0.527'],
+  ['0.000', '1.000', '0.611', '0.647', '0.636'],
+  ['0.000', '1.000', '0.109', '0.424', '0.429'],
+  ['0.000', '1.000', '0.216', '0.578', '0.584'],
+  ['0.000', '1.000', '0.320', '0.692', '0.708'],
+  ['0.000', '1.000', '0.422', '0.738', '0.715'],
+]
+legacy = [
+  [0.0, 1.0, 0.36718546449602874, 0.4112805758194218, 0.38163105603981606],
+  [0.0, 1.0, 0.5110489970468519, 0.5373155231612977, 0.5271643912257968],
+  [0.0, 1.0, 0.6106167589745557, 0.6474202377600621, 0.6364846627999268],
+  [0.0, 1.0, 0.10943450475922209, 0.424, 0.4288],
+  [0.0, 1.0, 0.2161715315371, 0.5780855043420173, 0.583815631262525],
+  [0.0, 1.0, 0.3196846178180443, 0.6924448897795591, 0.7079382765531061],
+  [0.0, 1.0, 0.42165340052209344, 0.7384251273256247, 0.7151931257127238],
+]
+
+[table.definition]
+"all_final" = "Mean over the 3 repeats (All-Final, main runs, cell {row}) of the per-run share of shallow exits: requests run at the shallow (floor) exit / admitted measured requests. summary.csv share_floor_mean, 3 decimals. 0 by construction (every request runs the final exit)"
+"all_early" = "Mean over the 3 repeats (All-Early, main runs, cell {row}) of the per-run share of shallow exits: requests run at the shallow (floor) exit / admitted measured requests. summary.csv share_floor_mean, 3 decimals. 1 by construction (every request runs the shallow exit)"
+"edgeserving" = "Mean over the 5 repeats (EdgeServing, main runs, cell {row}) of the per-run share of shallow exits: requests run at the shallow (floor) exit / admitted measured requests. summary.csv share_floor_mean, 3 decimals"
+"greedy" = "Mean over the 3 repeats (Deadline-Greedy, main runs, cell {row}) of the per-run share of shallow exits: requests run at the shallow (floor) exit / admitted measured requests. summary.csv share_floor_mean, 3 decimals"
+"coexit" = "Mean over the 5 repeats (CoExit, main runs, cell {row}) of the per-run share of shallow exits: requests run at the shallow (floor) exit / admitted measured requests. summary.csv share_floor_mean, 3 decimals"
+
+# ---------------------------------------------------------------- fig:run3-main caption (line 98)
+
+[[n]]
+tex = "sections/results.tex"
+token = 356
+line = 98
+printed = '0.6'
+kind = "ref"
+ref = "setup.rho_low"
+
+[[n]]
+tex = "sections/results.tex"
+token = 357
+line = 98
+printed = '0.9'
+kind = "ref"
+ref = "setup.rho_mid"
+
+[[n]]
+tex = "sections/results.tex"
+token = 358
+line = 98
+printed = '1.2'
+kind = "ref"
+ref = "setup.rho_high"
+
+[[n]]
+tex = "sections/results.tex"
+token = 359
+line = 98
+printed = '2.0'
+kind = "ref"
+ref = "setup.gamma_cv"
+
+[[n]]
+tex = "sections/results.tex"
+token = 360
+line = 98
+printed = '0.9'
+kind = "ref"
+ref = "setup.rho_mid"
+
+[[n]]
+tex = "sections/results.tex"
+token = 361
+line = 98
+printed = '95'
+kind = "ref"
+ref = "setup.ci_level_pct"
+
+# ---------------------------------------------------------------- prose (lines 101-109): module main_prose, except the equivalence bounds of line 103 (module lp)
+
+[[n]]
+tex = "sections/results.tex"
+token = 362
+line = 101
+printed = '34.4'
+kind = "ref"
+ref = "results_main.h2_viol_gain_b_min_pp"
+
+[[n]]
+tex = "sections/results.tex"
+token = 363
+line = 101
+printed = '53.6'
+kind = "ref"
+ref = "results_main.h2_viol_gain_b_max_pp"
+
+[[n]]
+key = "results_main.es_short_viol_b_min_pct"
+tex = "sections/results.tex"
+token = 364
+line = 101
+printed = '45'
+kind = "data"
+module = "main_prose"
+definition = "EdgeServing, mix B: smallest over the four mix B cells and over BERT and YOLO of the per-DNN violation ratio (mean over the 5 repeats of the per-run violation ratio of that DNN's measured requests), main runs, in percent. Minimum YOLO at Poisson rho 0.6 (0.4532; BERT 0.4619). Integer from raw"
+source = "RESULTS_RUN3_PROVENANCE.md:88 (res6.py [E] :387-394), AN summary.csv family bert and yolo, viol_mean"
+legacy = 0.45318
+
+[[n]]
+key = "results_main.es_short_viol_b_max_pct"
+tex = "sections/results.tex"
+token = 365
+line = 101
+printed = '76'
+kind = "data"
+module = "main_prose"
+definition = "EdgeServing, mix B: largest over the four mix B cells and over BERT and YOLO of the per-DNN violation ratio (mean over 5 repeats), main runs, in percent. Maximum YOLO at Gamma rho 0.9 (0.7632). Integer from raw"
+source = "RESULTS_RUN3_PROVENANCE.md:88 (res6.py [E] :387-394), AN summary.csv family yolo, viol_mean"
+legacy = 0.76315
+
+[[n]]
+key = "results_main.es_llama_viol_b_min_pct"
+tex = "sections/results.tex"
+token = 366
+line = 101
+printed = '2'
+kind = "data"
+module = "main_prose"
+definition = "EdgeServing, mix B: smallest over the four mix B cells of the LLaMA violation ratio (mean over 5 repeats of the per-run ratio of the LLaMA requests), main runs, in percent. Minimum at Poisson rho 0.6 (0.0169). Integer from raw"
+source = "RESULTS_RUN3_PROVENANCE.md:88 (res6.py [E] :387-394), AN summary.csv family llama, viol_mean"
+legacy = 0.01689
+
+[[n]]
+key = "results_main.es_llama_viol_b_max_pct"
+tex = "sections/results.tex"
+token = 367
+line = 101
+printed = '10'
+kind = "data"
+module = "main_prose"
+definition = "EdgeServing, mix B: largest over the four mix B cells of the LLaMA violation ratio (mean over 5 repeats), main runs, in percent. Maximum at Gamma rho 0.9 (0.1026). Integer from raw"
+source = "RESULTS_RUN3_PROVENANCE.md:88 (res6.py [E] :387-394), AN summary.csv family llama, viol_mean"
+legacy = 0.10256
+
+[[n]]
+key = "results_main.coexit_corun_share_b_pct"
+tex = "sections/results.tex"
+token = 368
+line = 101
+printed = '52'
+kind = "data"
+module = "main_prose"
+definition = "CoExit, mix B, main runs: share of its measured (non-warm-up) requests that started (t_admit_ns set) while at least one other request was in service (n_in_service_at_admit > 0), pooled over the four mix B cells and 5 repeats: 5153 / 9860. Percent, integer from raw"
+source = "RESULTS_RUN3_PROVENANCE.md:90 (res6.py [J] :457-478), BK/run3_20261023/run3/session_run3*/<condition>/requests.jsonl"
+legacy = 0.522617
+
+[[n]]
+key = "results_main.coexit_started_a_n"
+tex = "sections/results.tex"
+token = 369
+line = 103
+printed = '7325'
+kind = "data"
+module = "main_prose"
+definition = "CoExit, mix A, main runs: number of measured (non-warm-up) requests that started (t_admit_ns set), pooled over the three mix A cells and 5 repeats; 0 of them started while another request was in service. Count"
+source = "RESULTS_RUN3_PROVENANCE.md:94 (res6.py [J] :457-478), BK/run3_20261023/run3/session_run3*/<condition>/requests.jsonl"
+legacy = 7325
+
+[[n]]
+tex = "sections/results.tex"
+token = 370
+line = 103
+printed = '0.7'
+kind = "ref"
+ref = "results_main.mixa_viol_gain_min_pp"
+
+[[n]]
+tex = "sections/results.tex"
+token = 371
+line = 103
+printed = '1.5'
+kind = "ref"
+ref = "results_main.mixa_viol_gain_max_pp"
+
+[[n]]
+key = "results_main.mixa_viol_equiv_bound_pp"
+tex = "sections/results.tex"
+token = 372
+line = 103
+printed = '4.1'
+kind = "data"
+module = "lp"
+definition = "Mix A, CoExit vs EdgeServing: largest over the three mix A cells of max(|lo|, |hi|) of the unadjusted 95% Student-t CI (4 df) of the paired (5 repeats) CoExit - EdgeServing violation difference, main runs, in percentage points. Maximum at rho 1.2 (CI [-4.06, +2.62]). 1 decimal"
+source = "idea/exp2_queue_or_run/r1/a1_stats.py:438-465 (Q4, m95 :457), output a1_stats_out.md:317-319"
+legacy = 4.063689
+
+[[n]]
+key = "results_main.mixa_depth_equiv_bound"
+tex = "sections/results.tex"
+token = 373
+line = 103
+printed = '0.016'
+kind = "data"
+module = "lp"
+definition = "Mix A, CoExit vs EdgeServing: largest over the three mix A cells of max(|lo|, |hi|) of the 95% Student-t CI (4 df) of the paired (5 repeats) CoExit - EdgeServing mean normalized depth difference, main runs. Maximum at rho 1.2 (CI [-0.016, +0.011]). 3 decimals"
+source = "idea/exp2_queue_or_run/r1/a1_stats.py:438-465 (Q4, m95 :457), output a1_stats_out.md:320-322"
+legacy = 0.016011
+
+[[n]]
+key = "results_main.coexit_shallow_share_b_min_pct"
+tex = "sections/results.tex"
+token = 374
+line = 105
+printed = '43'
+kind = "data"
+module = "main_prose"
+definition = "CoExit, mix B: smallest over the four mix B cells of the share of shallow exits (mean over 5 repeats of the per-run share of admitted measured requests run at the shallow exit), main runs, in percent. Minimum at Poisson rho 0.6 (0.4288). Integer from raw"
+source = "RESULTS_RUN3_PROVENANCE.md:263 (rd7.py [A] :844-847), AN summary.csv family all, share_floor_mean"
+legacy = 0.4288
+
+[[n]]
+key = "results_main.coexit_shallow_share_b_max_pct"
+tex = "sections/results.tex"
+token = 375
+line = 105
+printed = '72'
+kind = "data"
+module = "main_prose"
+definition = "CoExit, mix B: largest over the four mix B cells of the share of shallow exits (mean over 5 repeats), main runs, in percent. Maximum at Gamma rho 0.9 (0.7152; Poisson 1.2 gives 0.7079). Integer from raw"
+source = "RESULTS_RUN3_PROVENANCE.md:263 (rd7.py [A] :844-847), AN summary.csv family all, share_floor_mean"
+legacy = 0.71519
+
+[[n]]
+key = "results_main.es_shallow_share_b_min_pct"
+tex = "sections/results.tex"
+token = 376
+line = 105
+printed = '11'
+kind = "data"
+module = "main_prose"
+definition = "EdgeServing, mix B: smallest over the four mix B cells of the share of shallow exits (mean over 5 repeats), main runs, in percent. Minimum at Poisson rho 0.6 (0.1094). Integer from raw"
+source = "RESULTS_RUN3_PROVENANCE.md:263 (rd7.py [A] :844-847), AN summary.csv family all, share_floor_mean"
+legacy = 0.10943
+
+[[n]]
+key = "results_main.es_shallow_share_b_max_pct"
+tex = "sections/results.tex"
+token = 377
+line = 105
+printed = '42'
+kind = "data"
+module = "main_prose"
+definition = "EdgeServing, mix B: largest over the four mix B cells of the share of shallow exits (mean over 5 repeats), main runs, in percent. Maximum at Gamma rho 0.9 (0.4217). Integer from raw"
+source = "RESULTS_RUN3_PROVENANCE.md:263 (rd7.py [A] :844-847), AN summary.csv family all, share_floor_mean"
+legacy = 0.42165
+
+[[n]]
+tex = "sections/results.tex"
+token = 378
+line = 107
+printed = '0.089'
+kind = "ref"
+ref = "results_main.h2_depth_gain_b_min"
+
+[[n]]
+tex = "sections/results.tex"
+token = 379
+line = 107
+printed = '0.157'
+kind = "ref"
+ref = "results_main.h2_depth_gain_b_max"
+
+[[n]]
+key = "results_main.all_early_viol_min_pct"
+tex = "sections/results.tex"
+token = 380
+line = 107
+printed = '0.4'
+kind = "data"
+module = "main_prose"
+definition = "All-Early: smallest over the 7 cells of the violation ratio of all DNNs (mean over its 3 repeats), main runs, in percent. Minimum at mix B Poisson rho 0.6 (0.0040). 1 decimal"
+source = "RESULTS_RUN3_PROVENANCE.md:84 (res6.py [A] :353-355), AN summary.csv family all, viol_mean"
+legacy = 0.004
+
+[[n]]
+key = "results_main.all_early_viol_max_pct"
+tex = "sections/results.tex"
+token = 381
+line = 107
+printed = '12.9'
+kind = "data"
+module = "main_prose"
+definition = "All-Early: largest over the 7 cells of the violation ratio of all DNNs (mean over 3 repeats), main runs, in percent. Maximum at mix B Gamma rho 0.9 (0.12933). 1 decimal"
+source = "RESULTS_RUN3_PROVENANCE.md:84 (res6.py [A] :353-355), AN summary.csv family all, viol_mean"
+legacy = 0.129333
+
+[[n]]
+key = "results_main.all_early_depth_min"
+tex = "sections/results.tex"
+token = 382
+line = 107
+printed = '0.27'
+kind = "data"
+module = "main_prose"
+definition = "All-Early: smallest over the 7 cells of the mean normalized depth of all DNNs (mean over 3 repeats), main runs. Minimum at mix B Gamma rho 0.9 (0.2665). 2 decimals"
+source = "RESULTS_RUN3_PROVENANCE.md:85 (res6.py [A] :353-355), AN summary.csv family all, depth_mean"
+legacy = 0.26645
+
+[[n]]
+key = "results_main.all_early_depth_max"
+tex = "sections/results.tex"
+token = 383
+line = 107
+printed = '0.32'
+kind = "data"
+module = "main_prose"
+definition = "All-Early: largest over the 7 cells of the mean normalized depth of all DNNs (mean over 3 repeats), main runs. Maximum at mix A Poisson rho 0.6 (0.3209). 2 decimals"
+source = "RESULTS_RUN3_PROVENANCE.md:85 (res6.py [A] :353-355), AN summary.csv family all, depth_mean"
+legacy = 0.32089
+
+[[n]]
+key = "results_main.greedy_viol_gain_b_poisson_min_pp"
+tex = "sections/results.tex"
+token = 384
+line = 109
+printed = '31.5'
+kind = "data"
+module = "main_prose"
+definition = "Mix B with Poisson arrivals (rho 0.6, 0.9, 1.2): smallest of EdgeServing minus Deadline-Greedy violation ratio in percentage points, per cell the mean over the 3 repeats that both methods share, paired by seed, main runs (Greedy - EdgeServing -31.47, -43.87, -52.07). Minimum at rho 0.6. 1 decimal (the abstract prints the same raw value as 31)"
+source = "RESULTS_RUN3_PROVENANCE.md:266 (rd7.py [B] :853-859; rd7b.py :912-927)"
+legacy = -31.466667
+
+[[n]]
+key = "results_main.greedy_viol_gain_b_poisson_max_pp"
+tex = "sections/results.tex"
+token = 385
+line = 109
+printed = '52.1'
+kind = "data"
+module = "main_prose"
+definition = "Mix B with Poisson arrivals: largest of EdgeServing minus Deadline-Greedy violation ratio in percentage points, per cell the mean over the 3 shared repeats paired by seed, main runs. Maximum at rho 1.2 (-52.07). 1 decimal"
+source = "RESULTS_RUN3_PROVENANCE.md:266 (rd7.py [B] :853-859; rd7b.py :912-927)"
+legacy = -52.066667
+
+[[n]]
+key = "results_main.greedy_viol_gain_gamma_pp"
+tex = "sections/results.tex"
+token = 386
+line = 109
+printed = '33.8'
+kind = "data"
+module = "main_prose"
+definition = "Mix B at rho 0.9 with Gamma arrivals (one cell): EdgeServing minus Deadline-Greedy violation ratio in percentage points, mean over the 3 shared repeats paired by seed, main runs (Greedy - EdgeServing -33.80). 1 decimal"
+source = "RESULTS_RUN3_PROVENANCE.md:266 (rd7.py [B] :853-859; rd7b.py :912-927)"
+legacy = -33.8
+
+[[n]]
+key = "results_main.further_viol_gain_b_min_pp"
+tex = "sections/results.tex"
+token = 387
+line = 109
+printed = '0.2'
+kind = "data"
+module = "main_prose"
+definition = "Mix B (Poisson rho 0.6, 0.9, 1.2 and Gamma rho 0.9): smallest of Deadline-Greedy minus CoExit violation ratio in percentage points, per cell the mean over the 3 repeats paired by seed, main runs (CoExit - Greedy -1.27, -0.20, -1.07, -3.53). Minimum at Poisson rho 0.9. 1 decimal. Not a ref of the H4 row: that range runs over all 7 cells"
+source = "RESULTS_RUN3_PROVENANCE.md:266 (rd7b.py :912-927); idea/exp2_queue_or_run/r1/a1_stats_out.md:205-208"
+legacy = -0.2
+
+[[n]]
+key = "results_main.further_viol_gain_b_max_pp"
+tex = "sections/results.tex"
+token = 388
+line = 109
+printed = '3.5'
+kind = "data"
+module = "main_prose"
+definition = "Mix B (four cells): largest of Deadline-Greedy minus CoExit violation ratio in percentage points, per cell the mean over the 3 repeats paired by seed, main runs. Maximum at Gamma rho 0.9 (-3.53). 1 decimal. Not a ref of the Gamma cell value of the H4 row (one cell versus a maximum over cells)"
+source = "RESULTS_RUN3_PROVENANCE.md:266 (rd7b.py :912-927); idea/exp2_queue_or_run/r1/a1_stats_out.md:205-208"
+legacy = -3.533333

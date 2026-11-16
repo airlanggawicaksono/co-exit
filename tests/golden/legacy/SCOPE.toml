@@ -1,0 +1,912 @@
+# Tier-B scope (DoD 5): what tests/golden/test_dod_tier_b.py compares. Written by tools/legacy/fx_golden.py
+# (S0.4c, PLAN_v1 sec. 2.11, 4(b); PLAN_v1_1 minor 9, 12). Never edited by hand: regenerate, then SHA256SUMS changes.
+#
+# Rules
+# - new = build output, golden = reference. A missing new file fails through conftest.need with its build command.
+# - csv: header columns = columns + exclude (each exclusion with its reason). The new file must hold every compared
+#   column (extra or missing excluded columns are allowed). Same row count, same row order, compared cell by cell.
+#   Cell rule (by the golden text): empty == empty; integer literal == integer literal exactly; other numbers
+#   math.isclose(rel, abs); anything else string-exact.
+# - json: the golden file goes through records.<model>.from_legacy (model given) and the new file through
+#   records.<model>.model_validate, both model_dump(mode="json"); then recursive compare with the same leaf rule.
+#   exclude/rel keys are paths: "a.b", "types[].klass" ([] = every list item).
+# - figdata: the S21 contract (PLAN_v1_1 minor 9). outputs/figdata/<figure>.csv has exactly the header `columns`
+#   and one CSV row per fixture row. Fixture null -> empty cell; int -> integer literal; float -> isclose;
+#   string -> exact. Booleans are written as 0/1. `parts` says what each row holds.
+# - Default tolerance [default]: ints and strings exact, floats rel 1e-9 abs 1e-12. [entry.rel] overrides per column
+#   or path. M4 (the MLP) uses rel 1e-6 (never printed). selection.selected must be "M1" (golden value).
+# - The legacy slowdown.json holds the parameters and residuals of the selected model M1 only. The M2, M3 and M4
+#   parameters and residuals are not stored and not compared (PLAN_v1_1 minor 12); M4lin held-out MAPE is tier A.
+# - sim_v2/ (reps.csv, summary.csv, meta.json of BK coexit_pilot_20261022_v2) is the d1 reference of
+#   test_dod_simulator.py, not a tier-B entry. family_counts.csv and loco.csv have no legacy source (PLAN_v1_1 N4).
+
+[default]
+rel = 1e-09
+abs = 1e-12
+
+[[entry]]
+id = "board-main-runs.csv"
+group = "board"
+kind = "csv"
+step = "board_main"
+new = "outputs/derived/main/runs.csv"
+golden = "tests/golden/legacy/main/runs.csv"
+source = "BK/run3lp_20261026_full/run3lp/analysis_run3lp_all_nowarm/runs.csv"
+key = [
+    "condition_id",
+]
+order = "Golden row order = legacy writer order: exp2/analyze/run3.py:212-216 at dfb57f0; the runs of the set in configs/analysis.toml order, condition folders by name, later copies kept 0 (run3.py:204-209)"
+columns = [
+    "condition_id",
+    "method",
+    "mix",
+    "arrival",
+    "cv_a",
+    "rho",
+    "rep",
+    "seed",
+    "kept",
+    "reason",
+    "n_rows",
+    "n_error",
+    "screen_ok",
+    "gpu_lock_frac",
+    "emc_lock_frac",
+    "max_tj_c",
+    "min_mem_available_mb",
+    "p99_arrival_lag_ms",
+    "p99_dispatch_ms",
+    "wall_s",
+]
+[entry.exclude]
+"session_id" = "Legacy session label (session.json session_id, else the session folder name). Not printed and not plotted; the new build names runs by run_id (legacy_<session>). Row order and condition_id identify the row"
+
+[[entry]]
+id = "board-main-reps.csv"
+group = "board"
+kind = "csv"
+step = "board_main"
+new = "outputs/derived/main/reps.csv"
+golden = "tests/golden/legacy/main/reps.csv"
+source = "BK/run3lp_20261026_full/run3lp/analysis_run3lp_all_nowarm/reps.csv"
+key = [
+    "method",
+    "mix",
+    "arrival",
+    "rho",
+    "rep",
+    "family",
+]
+order = "Golden row order = legacy writer order: exp2/analyze/run3.py:212-216 at dfb57f0; the runs of the set in configs/analysis.toml order, condition folders by name, later copies kept 0 (run3.py:204-209)"
+columns = [
+    "method",
+    "mix",
+    "arrival",
+    "cv_a",
+    "rho",
+    "rate_per_s",
+    "deadline_scale",
+    "rep",
+    "seed",
+    "family",
+    "deadline_s",
+    "n",
+    "slo_violation_ratio",
+    "p99_R_s",
+    "mean_norm_depth",
+    "share_floor",
+    "n_admitted",
+]
+[entry.exclude]
+"n_success" = "Not read by any paper script: grep of idea r1/{a1_stats,a2_requests,a3_profiling,dl_stats}.py, lp_results/lp_paired.py, notes/provenance/RESULTS*_PROVENANCE.md and exp2/analyze/{figures,fig_run3,quality_sens,fig_lp_case,screen}.py, exp2/model/{build_types,slowdown}.py at dfb57f0. core.metrics computes it next to the compared columns; test_dod_simulator d2 compares whole simulator rows"
+"p95_R_s" = "Not read by any paper script: grep of idea r1/{a1_stats,a2_requests,a3_profiling,dl_stats}.py, lp_results/lp_paired.py, notes/provenance/RESULTS*_PROVENANCE.md and exp2/analyze/{figures,fig_run3,quality_sens,fig_lp_case,screen}.py, exp2/model/{build_types,slowdown}.py at dfb57f0. core.metrics computes it next to the compared columns; test_dod_simulator d2 compares whole simulator rows"
+"mean_R_s" = "Not read by any paper script: grep of idea r1/{a1_stats,a2_requests,a3_profiling,dl_stats}.py, lp_results/lp_paired.py, notes/provenance/RESULTS*_PROVENANCE.md and exp2/analyze/{figures,fig_run3,quality_sens,fig_lp_case,screen}.py, exp2/model/{build_types,slowdown}.py at dfb57f0. core.metrics computes it next to the compared columns; test_dod_simulator d2 compares whole simulator rows"
+"n_complete_late" = "Not read by any paper script: grep of idea r1/{a1_stats,a2_requests,a3_profiling,dl_stats}.py, lp_results/lp_paired.py, notes/provenance/RESULTS*_PROVENANCE.md and exp2/analyze/{figures,fig_run3,quality_sens,fig_lp_case,screen}.py, exp2/model/{build_types,slowdown}.py at dfb57f0. core.metrics computes it next to the compared columns; test_dod_simulator d2 compares whole simulator rows"
+"n_truncated" = "Not read by any paper script: grep of idea r1/{a1_stats,a2_requests,a3_profiling,dl_stats}.py, lp_results/lp_paired.py, notes/provenance/RESULTS*_PROVENANCE.md and exp2/analyze/{figures,fig_run3,quality_sens,fig_lp_case,screen}.py, exp2/model/{build_types,slowdown}.py at dfb57f0. core.metrics computes it next to the compared columns; test_dod_simulator d2 compares whole simulator rows"
+"n_miss" = "Not read by any paper script: grep of idea r1/{a1_stats,a2_requests,a3_profiling,dl_stats}.py, lp_results/lp_paired.py, notes/provenance/RESULTS*_PROVENANCE.md and exp2/analyze/{figures,fig_run3,quality_sens,fig_lp_case,screen}.py, exp2/model/{build_types,slowdown}.py at dfb57f0. core.metrics computes it next to the compared columns; test_dod_simulator d2 compares whole simulator rows"
+"n_expired" = "Not read by any paper script: grep of idea r1/{a1_stats,a2_requests,a3_profiling,dl_stats}.py, lp_results/lp_paired.py, notes/provenance/RESULTS*_PROVENANCE.md and exp2/analyze/{figures,fig_run3,quality_sens,fig_lp_case,screen}.py, exp2/model/{build_types,slowdown}.py at dfb57f0. core.metrics computes it next to the compared columns; test_dod_simulator d2 compares whole simulator rows"
+"sim_runtime_s" = "Copy of the run wall time (run3.py:196, sim_runtime_s=run['wall_s']); runs.csv wall_s is compared. Provenance uses it only to leave it out of a row comparison (RESULTS_RUN3_PROVENANCE.md:453)"
+
+[[entry]]
+id = "board-main-summary.csv"
+group = "board"
+kind = "csv"
+step = "board_main"
+new = "outputs/derived/main/summary.csv"
+golden = "tests/golden/legacy/main/summary.csv"
+source = "BK/run3lp_20261026_full/run3lp/analysis_run3lp_all_nowarm/summary.csv"
+key = [
+    "method",
+    "mix",
+    "arrival",
+    "rho",
+    "deadline_scale",
+    "family",
+]
+order = "Golden row order = legacy writer order: exp2/analyze/run3.py:212-216 at dfb57f0; the runs of the set in configs/analysis.toml order, condition folders by name, later copies kept 0 (run3.py:204-209)"
+columns = [
+    "method",
+    "mix",
+    "arrival",
+    "cv_a",
+    "rho",
+    "deadline_scale",
+    "family",
+    "n_reps",
+    "viol_mean",
+    "viol_ci_lo",
+    "viol_ci_hi",
+    "depth_mean",
+    "depth_ci_lo",
+    "depth_ci_hi",
+    "p95_R_s_mean",
+    "p99_R_s_mean",
+    "share_floor_mean",
+    "d_viol_vs_edgeserving_mean",
+    "d_viol_vs_edgeserving_lo",
+    "d_viol_vs_edgeserving_hi",
+]
+
+[[entry]]
+id = "board-main-lp.csv"
+group = "board"
+kind = "csv"
+step = "board_main"
+new = "outputs/derived/main/lp.csv"
+golden = "tests/golden/legacy/main/lp.csv"
+source = "BK/run3lp_20261026_full/run3lp/analysis_run3lp_all_nowarm/lp.csv"
+key = [
+    "condition_id",
+]
+order = "Golden row order = legacy writer order: exp2/analyze/run3.py:212-216 at dfb57f0; the runs of the set in configs/analysis.toml order, condition folders by name, later copies kept 0 (run3.py:204-209)"
+columns = [
+    "condition_id",
+    "method",
+    "mix",
+    "arrival",
+    "cv_a",
+    "rho",
+    "rep",
+    "seed",
+    "n_llama",
+    "n_paused_requests",
+    "n_pauses",
+    "n_empty_pauses",
+    "paused_ms_p50",
+    "paused_ms_max",
+    "boundary_wait_ms_p50",
+    "boundary_wait_ms_p95",
+    "boundary_wait_ms_max",
+    "handoff_ms_p50",
+    "handoff_ms_p95",
+    "resume_gap_ms_p50",
+    "resume_gap_ms_p95",
+    "first_token_penalty_ms_p50",
+    "first_token_penalty_ms_p95",
+    "n_overlap",
+]
+[entry.exclude]
+"session_id" = "Legacy session label (session.json session_id, else the session folder name). Not printed and not plotted; the new build names runs by run_id (legacy_<session>). Row order and condition_id identify the row"
+
+[[entry]]
+id = "board-dl201-runs.csv"
+group = "board"
+kind = "csv"
+step = "board_dl201"
+new = "outputs/derived/dl201/runs.csv"
+golden = "tests/golden/legacy/dl201/runs.csv"
+source = "BK/run3dl_20261028/run3dl/analysis_run3dl_201_nowarm/runs.csv"
+key = [
+    "condition_id",
+]
+order = "Golden row order = legacy writer order: exp2/analyze/run3.py:212-216 at dfb57f0; the runs of the set in configs/analysis.toml order, condition folders by name, later copies kept 0 (run3.py:204-209)"
+columns = [
+    "condition_id",
+    "method",
+    "mix",
+    "arrival",
+    "cv_a",
+    "rho",
+    "rep",
+    "seed",
+    "kept",
+    "reason",
+    "n_rows",
+    "n_error",
+    "screen_ok",
+    "gpu_lock_frac",
+    "emc_lock_frac",
+    "max_tj_c",
+    "min_mem_available_mb",
+    "p99_arrival_lag_ms",
+    "p99_dispatch_ms",
+    "wall_s",
+]
+[entry.exclude]
+"session_id" = "Legacy session label (session.json session_id, else the session folder name). Not printed and not plotted; the new build names runs by run_id (legacy_<session>). Row order and condition_id identify the row"
+
+[[entry]]
+id = "board-dl201-reps.csv"
+group = "board"
+kind = "csv"
+step = "board_dl201"
+new = "outputs/derived/dl201/reps.csv"
+golden = "tests/golden/legacy/dl201/reps.csv"
+source = "BK/run3dl_20261028/run3dl/analysis_run3dl_201_nowarm/reps.csv"
+key = [
+    "method",
+    "mix",
+    "arrival",
+    "rho",
+    "rep",
+    "family",
+]
+order = "Golden row order = legacy writer order: exp2/analyze/run3.py:212-216 at dfb57f0; the runs of the set in configs/analysis.toml order, condition folders by name, later copies kept 0 (run3.py:204-209)"
+columns = [
+    "method",
+    "mix",
+    "arrival",
+    "cv_a",
+    "rho",
+    "rate_per_s",
+    "deadline_scale",
+    "rep",
+    "seed",
+    "family",
+    "deadline_s",
+    "n",
+    "slo_violation_ratio",
+    "p99_R_s",
+    "mean_norm_depth",
+    "share_floor",
+    "n_admitted",
+]
+[entry.exclude]
+"n_success" = "Not read by any paper script: grep of idea r1/{a1_stats,a2_requests,a3_profiling,dl_stats}.py, lp_results/lp_paired.py, notes/provenance/RESULTS*_PROVENANCE.md and exp2/analyze/{figures,fig_run3,quality_sens,fig_lp_case,screen}.py, exp2/model/{build_types,slowdown}.py at dfb57f0. core.metrics computes it next to the compared columns; test_dod_simulator d2 compares whole simulator rows"
+"p95_R_s" = "Not read by any paper script: grep of idea r1/{a1_stats,a2_requests,a3_profiling,dl_stats}.py, lp_results/lp_paired.py, notes/provenance/RESULTS*_PROVENANCE.md and exp2/analyze/{figures,fig_run3,quality_sens,fig_lp_case,screen}.py, exp2/model/{build_types,slowdown}.py at dfb57f0. core.metrics computes it next to the compared columns; test_dod_simulator d2 compares whole simulator rows"
+"mean_R_s" = "Not read by any paper script: grep of idea r1/{a1_stats,a2_requests,a3_profiling,dl_stats}.py, lp_results/lp_paired.py, notes/provenance/RESULTS*_PROVENANCE.md and exp2/analyze/{figures,fig_run3,quality_sens,fig_lp_case,screen}.py, exp2/model/{build_types,slowdown}.py at dfb57f0. core.metrics computes it next to the compared columns; test_dod_simulator d2 compares whole simulator rows"
+"n_complete_late" = "Not read by any paper script: grep of idea r1/{a1_stats,a2_requests,a3_profiling,dl_stats}.py, lp_results/lp_paired.py, notes/provenance/RESULTS*_PROVENANCE.md and exp2/analyze/{figures,fig_run3,quality_sens,fig_lp_case,screen}.py, exp2/model/{build_types,slowdown}.py at dfb57f0. core.metrics computes it next to the compared columns; test_dod_simulator d2 compares whole simulator rows"
+"n_truncated" = "Not read by any paper script: grep of idea r1/{a1_stats,a2_requests,a3_profiling,dl_stats}.py, lp_results/lp_paired.py, notes/provenance/RESULTS*_PROVENANCE.md and exp2/analyze/{figures,fig_run3,quality_sens,fig_lp_case,screen}.py, exp2/model/{build_types,slowdown}.py at dfb57f0. core.metrics computes it next to the compared columns; test_dod_simulator d2 compares whole simulator rows"
+"n_miss" = "Not read by any paper script: grep of idea r1/{a1_stats,a2_requests,a3_profiling,dl_stats}.py, lp_results/lp_paired.py, notes/provenance/RESULTS*_PROVENANCE.md and exp2/analyze/{figures,fig_run3,quality_sens,fig_lp_case,screen}.py, exp2/model/{build_types,slowdown}.py at dfb57f0. core.metrics computes it next to the compared columns; test_dod_simulator d2 compares whole simulator rows"
+"n_expired" = "Not read by any paper script: grep of idea r1/{a1_stats,a2_requests,a3_profiling,dl_stats}.py, lp_results/lp_paired.py, notes/provenance/RESULTS*_PROVENANCE.md and exp2/analyze/{figures,fig_run3,quality_sens,fig_lp_case,screen}.py, exp2/model/{build_types,slowdown}.py at dfb57f0. core.metrics computes it next to the compared columns; test_dod_simulator d2 compares whole simulator rows"
+"sim_runtime_s" = "Copy of the run wall time (run3.py:196, sim_runtime_s=run['wall_s']); runs.csv wall_s is compared. Provenance uses it only to leave it out of a row comparison (RESULTS_RUN3_PROVENANCE.md:453)"
+
+[[entry]]
+id = "board-dl201-summary.csv"
+group = "board"
+kind = "csv"
+step = "board_dl201"
+new = "outputs/derived/dl201/summary.csv"
+golden = "tests/golden/legacy/dl201/summary.csv"
+source = "BK/run3dl_20261028/run3dl/analysis_run3dl_201_nowarm/summary.csv"
+key = [
+    "method",
+    "mix",
+    "arrival",
+    "rho",
+    "deadline_scale",
+    "family",
+]
+order = "Golden row order = legacy writer order: exp2/analyze/run3.py:212-216 at dfb57f0; the runs of the set in configs/analysis.toml order, condition folders by name, later copies kept 0 (run3.py:204-209)"
+columns = [
+    "method",
+    "mix",
+    "arrival",
+    "cv_a",
+    "rho",
+    "deadline_scale",
+    "family",
+    "n_reps",
+    "viol_mean",
+    "viol_ci_lo",
+    "viol_ci_hi",
+    "depth_mean",
+    "depth_ci_lo",
+    "depth_ci_hi",
+    "p95_R_s_mean",
+    "p99_R_s_mean",
+    "share_floor_mean",
+    "d_viol_vs_edgeserving_mean",
+    "d_viol_vs_edgeserving_lo",
+    "d_viol_vs_edgeserving_hi",
+]
+
+[[entry]]
+id = "board-dl201-lp.csv"
+group = "board"
+kind = "csv"
+step = "board_dl201"
+new = "outputs/derived/dl201/lp.csv"
+golden = "tests/golden/legacy/dl201/lp.csv"
+source = "BK/run3dl_20261028/run3dl/analysis_run3dl_201_nowarm/lp.csv"
+key = [
+    "condition_id",
+]
+order = "Golden row order = legacy writer order: exp2/analyze/run3.py:212-216 at dfb57f0; the runs of the set in configs/analysis.toml order, condition folders by name, later copies kept 0 (run3.py:204-209)"
+columns = [
+    "condition_id",
+    "method",
+    "mix",
+    "arrival",
+    "cv_a",
+    "rho",
+    "rep",
+    "seed",
+    "n_llama",
+    "n_paused_requests",
+    "n_pauses",
+    "n_empty_pauses",
+    "paused_ms_p50",
+    "paused_ms_max",
+    "boundary_wait_ms_p50",
+    "boundary_wait_ms_p95",
+    "boundary_wait_ms_max",
+    "handoff_ms_p50",
+    "handoff_ms_p95",
+    "resume_gap_ms_p50",
+    "resume_gap_ms_p95",
+    "first_token_penalty_ms_p50",
+    "first_token_penalty_ms_p95",
+    "n_overlap",
+]
+[entry.exclude]
+"session_id" = "Legacy session label (session.json session_id, else the session folder name). Not printed and not plotted; the new build names runs by run_id (legacy_<session>). Row order and condition_id identify the row"
+
+[[entry]]
+id = "board-dl670-runs.csv"
+group = "board"
+kind = "csv"
+step = "board_dl670"
+new = "outputs/derived/dl670/runs.csv"
+golden = "tests/golden/legacy/dl670/runs.csv"
+source = "BK/run3dl_20261028/run3dl/analysis_run3dl_670_nowarm/runs.csv"
+key = [
+    "condition_id",
+]
+order = "Golden row order = legacy writer order: exp2/analyze/run3.py:212-216 at dfb57f0; the runs of the set in configs/analysis.toml order, condition folders by name, later copies kept 0 (run3.py:204-209)"
+columns = [
+    "condition_id",
+    "method",
+    "mix",
+    "arrival",
+    "cv_a",
+    "rho",
+    "rep",
+    "seed",
+    "kept",
+    "reason",
+    "n_rows",
+    "n_error",
+    "screen_ok",
+    "gpu_lock_frac",
+    "emc_lock_frac",
+    "max_tj_c",
+    "min_mem_available_mb",
+    "p99_arrival_lag_ms",
+    "p99_dispatch_ms",
+    "wall_s",
+]
+[entry.exclude]
+"session_id" = "Legacy session label (session.json session_id, else the session folder name). Not printed and not plotted; the new build names runs by run_id (legacy_<session>). Row order and condition_id identify the row"
+
+[[entry]]
+id = "board-dl670-reps.csv"
+group = "board"
+kind = "csv"
+step = "board_dl670"
+new = "outputs/derived/dl670/reps.csv"
+golden = "tests/golden/legacy/dl670/reps.csv"
+source = "BK/run3dl_20261028/run3dl/analysis_run3dl_670_nowarm/reps.csv"
+key = [
+    "method",
+    "mix",
+    "arrival",
+    "rho",
+    "rep",
+    "family",
+]
+order = "Golden row order = legacy writer order: exp2/analyze/run3.py:212-216 at dfb57f0; the runs of the set in configs/analysis.toml order, condition folders by name, later copies kept 0 (run3.py:204-209)"
+columns = [
+    "method",
+    "mix",
+    "arrival",
+    "cv_a",
+    "rho",
+    "rate_per_s",
+    "deadline_scale",
+    "rep",
+    "seed",
+    "family",
+    "deadline_s",
+    "n",
+    "slo_violation_ratio",
+    "p99_R_s",
+    "mean_norm_depth",
+    "share_floor",
+    "n_admitted",
+]
+[entry.exclude]
+"n_success" = "Not read by any paper script: grep of idea r1/{a1_stats,a2_requests,a3_profiling,dl_stats}.py, lp_results/lp_paired.py, notes/provenance/RESULTS*_PROVENANCE.md and exp2/analyze/{figures,fig_run3,quality_sens,fig_lp_case,screen}.py, exp2/model/{build_types,slowdown}.py at dfb57f0. core.metrics computes it next to the compared columns; test_dod_simulator d2 compares whole simulator rows"
+"p95_R_s" = "Not read by any paper script: grep of idea r1/{a1_stats,a2_requests,a3_profiling,dl_stats}.py, lp_results/lp_paired.py, notes/provenance/RESULTS*_PROVENANCE.md and exp2/analyze/{figures,fig_run3,quality_sens,fig_lp_case,screen}.py, exp2/model/{build_types,slowdown}.py at dfb57f0. core.metrics computes it next to the compared columns; test_dod_simulator d2 compares whole simulator rows"
+"mean_R_s" = "Not read by any paper script: grep of idea r1/{a1_stats,a2_requests,a3_profiling,dl_stats}.py, lp_results/lp_paired.py, notes/provenance/RESULTS*_PROVENANCE.md and exp2/analyze/{figures,fig_run3,quality_sens,fig_lp_case,screen}.py, exp2/model/{build_types,slowdown}.py at dfb57f0. core.metrics computes it next to the compared columns; test_dod_simulator d2 compares whole simulator rows"
+"n_complete_late" = "Not read by any paper script: grep of idea r1/{a1_stats,a2_requests,a3_profiling,dl_stats}.py, lp_results/lp_paired.py, notes/provenance/RESULTS*_PROVENANCE.md and exp2/analyze/{figures,fig_run3,quality_sens,fig_lp_case,screen}.py, exp2/model/{build_types,slowdown}.py at dfb57f0. core.metrics computes it next to the compared columns; test_dod_simulator d2 compares whole simulator rows"
+"n_truncated" = "Not read by any paper script: grep of idea r1/{a1_stats,a2_requests,a3_profiling,dl_stats}.py, lp_results/lp_paired.py, notes/provenance/RESULTS*_PROVENANCE.md and exp2/analyze/{figures,fig_run3,quality_sens,fig_lp_case,screen}.py, exp2/model/{build_types,slowdown}.py at dfb57f0. core.metrics computes it next to the compared columns; test_dod_simulator d2 compares whole simulator rows"
+"n_miss" = "Not read by any paper script: grep of idea r1/{a1_stats,a2_requests,a3_profiling,dl_stats}.py, lp_results/lp_paired.py, notes/provenance/RESULTS*_PROVENANCE.md and exp2/analyze/{figures,fig_run3,quality_sens,fig_lp_case,screen}.py, exp2/model/{build_types,slowdown}.py at dfb57f0. core.metrics computes it next to the compared columns; test_dod_simulator d2 compares whole simulator rows"
+"n_expired" = "Not read by any paper script: grep of idea r1/{a1_stats,a2_requests,a3_profiling,dl_stats}.py, lp_results/lp_paired.py, notes/provenance/RESULTS*_PROVENANCE.md and exp2/analyze/{figures,fig_run3,quality_sens,fig_lp_case,screen}.py, exp2/model/{build_types,slowdown}.py at dfb57f0. core.metrics computes it next to the compared columns; test_dod_simulator d2 compares whole simulator rows"
+"sim_runtime_s" = "Copy of the run wall time (run3.py:196, sim_runtime_s=run['wall_s']); runs.csv wall_s is compared. Provenance uses it only to leave it out of a row comparison (RESULTS_RUN3_PROVENANCE.md:453)"
+
+[[entry]]
+id = "board-dl670-summary.csv"
+group = "board"
+kind = "csv"
+step = "board_dl670"
+new = "outputs/derived/dl670/summary.csv"
+golden = "tests/golden/legacy/dl670/summary.csv"
+source = "BK/run3dl_20261028/run3dl/analysis_run3dl_670_nowarm/summary.csv"
+key = [
+    "method",
+    "mix",
+    "arrival",
+    "rho",
+    "deadline_scale",
+    "family",
+]
+order = "Golden row order = legacy writer order: exp2/analyze/run3.py:212-216 at dfb57f0; the runs of the set in configs/analysis.toml order, condition folders by name, later copies kept 0 (run3.py:204-209)"
+columns = [
+    "method",
+    "mix",
+    "arrival",
+    "cv_a",
+    "rho",
+    "deadline_scale",
+    "family",
+    "n_reps",
+    "viol_mean",
+    "viol_ci_lo",
+    "viol_ci_hi",
+    "depth_mean",
+    "depth_ci_lo",
+    "depth_ci_hi",
+    "p95_R_s_mean",
+    "p99_R_s_mean",
+    "share_floor_mean",
+    "d_viol_vs_edgeserving_mean",
+    "d_viol_vs_edgeserving_lo",
+    "d_viol_vs_edgeserving_hi",
+]
+
+[[entry]]
+id = "board-dl670-lp.csv"
+group = "board"
+kind = "csv"
+step = "board_dl670"
+new = "outputs/derived/dl670/lp.csv"
+golden = "tests/golden/legacy/dl670/lp.csv"
+source = "BK/run3dl_20261028/run3dl/analysis_run3dl_670_nowarm/lp.csv"
+key = [
+    "condition_id",
+]
+order = "Golden row order = legacy writer order: exp2/analyze/run3.py:212-216 at dfb57f0; the runs of the set in configs/analysis.toml order, condition folders by name, later copies kept 0 (run3.py:204-209)"
+columns = [
+    "condition_id",
+    "method",
+    "mix",
+    "arrival",
+    "cv_a",
+    "rho",
+    "rep",
+    "seed",
+    "n_llama",
+    "n_paused_requests",
+    "n_pauses",
+    "n_empty_pauses",
+    "paused_ms_p50",
+    "paused_ms_max",
+    "boundary_wait_ms_p50",
+    "boundary_wait_ms_p95",
+    "boundary_wait_ms_max",
+    "handoff_ms_p50",
+    "handoff_ms_p95",
+    "resume_gap_ms_p50",
+    "resume_gap_ms_p95",
+    "first_token_penalty_ms_p50",
+    "first_token_penalty_ms_p95",
+    "n_overlap",
+]
+[entry.exclude]
+"session_id" = "Legacy session label (session.json session_id, else the session folder name). Not printed and not plotted; the new build names runs by run_id (legacy_<session>). Row order and condition_id identify the row"
+
+[[entry]]
+id = "profiling-corun.csv"
+group = "profiling"
+kind = "csv"
+step = "profiling"
+new = "outputs/derived/profiling/corun.csv"
+golden = "data/frozen/run1_csv/corun.csv"
+source = "FR/run1_csv/corun.csv"
+key = [
+    "cell_id",
+    "f_mhz",
+    "repeat",
+    "type_id",
+]
+order = "Golden row order = legacy writer order: exp2/analyze/closed_loop.py:322-326 at dfb57f0"
+columns = [
+    "cell_id",
+    "split",
+    "f_mhz",
+    "repeat",
+    "type_id",
+    "family",
+    "A",
+    "n",
+    "n_window",
+    "s_p50",
+    "tau_solo_p50",
+    "U_A",
+    "window_s",
+]
+[entry.exclude]
+"s_mean" = "Not read by any paper script: grep of idea r1/{a1_stats,a2_requests,a3_profiling,dl_stats}.py, lp_results/lp_paired.py, notes/provenance/RESULTS*_PROVENANCE.md and exp2/analyze/{figures,fig_run3,quality_sens,fig_lp_case,screen}.py, exp2/model/{build_types,slowdown}.py at dfb57f0"
+"s_p95" = "Not read by any paper script: grep of idea r1/{a1_stats,a2_requests,a3_profiling,dl_stats}.py, lp_results/lp_paired.py, notes/provenance/RESULTS*_PROVENANCE.md and exp2/analyze/{figures,fig_run3,quality_sens,fig_lp_case,screen}.py, exp2/model/{build_types,slowdown}.py at dfb57f0"
+"s_p50_lo" = "Bootstrap CI (closed_loop.py B=1000, seed 0). Not printed; analysis/profiling.py drops it (PLAN_v1 sec. 1.3)"
+"s_p50_hi" = "Bootstrap CI (closed_loop.py B=1000, seed 0). Not printed; analysis/profiling.py drops it (PLAN_v1 sec. 1.3)"
+"ess" = "Effective sample size. Not printed; analysis/profiling.py drops it (PLAN_v1 sec. 1.3)"
+"energy_j" = "Energy or power. The paper reports latency only; analysis/profiling.py drops it (PLAN_v1 sec. 1.3). Only readers: Run 2 figures (figures.py gamma_table :161, fig_power :365)"
+"p_board_w" = "Energy or power. The paper reports latency only; analysis/profiling.py drops it (PLAN_v1 sec. 1.3). Only readers: Run 2 figures (figures.py gamma_table :161, fig_power :365)"
+
+[[entry]]
+id = "profiling-corun_samples.csv"
+group = "profiling"
+kind = "csv"
+step = "profiling"
+new = "outputs/derived/profiling/corun_samples.csv"
+golden = "data/frozen/run1_csv/corun_samples.csv"
+source = "FR/run1_csv/corun_samples.csv"
+key = [
+    "cell_id",
+    "f_mhz",
+    "repeat",
+]
+order = "Golden row order = legacy writer order: exp2/analyze/closed_loop.py:322-326 at dfb57f0"
+columns = [
+    "cell_id",
+    "f_mhz",
+    "repeat",
+    "type_id",
+    "s",
+]
+
+[[entry]]
+id = "profiling-solo.csv"
+group = "profiling"
+kind = "csv"
+step = "profiling"
+new = "outputs/derived/profiling/solo.csv"
+golden = "data/frozen/run1_csv/solo.csv"
+source = "FR/run1_csv/solo.csv"
+key = [
+    "type_id",
+    "f_mhz",
+    "repeat",
+]
+order = "Golden row order = legacy writer order: exp2/analyze/closed_loop.py:322-326 at dfb57f0"
+columns = [
+    "type_id",
+    "f_mhz",
+    "repeat",
+    "n",
+    "u",
+    "window_s",
+]
+[entry.exclude]
+"tau_p50" = "Only reader is figures.py:339 (fig_solo_time, not a paper figure). tab:setup-dnns uses types.json tau_s, built from solo_samples.csv (build_types.py:74-78)"
+"tau_mean" = "Not read by any paper script: grep of idea r1/{a1_stats,a2_requests,a3_profiling,dl_stats}.py, lp_results/lp_paired.py, notes/provenance/RESULTS*_PROVENANCE.md and exp2/analyze/{figures,fig_run3,quality_sens,fig_lp_case,screen}.py, exp2/model/{build_types,slowdown}.py at dfb57f0"
+"tau_p95" = "Not read by any paper script: grep of idea r1/{a1_stats,a2_requests,a3_profiling,dl_stats}.py, lp_results/lp_paired.py, notes/provenance/RESULTS*_PROVENANCE.md and exp2/analyze/{figures,fig_run3,quality_sens,fig_lp_case,screen}.py, exp2/model/{build_types,slowdown}.py at dfb57f0"
+"tau_p50_lo" = "Bootstrap CI (closed_loop.py B=1000, seed 0). Not printed; analysis/profiling.py drops it (PLAN_v1 sec. 1.3)"
+"tau_p50_hi" = "Bootstrap CI (closed_loop.py B=1000, seed 0). Not printed; analysis/profiling.py drops it (PLAN_v1 sec. 1.3)"
+"ess" = "Effective sample size. Not printed; analysis/profiling.py drops it (PLAN_v1 sec. 1.3)"
+"p_board_w" = "Energy or power. The paper reports latency only; analysis/profiling.py drops it (PLAN_v1 sec. 1.3). Only readers: Run 2 figures (figures.py gamma_table :161, fig_power :365)"
+
+[[entry]]
+id = "profiling-solo_samples.csv"
+group = "profiling"
+kind = "csv"
+step = "profiling"
+new = "outputs/derived/profiling/solo_samples.csv"
+golden = "data/frozen/run1_csv/solo_samples.csv"
+source = "FR/run1_csv/solo_samples.csv"
+key = [
+    "type_id",
+    "f_mhz",
+    "repeat",
+]
+order = "Golden row order = legacy writer order: exp2/analyze/closed_loop.py:322-326 at dfb57f0"
+columns = [
+    "type_id",
+    "f_mhz",
+    "repeat",
+    "tau_s",
+]
+
+[[entry]]
+id = "profiling-ckpt.csv"
+group = "profiling"
+kind = "csv"
+step = "profiling"
+new = "outputs/derived/profiling/ckpt.csv"
+golden = "data/frozen/run1_csv/ckpt.csv"
+source = "FR/run1_csv/ckpt.csv"
+key = [
+    "type_id",
+    "f_mhz",
+    "ckpt",
+]
+order = "Golden row order = legacy writer order: exp2/analyze/closed_loop.py:322-326 at dfb57f0"
+columns = [
+    "type_id",
+    "f_mhz",
+    "ckpt",
+    "frac_p50",
+    "head_frac_p50",
+]
+
+[[entry]]
+id = "profiling-mem.csv"
+group = "profiling"
+kind = "csv"
+step = "profiling"
+new = "outputs/derived/profiling/mem.csv"
+golden = "data/frozen/run1_csv/mem.csv"
+source = "FR/run1_csv/mem.csv"
+key = [
+    "family",
+    "exit",
+]
+order = "Golden row order = legacy writer order: exp2/analyze/closed_loop.py:322-326 at dfb57f0"
+columns = [
+    "family",
+    "exit",
+    "resident_mb",
+    "act_mb",
+]
+
+[[entry]]
+id = "profiling-types.json"
+group = "profiling"
+kind = "json"
+step = "types"
+model = "TypeTable"
+new = "outputs/derived/profiling/types.json"
+golden = "data/frozen/types.json"
+source = "FR/types.json"
+[entry.exclude]
+"provenance" = "Build provenance (source file names and shas, legacy minor 4). The new build hashes its own profiling CSVs, which drop the energy, bootstrap and ess columns; not read at run time"
+"alpha" = "Legacy-only key (alpha of the dropped power path, O13); dropped by TypeTable.from_legacy"
+"heldout_level_mhz" = "Legacy-only key (null in the frozen file); dropped by TypeTable.from_legacy"
+"types[].klass" = "Legacy-only key (short/long class of the dropped split_classes); dropped by from_legacy"
+
+[[entry]]
+id = "profiling-slowdown.json"
+group = "profiling"
+kind = "json"
+step = "slowdown"
+model = "SlowdownFile"
+new = "outputs/derived/profiling/slowdown.json"
+golden = "data/frozen/slowdown.json"
+source = "FR/slowdown.json"
+[entry.rel]
+"heldout_mape.M4" = 1e-06
+"selection.loco_mdape.M4" = 1e-06
+
+[[entry]]
+id = "profiling-slowdown_heldout_cells.json"
+group = "profiling"
+kind = "json"
+step = "slowdown"
+model = ""
+new = "outputs/derived/profiling/slowdown_heldout_cells.json"
+golden = "data/frozen/slowdown_heldout_cells.json"
+source = "FR/slowdown_heldout_cells.json"
+[entry.rel]
+"M4" = 1e-06
+
+[[entry]]
+id = "theta-theta_sensitivity.csv"
+group = "theta"
+kind = "csv"
+step = "numbers_theta"
+new = "outputs/derived/theta/theta_sensitivity.csv"
+golden = "tests/golden/legacy/theta/theta_sensitivity.csv"
+source = "R/idea/exp2_queue_or_run/theta_sensitivity.csv (owner: Boleh disalin)"
+key = [
+    "kind",
+    "mix",
+    "arrival",
+    "rho",
+    "method",
+    "other",
+    "rep",
+    "theta",
+]
+order = "Golden row order = quality_sens.table order: exp2/analyze/quality_sens.py:144-178 at dfb57f0"
+columns = [
+    "kind",
+    "mix",
+    "arrival",
+    "cv_a",
+    "rho",
+    "method",
+    "other",
+    "rep",
+    "seed",
+    "n",
+    "theta",
+    "value",
+    "ci_lo",
+    "ci_hi",
+]
+
+[[entry]]
+id = "figdata-fig_capacity"
+group = "figdata"
+kind = "figdata"
+step = "figures_capacity"
+new = "outputs/figdata/fig_capacity.csv"
+golden = "tests/fixtures/legacy/figdata/fig_capacity.json"
+source = "exp2/analyze/figures.py:153 capacity_table (drawn by fig_capacity :223)"
+order = "Row by row in the order of the fixture rows (the order the old function returns, see source)"
+parts = "One row per (set A, GPU frequency f_mhz), sorted by (A, f_mhz): c = capacity_table value"
+columns = [
+    "A",
+    "f_mhz",
+    "c",
+]
+
+[[entry]]
+id = "figdata-fig_slowdown_sets"
+group = "figdata"
+kind = "figdata"
+step = "figures_slowdown"
+new = "outputs/figdata/fig_slowdown_sets.csv"
+golden = "tests/fixtures/legacy/figdata/fig_slowdown_sets.json"
+source = "exp2/analyze/figures.py:485 slowdown_by_set (drawn by fig_slowdown_sets :593)"
+order = "Row by row in the order of the fixture rows (the order the old function returns, see source)"
+parts = "One row per (set A, family) at 1020 MHz, sorted by (A, family): n = requests, s_median = statistics.median of their slowdown"
+columns = [
+    "A",
+    "family",
+    "n",
+    "s_median",
+]
+
+[[entry]]
+id = "figdata-fig_slowdown_fit"
+group = "figdata"
+kind = "figdata"
+step = "figures_slowdown"
+new = "outputs/figdata/fig_slowdown_fit.csv"
+golden = "tests/fixtures/legacy/figdata/fig_slowdown_fit.json"
+source = "exp2/analyze/figures.py:472 slowdown_samples, binned on the edges of fig_slowdown_fit :523-525 (np.histogram, as matplotlib hist :543); figures.py:544 model line 1 + beta (n - 1), beta of slowdown.json; figures.py:454 bound_points; figures.py:409 loco_predictions (takeaway and notes, :511-519)"
+order = "Row by row in the order of the fixture rows (the order the old function returns, see source)"
+parts = "part hist: family, n_set, bin_lo, bin_hi, count (every bin of the common edges, families SLOWDOWN_ROWS, n_set 2 then 3). part line: family, n_set, count = requests, s_model = 1 + beta (n_set - 1). part bound: A, f_mhz, c, c_bar (bound_points order). part loco: cell_id, type_id, f_mhz, s_p50, pred_m0, pred_m1 (loco_predictions order)"
+columns = [
+    "part",
+    "family",
+    "n_set",
+    "bin_lo",
+    "bin_hi",
+    "count",
+    "s_model",
+    "A",
+    "f_mhz",
+    "c",
+    "c_bar",
+    "cell_id",
+    "type_id",
+    "s_p50",
+    "pred_m0",
+    "pred_m1",
+]
+
+[[entry]]
+id = "figdata-fig_run3_main"
+group = "figdata"
+kind = "figdata"
+step = "figures_main_runs"
+new = "outputs/figdata/fig_run3_main.csv"
+golden = "tests/fixtures/legacy/figdata/fig_run3_main.json"
+source = "exp2/analyze/fig_run3.py:71 summary_table, methods METHODS :34 (drawn by fig_run3_main :235)"
+order = "Row by row in the order of the fixture rows (the order the old function returns, see source)"
+parts = "One row per (cell, method) of METHODS, sorted by (mix, arrival, rho, method); family all, deadline scale 1.0"
+columns = [
+    "mix",
+    "arrival",
+    "rho",
+    "method",
+    "viol_mean",
+    "viol_ci_lo",
+    "viol_ci_hi",
+    "depth_mean",
+    "depth_ci_lo",
+    "depth_ci_hi",
+]
+
+[[entry]]
+id = "figdata-fig_tradeoff"
+group = "figdata"
+kind = "figdata"
+step = "figures_main_runs"
+new = "outputs/figdata/fig_tradeoff.csv"
+golden = "tests/fixtures/legacy/figdata/fig_tradeoff.json"
+source = "exp2/analyze/fig_run3.py:487 tradeoff_table, mix B cells TRADEOFF_CELLS :483, methods TRADEOFF_METHODS :482 (drawn by fig_tradeoff :513)"
+order = "Row by row in the order of the fixture rows (the order the old function returns, see source)"
+parts = "One row per (mix B cell of TRADEOFF_CELLS, method of TRADEOFF_METHODS), sorted by (mix, arrival, rho, method); n = repeats"
+columns = [
+    "mix",
+    "arrival",
+    "rho",
+    "method",
+    "n",
+    "viol_mean",
+    "viol_ci_lo",
+    "viol_ci_hi",
+    "depth_mean",
+    "depth_ci_lo",
+    "depth_ci_hi",
+]
+
+[[entry]]
+id = "figdata-fig_run3_theta"
+group = "figdata"
+kind = "figdata"
+step = "figures_theta"
+new = "outputs/figdata/fig_run3_theta.csv"
+golden = "tests/fixtures/legacy/figdata/fig_run3_theta.json"
+source = "exp2/analyze/quality_sens.py:144 table, rows drawn by fig_theta :192-225 (kind mean of METHODS, theta_star vs all_early, cells FIG_CELLS :48)"
+order = "Row by row in the order of the fixture rows (the order the old function returns, see source)"
+parts = "Rows of quality_sens.table drawn by fig_theta, in table order: kind mean (methods METHODS) and kind theta_star (other all_early), cells FIG_CELLS; value 'none' = no break-even"
+columns = [
+    "kind",
+    "mix",
+    "arrival",
+    "cv_a",
+    "rho",
+    "method",
+    "other",
+    "rep",
+    "seed",
+    "n",
+    "theta",
+    "value",
+    "ci_lo",
+    "ci_hi",
+]
+
+[[entry]]
+id = "figdata-fig_lp_case"
+group = "figdata"
+kind = "figdata"
+step = "figures_lp_case"
+new = "outputs/figdata/fig_lp_case.csv"
+golden = "tests/fixtures/legacy/figdata/fig_lp_case.json"
+source = "exp2/analyze/fig_lp_case.py:39 case, --req r000434, labels CoExit and CoExit-LP (exp2-method-grounding CONTEXT.md:839)"
+order = "Row by row in the order of the fixture rows (the order the old function returns, see source)"
+parts = "Per panel (CoExit, then CoExit-LP): part llama (t0_s = start, t1_s = end of the LLaMA request), then part run and part pause segments (t0_s, t1_s), then part other (BERT and YOLO bars, case order). Times in s since the LLaMA arrival; final and on_time are 0/1"
+columns = [
+    "panel",
+    "part",
+    "req_id",
+    "family",
+    "exit",
+    "final",
+    "t0_s",
+    "t1_s",
+    "sub",
+    "deadline_s",
+    "paused_ms",
+    "outcome",
+    "reached",
+    "target",
+    "on_time",
+]

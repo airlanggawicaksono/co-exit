@@ -1,0 +1,90 @@
+# Golden numbers of main.tex, abstract only (part "abstract", tokens 0-6, all on line 22).
+# Format: tests/golden/README.md. Every abstract token has its own key (no ref). Other parts ref these keys.
+# BK = D:/earlyexit/jetson_backup_20261020. ANLP = BK/run3lp_20261026_full/run3lp/analysis_run3lp_all (224 runs,
+# main + preemption, deadline_scale 1.0 only). AN3 = BK/run3_20261023/run3/analysis_run3_all (154 main runs).
+# Raw values recomputed read-only (stdlib csv, 2026-11-16) from these reps.csv files. AN3, ANLP and
+# ANLP_nowarm give the same values for every entry below.
+
+[[n]]
+key = "abstract.n_board_runs"
+tex = "main.tex"
+token = 0
+line = 22
+printed = '254'
+kind = "data"
+module = "setup"
+definition = 'Number of board runs of the main, preemption and deadline experiments that passed the validity screen (runs.csv kept == 1). 154 main runs: 7 cells, seeds 20261022+k, 5 repeats (k = 0..4) of CoExit and EdgeServing and 3 repeats (k = 0..2) of All-Final, All-Early, Deadline-Greedy and CoExit-Unrestricted (7 x (2 x 5 + 4 x 3) = 154). 70 preemption runs: 7 cells x 5 repeats x EdgeServing-LP and CoExit-LP. 30 deadline runs: mix B, Poisson, rho 0.9, LLaMA deadline 2.01 s and 6.70 s, 3 repeats x 5 methods (All-Early, EdgeServing, CoExit, EdgeServing-LP, CoExit-LP) per deadline. Every planned run was kept, so the count equals the planned count. Profiling runs are not counted. Integer count, no rounding.'
+source = 'hand-typed: no script prints 254. Sum of kept rows of runs.csv: AN3/runs.csv 154 kept; ANLP/runs.csv 224 kept (a1_stats.py:170-172 asserts 224; CONTEXT.md:696-697) minus the 154 main runs = 70 (session_run3lp); BK/run3dl_20261028/run3dl/analysis_run3dl_201/runs.csv 15 + analysis_run3dl_670/runs.csv 15 kept (CONTEXT.md:802). Sum written into the paper by R1-W-fix (CONTEXT.md:805-806)'
+legacy = 254
+
+[[n]]
+key = "abstract.viol_gain_min_pp"
+tex = "main.tex"
+token = 1
+line = 22
+printed = '31'
+kind = "data"
+module = "main_prose"
+definition = 'Lower end of "Both approaches missed 31 to 54 percentage points fewer deadlines than EdgeServing". Per PLAN_v1 sec. 4a: Deadline-Greedy minus EdgeServing, violation ratio of all requests (reps.csv family all, slo_violation_ratio) times 100, main runs, paired by seed over the 3 seeds both methods share (20261022, 20261023, 20261024), mean of the 3 differences per cell. Cells: the 4 mix B cells (Poisson rho 0.6, 0.9, 1.2 and Gamma rho 0.9). Statistic: smallest absolute mean difference over the 4 cells, at B Poisson 0.6, raw -31.466667 points (B 0.9 -43.866667, B 1.2 -52.066667, B Gamma 0.9 -33.800000). Printed as the absolute value, rounded to an integer from the raw value: 31.466667 -> 31 (not from the printed 31.5 of results.tex:109). Owner question Q1 open: the meaning of "both approaches" (PLAN_v1 sec. 9 Q1).'
+source = 'RESULTS_RUN3_PROVENANCE.md:266 (rd7.py block [B], appendix E :853-859; rd7b.py, appendix F :912-927) on AN3/reps.csv'
+legacy = -31.466667
+
+[[n]]
+key = "abstract.viol_gain_max_pp"
+tex = "main.tex"
+token = 2
+line = 22
+printed = '54'
+kind = "data"
+module = "main_table"
+definition = 'Upper end of "Both approaches missed 31 to 54 percentage points fewer deadlines than EdgeServing". Per PLAN_v1 sec. 4a: CoExit minus EdgeServing, violation ratio of all requests (reps.csv family all, slo_violation_ratio) times 100, main runs, paired by seed over the 5 shared seeds (20261022+k, k = 0..4), mean of the 5 differences per cell (row H2 of tab:results-hyp). Cells: the 4 mix B cells (Poisson rho 0.6, 0.9, 1.2 and Gamma rho 0.9). Statistic: largest absolute mean difference over the 4 cells, at B Poisson 1.2, raw -53.600000 points (B 0.6 -34.520000, B 0.9 -45.360000, B Gamma 0.9 -34.400000). Printed as the absolute value, rounded to an integer from the raw value: 53.6 -> 54. Owner question Q1 open: the meaning of "both approaches" (PLAN_v1 sec. 9 Q1).'
+source = 'a1_stats.py:330-342 and :376 (hyp_table H2) on ANLP/reps.csv, output a1_stats_out.md:228-231; same values in RESULTS_RUN3_PROVENANCE.md:260 (rd7b.py on AN3/reps.csv)'
+legacy = -53.6
+
+[[n]]
+key = "abstract.lp_depth_gain_min"
+tex = "main.tex"
+token = 3
+line = 22
+printed = '0.11'
+kind = "data"
+module = "lp"
+definition = 'Lower end of "Pausing reached exits 0.11 to 0.18 deeper in normalized depth". EdgeServing-LP minus CoExit, mean normalized depth of all requests (reps.csv family all, mean_norm_depth), paired by seed over the 5 shared seeds (20261022+k, k = 0..4), mean of the 5 differences per cell. CoExit from the main runs, EdgeServing-LP from the preemption runs on the same traces. Cells: the 4 mix B cells (Poisson rho 0.6, 0.9, 1.2 and Gamma rho 0.9). Statistic: smallest mean difference over the 4 cells, at B Gamma 0.9, raw 0.106918 (B 0.6 0.107327, B 0.9 0.154573, B 1.2 0.177582). The source computes CoExit minus EdgeServing-LP (negative), the paper prints the absolute value. Rounded to 2 decimals from the raw value: 0.106918 -> 0.11.'
+source = 'a1_stats.py:385-399 (Q3, pair coexit - edgeserving_lp, measure depth) on ANLP/reps.csv, output a1_stats_out.md:261-264 and :412'
+legacy = -0.106918
+
+[[n]]
+key = "abstract.lp_depth_gain_max"
+tex = "main.tex"
+token = 4
+line = 22
+printed = '0.18'
+kind = "data"
+module = "lp"
+definition = 'Upper end of "Pausing reached exits 0.11 to 0.18 deeper in normalized depth". EdgeServing-LP minus CoExit, mean normalized depth of all requests (reps.csv family all, mean_norm_depth), paired by seed over the 5 shared seeds (20261022+k, k = 0..4), mean of the 5 differences per cell. CoExit from the main runs, EdgeServing-LP from the preemption runs on the same traces. Cells: the 4 mix B cells (Poisson rho 0.6, 0.9, 1.2 and Gamma rho 0.9). Statistic: largest mean difference over the 4 cells, at B Poisson 1.2, raw 0.177582 (B 0.6 0.107327, B 0.9 0.154573, B Gamma 0.9 0.106918). The source computes CoExit minus EdgeServing-LP (negative), the paper prints the absolute value. Rounded to 2 decimals from the raw value: 0.177582 -> 0.18.'
+source = 'a1_stats.py:385-399 (Q3, pair coexit - edgeserving_lp, measure depth) on ANLP/reps.csv, output a1_stats_out.md:261-264 and :412'
+legacy = -0.177582
+
+[[n]]
+key = "abstract.llama_viol_gain_min_pp"
+tex = "main.tex"
+token = 5
+line = 22
+printed = '6'
+kind = "data"
+module = "lp"
+definition = 'Lower end of "co-running missed 6 to 16 points fewer LLaMA deadlines". CoExit minus EdgeServing-LP, violation ratio of the LLaMA requests only (reps.csv family llama, slo_violation_ratio) times 100, paired by seed over the 5 shared seeds (20261022+k, k = 0..4), mean of the 5 differences per cell. CoExit from the main runs, EdgeServing-LP from the preemption runs on the same traces. Cells: the 4 mix B cells (Poisson rho 0.6, 0.9, 1.2 and Gamma rho 0.9). Statistic: smallest absolute mean difference over the 4 cells, at B Poisson 0.6, raw -5.838469 points (B 0.9 -9.702595, B 1.2 -16.027453, B Gamma 0.9 -11.107155). Printed as the absolute value, rounded to an integer from the raw value: 5.838469 -> 6 (not from the printed 5.8).'
+source = 'a1_stats.py:385-399 (Q3, pair coexit - edgeserving_lp, measure llama) on ANLP/reps.csv, output a1_stats_out.md:257-260 and :411'
+legacy = -5.838469
+
+[[n]]
+key = "abstract.llama_viol_gain_max_pp"
+tex = "main.tex"
+token = 6
+line = 22
+printed = '16'
+kind = "data"
+module = "lp"
+definition = 'Upper end of "co-running missed 6 to 16 points fewer LLaMA deadlines". CoExit minus EdgeServing-LP, violation ratio of the LLaMA requests only (reps.csv family llama, slo_violation_ratio) times 100, paired by seed over the 5 shared seeds (20261022+k, k = 0..4), mean of the 5 differences per cell. CoExit from the main runs, EdgeServing-LP from the preemption runs on the same traces. Cells: the 4 mix B cells (Poisson rho 0.6, 0.9, 1.2 and Gamma rho 0.9). Statistic: largest absolute mean difference over the 4 cells, at B Poisson 1.2, raw -16.027453 points (B 0.6 -5.838469, B 0.9 -9.702595, B Gamma 0.9 -11.107155). Printed as the absolute value, rounded to an integer from the raw value: 16.027453 -> 16 (not from the printed 16.0).'
+source = 'a1_stats.py:385-399 (Q3, pair coexit - edgeserving_lp, measure llama) on ANLP/reps.csv, output a1_stats_out.md:257-260 and :411'
+legacy = -16.027453

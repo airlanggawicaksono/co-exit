@@ -1,0 +1,1226 @@
+# Golden numbers of sections/results.tex lines 146-196 (results-deadline, -ablation, -theta, -overhead), tokens 473-598.
+# Format: tests/golden/README.md. Paths in source: R = D:/earlyexit/EarlyExitMonoRepo (idea/..., .claude/...),
+# BK = D:/earlyexit/jetson_backup_20261020, legacy code = D:/earlyexit/coexit_legacy/<commit>/exp2/.
+# Run DL data: BK run3dl_20261028/run3dl/analysis_run3dl_201_nowarm and _670_nowarm (runs/reps/summary byte-identical
+# to analysis_run3dl_201 and _670, CONTEXT.md:833). CONTEXT.md = R/.claude/work/exp2-method-grounding/CONTEXT.md.
+
+# ---------------------------------------------------------------- line 148: deadline runs, H5-H7
+
+[[n]]
+tex = "sections/results.tex"
+token = 473
+line = 148
+printed = '3.35'
+kind = "ref"
+ref = "setup.deadline_llama_s"
+
+[[n]]
+tex = "sections/results.tex"
+token = 474
+line = 148
+printed = '2.01'
+kind = "ref"
+ref = "setup.deadline_llama_short_s"
+
+[[n]]
+tex = "sections/results.tex"
+token = 475
+line = 148
+printed = '6.70'
+kind = "ref"
+ref = "setup.deadline_llama_long_s"
+
+[[n]]
+key = "results_rest.dl_short_factor"
+tex = "sections/results.tex"
+token = 476
+line = 148
+printed = '0.6'
+kind = "config"
+module = "setup"
+definition = "Factor of the short LLaMA deadline of the deadline runs relative to the LLaMA deadline of the main runs: 2.01 s = 0.6 x 3.35 s. Fixed before Run DL; printed .1f"
+source = "hand-typed: CONTEXT.md:766 ([PLAN] Run DL, LLaMA deadline 0.6 x 3.35 = 2.01 s); the plans store only the deadline (plan_run3 --llama-deadline 2.01, CONTEXT.md:771)"
+legacy = 0.6
+
+[[n]]
+key = "results_rest.dl_long_factor"
+tex = "sections/results.tex"
+token = 477
+line = 148
+printed = '2'
+kind = "config"
+module = "setup"
+definition = "Factor of the long LLaMA deadline of the deadline runs relative to the LLaMA deadline of the main runs: 6.70 s = 2 x 3.35 s. Fixed before Run DL; integer"
+source = "hand-typed: CONTEXT.md:766 ([PLAN] Run DL, 2.0 x 3.35 = 6.70 s); the plans store only the deadline (plan_run3 --llama-deadline 6.70, CONTEXT.md:771)"
+legacy = 2.0
+
+[[n]]
+key = "results_rest.dl_n_seeds"
+tex = "sections/results.tex"
+token = 478
+line = 148
+printed = '3'
+kind = "config"
+module = "setup"
+definition = "Number of repeats (repeats 0-2, seeds 20261022-24, the same arrival sequences as the main runs) per method and LLaMA deadline in the deadline runs; n of the paired t-tests of H5, H6 and H7"
+source = "CONTEXT.md:766 ([PLAN] Run DL, repeats 0-2 with seeds 20261022-24); CONTEXT.md:771 (plan_run3 --reps 3); idea/exp2_queue_or_run/r1/dl_stats_out.txt:21-23 (n=3)"
+legacy = 3
+
+[[n]]
+tex = "sections/results.tex"
+token = 479
+line = 148
+printed = '6.70'
+kind = "ref"
+ref = "setup.deadline_llama_long_s"
+
+[[n]]
+key = "results_rest.h6_depth_diff"
+tex = "sections/results.tex"
+token = 480
+line = 148
+printed = '0.150'
+kind = "data"
+module = "deadline"
+definition = "H6. Deadline runs at the 6.70 s LLaMA deadline (mix B, Poisson, rho 0.9; analysis_run3dl_670_nowarm reps.csv, family all). Per seed: mean_norm_depth of EdgeServing-LP minus that of CoExit, paired by seed over the 3 seeds. Statistic: mean of the 3 paired differences. Unit: normalized depth. Rounding .3f"
+source = "idea/exp2_queue_or_run/r1/dl_stats.py:79-96 (H6 row :80); dl_stats_out.txt:22; CONTEXT.md:803"
+legacy = 0.14972727272727296
+
+[[n]]
+key = "results_rest.h6_depth_diff_ci_lo"
+tex = "sections/results.tex"
+token = 481
+line = 148
+printed = '0.073'
+kind = "data"
+module = "deadline"
+definition = "Lower end of the 95% Student-t CI of the H6 mean paired depth difference (EdgeServing-LP minus CoExit, 6.70 s, 3 seeds): mean - t975(2 df) = 4.3027 x sd(ddof 1) / sqrt(3). Rounding .3f"
+source = "idea/exp2_queue_or_run/r1/dl_stats.py:86-90 (T975 :9); dl_stats_out.txt:22"
+legacy = 0.07316882473564354
+
+[[n]]
+key = "results_rest.h6_depth_diff_ci_hi"
+tex = "sections/results.tex"
+token = 482
+line = 148
+printed = '0.226'
+kind = "data"
+module = "deadline"
+definition = "Upper end of the same 95% Student-t CI of the H6 mean paired depth difference (mean + 4.3027 x sd / sqrt(3)). Rounding .3f"
+source = "idea/exp2_queue_or_run/r1/dl_stats.py:86-90; dl_stats_out.txt:22"
+legacy = 0.22628572071890238
+
+[[n]]
+key = "results_rest.h6_p_holm"
+tex = "sections/results.tex"
+token = 483
+line = 148
+printed = '0.021'
+kind = "data"
+module = "deadline"
+definition = "Holm-adjusted p of H6. One-sided paired t-test in the predicted direction (difference > 0): t = mean / (sd / sqrt(3)), 2 df, p from the regularized incomplete beta (one-sided p 0.006915). Holm step-down over H5, H6, H7: sort by p, adjusted = running max of min(1, (3 - rank) x p). H6 ranks first: 3 x 0.006915. Rounding .3f"
+source = "idea/exp2_queue_or_run/r1/dl_stats.py:41-44, :91-102; dl_stats_out.txt:22 (Holm-adj p=0.0207)"
+legacy = 0.02074487143883097
+
+[[n]]
+tex = "sections/results.tex"
+token = 484
+line = 148
+printed = '2.01'
+kind = "ref"
+ref = "setup.deadline_llama_short_s"
+
+[[n]]
+key = "results_rest.h5_llama_viol_fewer_pp"
+tex = "sections/results.tex"
+token = 485
+line = 148
+printed = '3.5'
+kind = "data"
+module = "deadline"
+definition = "H5, printed as points fewer. Deadline runs at the 2.01 s LLaMA deadline (mix B, Poisson, rho 0.9; analysis_run3dl_201_nowarm reps.csv, family llama). Per seed: LLaMA slo_violation_ratio of EdgeServing-LP minus that of CoExit-LP, x100 (percentage points), paired over the 3 seeds. Statistic: mean. This is the dl_stats H5 mean (CoExit-LP minus EdgeServing-LP, -3.451) with the sign flipped. Rounding .1f"
+source = "idea/exp2_queue_or_run/r1/dl_stats.py:79-96 (H5 row :79); dl_stats_out.txt:21; CONTEXT.md:803"
+legacy = 3.4511135388328396
+
+[[n]]
+key = "results_rest.h5_llama_viol_fewer_ci_lo"
+tex = "sections/results.tex"
+token = 486
+line = 148
+printed = '-12.0'
+kind = "data"
+module = "deadline"
+definition = "Lower end of the 95% Student-t CI (2 df, t 4.3027, sd ddof 1) of the H5 mean in points fewer (EdgeServing-LP minus CoExit-LP, LLaMA violation, 2.01 s, 3 seeds) = minus the upper end of the dl_stats H5 CI (+11.977). Signed .1f"
+source = "idea/exp2_queue_or_run/r1/dl_stats.py:86-90; dl_stats_out.txt:21 (95% CI [-18.879, +11.977])"
+legacy = -11.97650042229383
+
+[[n]]
+key = "results_rest.h5_llama_viol_fewer_ci_hi"
+tex = "sections/results.tex"
+token = 487
+line = 148
+printed = '+18.9'
+kind = "data"
+module = "deadline"
+definition = "Upper end of the same CI of the H5 mean in points fewer = minus the lower end of the dl_stats H5 CI (-18.879). Signed .1f with an explicit plus sign"
+source = "idea/exp2_queue_or_run/r1/dl_stats.py:86-90; dl_stats_out.txt:21"
+legacy = 18.87872749995951
+
+[[n]]
+key = "results_rest.h5_p_holm"
+tex = "sections/results.tex"
+token = 488
+line = 148
+printed = '0.22'
+kind = "data"
+module = "deadline"
+definition = "Holm-adjusted p of H5. One-sided paired t-test in the predicted direction (CoExit-LP minus EdgeServing-LP < 0): t = -0.963, 2 df, one-sided p 0.21868. Holm over H5, H6, H7: H5 ranks third, adjusted = max(running max 0.0935, 1 x 0.21868). Rounding .2f"
+source = "idea/exp2_queue_or_run/r1/dl_stats.py:41-44, :91-102; dl_stats_out.txt:21 (Holm-adj p=0.2187)"
+legacy = 0.2186778096835414
+
+[[n]]
+key = "results_rest.h7_viol_fewer_pp"
+tex = "sections/results.tex"
+token = 489
+line = 148
+printed = '3.3'
+kind = "data"
+module = "deadline"
+definition = "H7, printed as points fewer. Deadline runs at 2.01 s (analysis_run3dl_201_nowarm reps.csv, family all). Per seed: slo_violation_ratio of EdgeServing-LP minus that of CoExit, x100 (percentage points), paired over the 3 seeds. Statistic: mean. This is the dl_stats H7 mean (CoExit minus EdgeServing-LP, -3.333) with the sign flipped. Rounding .1f"
+source = "idea/exp2_queue_or_run/r1/dl_stats.py:79-96 (H7 row :81); dl_stats_out.txt:23; CONTEXT.md:803"
+legacy = 3.3333333333333326
+
+[[n]]
+key = "results_rest.h7_viol_fewer_ci_lo"
+tex = "sections/results.tex"
+token = 490
+line = 148
+printed = '-1.4'
+kind = "data"
+module = "deadline"
+definition = "Lower end of the 95% Student-t CI (2 df, t 4.3027) of the H7 mean in points fewer (EdgeServing-LP minus CoExit, violation, 2.01 s, 3 seeds) = minus the upper end of the dl_stats H7 CI (+1.389). Signed .1f"
+source = "idea/exp2_queue_or_run/r1/dl_stats.py:86-90; dl_stats_out.txt:23 (95% CI [-8.055, +1.389])"
+legacy = -1.3887587621448794
+
+[[n]]
+key = "results_rest.h7_viol_fewer_ci_hi"
+tex = "sections/results.tex"
+token = 491
+line = 148
+printed = '+8.1'
+kind = "data"
+module = "deadline"
+definition = "Upper end of the same CI of the H7 mean in points fewer = minus the lower end of the dl_stats H7 CI (-8.055). Signed .1f with an explicit plus sign"
+source = "idea/exp2_queue_or_run/r1/dl_stats.py:86-90; dl_stats_out.txt:23"
+legacy = 8.055425428811544
+
+[[n]]
+key = "results_rest.h7_p_one_sided"
+tex = "sections/results.tex"
+token = 492
+line = 148
+printed = '0.047'
+kind = "data"
+module = "deadline"
+definition = "Unadjusted one-sided p of H7: paired t-test in the predicted direction (CoExit minus EdgeServing-LP < 0), t = -3.037, 2 df, lower tail. Rounding .3f"
+source = "idea/exp2_queue_or_run/r1/dl_stats.py:41-44, :91-93; dl_stats_out.txt:23 (one-sided p=0.0467)"
+legacy = 0.04672642231631574
+
+[[n]]
+key = "results_rest.h7_p_holm"
+tex = "sections/results.tex"
+token = 493
+line = 148
+printed = '0.094'
+kind = "data"
+module = "deadline"
+definition = "Holm-adjusted p of H7. Holm over H5, H6, H7: H7 ranks second, adjusted = max(running max 0.0207, 2 x one-sided p 0.046726) = 0.093453. Rounding .3f of this raw value gives 0.093; the paper prints 0.094 (rounded from the 4-decimal print 0.0935)"
+source = "idea/exp2_queue_or_run/r1/dl_stats.py:98-102; dl_stats_out.txt:23 (Holm-adj p=0.0935); CONTEXT.md:803 (adj 0.094)"
+legacy = 0.09345284463263148
+
+[[n]]
+key = "results_rest.dl201_llama_viol_es_lp_pct"
+tex = "sections/results.tex"
+token = 494
+line = 148
+printed = '25.8'
+kind = "data"
+module = "deadline"
+definition = "Deadline runs at the 2.01 s LLaMA deadline (mix B, Poisson, rho 0.9; analysis_run3dl_201_nowarm reps.csv, family llama, measured requests). Statistic: mean over the 3 repeats of the per-run LLaMA slo_violation_ratio of EdgeServing-LP, x100. Unit: percent. Rounding .1f"
+source = "idea/exp2_queue_or_run/r1/dl_stats.py:63-77 (llamaV column); dl_stats_out.txt:9 (0.258); CONTEXT.md:803"
+legacy = 25.834779255831886
+
+[[n]]
+tex = "sections/results.tex"
+token = 495
+line = 148
+printed = '2.01'
+kind = "ref"
+ref = "setup.deadline_llama_short_s"
+
+[[n]]
+key = "results_rest.dl670_llama_viol_es_lp_pct"
+tex = "sections/results.tex"
+token = 496
+line = 148
+printed = '3.1'
+kind = "data"
+module = "deadline"
+definition = "Deadline runs at the 6.70 s LLaMA deadline (analysis_run3dl_670_nowarm reps.csv, family llama). Statistic: mean over the 3 repeats of the per-run LLaMA slo_violation_ratio of EdgeServing-LP, x100. Unit: percent. Rounding .1f"
+source = "idea/exp2_queue_or_run/r1/dl_stats.py:63-77; dl_stats_out.txt:17 (0.031); CONTEXT.md:803"
+legacy = 3.128654970760236
+
+[[n]]
+tex = "sections/results.tex"
+token = 497
+line = 148
+printed = '6.70'
+kind = "ref"
+ref = "setup.deadline_llama_long_s"
+
+[[n]]
+key = "results_rest.dl201_llama_viol_coexit_pct"
+tex = "sections/results.tex"
+token = 498
+line = 148
+printed = '12.4'
+kind = "data"
+module = "deadline"
+definition = "Deadline runs at the 2.01 s LLaMA deadline (analysis_run3dl_201_nowarm reps.csv, family llama). Statistic: mean over the 3 repeats of the per-run LLaMA slo_violation_ratio of CoExit, x100. Unit: percent. Rounding .1f"
+source = "idea/exp2_queue_or_run/r1/dl_stats.py:63-77; dl_stats_out.txt:8 (0.124); CONTEXT.md:803"
+legacy = 12.418689173075141
+
+# ---------------------------------------------------------------- line 150: CoExit-LP at the short deadline
+
+[[n]]
+key = "results_rest.dl201_llama_viol_coexit_lp_pct"
+tex = "sections/results.tex"
+token = 499
+line = 150
+printed = '22.4'
+kind = "data"
+module = "deadline"
+definition = "Deadline runs at the 2.01 s LLaMA deadline (analysis_run3dl_201_nowarm reps.csv, family llama). Statistic: mean over the 3 repeats of the per-run LLaMA slo_violation_ratio of CoExit-LP, x100 (= summary.csv viol_mean 0.2238; the pooled 66/294 = 22.45 also rounds to 22.4). Unit: percent. Rounding .1f"
+source = "idea/exp2_queue_or_run/r1/dl_stats.py:63-77; dl_stats_out.txt:10 (0.224); CONTEXT.md:836"
+legacy = 22.383665716999046
+
+[[n]]
+tex = "sections/results.tex"
+token = 500
+line = 150
+printed = '2.01'
+kind = "ref"
+ref = "setup.deadline_llama_short_s"
+
+[[n]]
+key = "results_rest.dl670_llama_viol_coexit_lp_pct"
+tex = "sections/results.tex"
+token = 501
+line = 150
+printed = '1.0'
+kind = "data"
+module = "deadline"
+definition = "Deadline runs at the 6.70 s LLaMA deadline (analysis_run3dl_670_nowarm reps.csv, family llama). Statistic: mean over the 3 repeats of the per-run LLaMA slo_violation_ratio of CoExit-LP, x100. Unit: percent. Rounding .1f"
+source = "idea/exp2_queue_or_run/r1/dl_stats.py:63-77; dl_stats_out.txt:18 (0.010); CONTEXT.md:836 (summary 0.0101)"
+legacy = 1.0103963612735542
+
+[[n]]
+tex = "sections/results.tex"
+token = 502
+line = 150
+printed = '6.70'
+kind = "ref"
+ref = "setup.deadline_llama_long_s"
+
+[[n]]
+tex = "sections/results.tex"
+token = 503
+line = 150
+printed = '2.01'
+kind = "ref"
+ref = "setup.deadline_llama_short_s"
+
+[[n]]
+key = "results_rest.dl201_coexit_lp_missed_paused"
+tex = "sections/results.tex"
+token = 504
+line = 150
+printed = '39'
+kind = "data"
+module = "deadline"
+definition = "Deadline runs at 2.01 s, CoExit-LP, repeats 0-2 (BK run3dl_20261028/run3dl/session_run3dl_201/dl201_B_p_rho090_coexit_lp_r<k>/requests.jsonl). Rows: measured (is_warmup false) LLaMA requests that missed the deadline (not outcome complete with t_done_ns <= t_deadline_ns). Statistic: count of those rows with a non-empty pauses list, pooled over the 3 repeats. Integer"
+source = "lost script dl_pause_misses (definition CONTEXT.md:836; rebuild rule PLAN_v1.md:436-438, sec. 4e)"
+legacy = 39
+
+[[n]]
+key = "results_rest.dl201_coexit_lp_missed"
+tex = "sections/results.tex"
+token = 505
+line = 150
+printed = '66'
+kind = "data"
+module = "deadline"
+definition = "Same rows: count of the measured LLaMA requests of CoExit-LP at 2.01 s that missed the deadline (not outcome complete with t_done_ns <= t_deadline_ns), pooled over the 3 repeats (of 294 measured; 64 truncated, 1 expired, 1 late). Integer"
+source = "lost script dl_pause_misses (definition CONTEXT.md:836; rebuild rule PLAN_v1.md:436-438, sec. 4e)"
+legacy = 66
+
+[[n]]
+key = "results_rest.dl201_coexit_lp_pause_ms_missed"
+tex = "sections/results.tex"
+token = 506
+line = 150
+printed = '182'
+kind = "data"
+module = "deadline"
+definition = "Mean over the 39 paused and missed LLaMA requests of CoExit-LP at 2.01 s of the time in pauses per request, sum over its pauses of (t_resume - t_pause). Unit: ms. Rounding integer"
+source = "lost script dl_pause_misses (definition CONTEXT.md:836, time in pauses = sum(t_resume - t_pause); PLAN_v1.md:436-438)"
+legacy = 182.04062279487178
+
+[[n]]
+key = "results_rest.dl201_coexit_lp_pause_ms_on_time"
+tex = "sections/results.tex"
+token = 507
+line = 150
+printed = '135'
+kind = "data"
+module = "deadline"
+definition = "Mean over the paused measured LLaMA requests of CoExit-LP at 2.01 s that met the deadline (n 184, 3 repeats pooled) of the time in pauses per request, sum of (t_resume - t_pause). Unit: ms. Rounding integer"
+source = "lost script dl_pause_misses (definition CONTEXT.md:836; PLAN_v1.md:436-438)"
+legacy = 134.93240397282608
+
+# ---------------------------------------------------------------- line 154: fig:lp-case caption
+
+[[n]]
+tex = "sections/results.tex"
+token = 508
+line = 154
+printed = '2.01'
+kind = "ref"
+ref = "setup.deadline_llama_short_s"
+
+[[n]]
+key = "results_rest.lp_case_time_origin"
+tex = "sections/results.tex"
+token = 509
+line = 154
+printed = '0'
+kind = "structural"
+definition = "Time origin of the panels of fig:lp-case: time 0 = t_arrival_ns of the LLaMA request in each run"
+source = "dfb57f0 exp2/analyze/fig_lp_case.py:1-14 (docstring, time 0 of a panel)"
+
+[[n]]
+tex = "sections/results.tex"
+token = 510
+line = 154
+printed = '32'
+kind = "ref"
+ref = "setup.llama_gen_tokens"
+
+[[n]]
+key = "results_rest.lp_case_coexit_end_s"
+tex = "sections/results.tex"
+token = 511
+line = 154
+printed = '1.76'
+kind = "data"
+module = "deadline"
+definition = "LLaMA request r000434 of repeat 0 of the deadline runs at 2.01 s under CoExit (session_run3dl_201/dl201_B_p_rho090_coexit_r0/requests.jsonl): t_end_ns - t_arrival_ns (completes 32 of 32 tokens). Unit: s. Rounding .2f"
+source = "dfb57f0 exp2/analyze/fig_lp_case.py:39-87 (case, summary), run with --req r000434 (CONTEXT.md:839, end 1.762 s)"
+legacy = 1.762154085
+
+[[n]]
+key = "results_rest.lp_case_coexit_lp_pause_ms"
+tex = "sections/results.tex"
+token = 512
+line = 154
+printed = '321'
+kind = "data"
+module = "deadline"
+definition = "Same request r000434 under CoExit-LP (session_run3dl_201/dl201_B_p_rho090_coexit_lp_r0/requests.jsonl): total time in its 4 pauses, sum of (t_resume - t_pause) (24.5, 76.6, 77.5, 142.6 ms). Unit: ms. Rounding integer (.0f)"
+source = "dfb57f0 exp2/analyze/fig_lp_case.py:63 (paused_ms), :81-87 (summary .0f); CONTEXT.md:839"
+legacy = 321.231004
+
+[[n]]
+key = "results_rest.lp_case_coexit_lp_tokens_done"
+tex = "sections/results.tex"
+token = 513
+line = 154
+printed = '31'
+kind = "data"
+module = "deadline"
+definition = "Same request r000434 under CoExit-LP: tokens finished (field reached) when the request was stopped (outcome truncated). Integer"
+source = "dfb57f0 exp2/analyze/fig_lp_case.py:39-87 (reached in case and summary); CONTEXT.md:839 (truncated 31 of 32)"
+legacy = 31
+
+[[n]]
+tex = "sections/results.tex"
+token = 514
+line = 154
+printed = '32'
+kind = "ref"
+ref = "setup.llama_gen_tokens"
+
+# ---------------------------------------------------------------- line 159: ablation prose
+
+[[n]]
+key = "results_rest.unrestricted_corun_share_a_pct"
+tex = "sections/results.tex"
+token = 515
+line = 159
+printed = '34'
+kind = "data"
+module = "main_prose"
+definition = "Main runs, CoExit-Unrestricted (policy coexit_nogate), mix A, every valid open run (BK run3_20261023/run3/session_run3, session_run3x, session_run3_nogate requests.jsonl). Rows: measured (is_warmup false) requests with t_admit_ns. Statistic: pooled share of rows with n_in_service_at_admit > 0 (1493 of 4399), x100. Unit: percent. Rounding integer"
+source = "provenance RESULTS_RUN3_PROVENANCE.md:457-478 (res6.py block J), text row :113 (1493/4399 = 0.339)"
+legacy = 33.93953171175267
+
+[[n]]
+key = "results_rest.greedy_vs_unrestricted_viol_a12_pp"
+tex = "sections/results.tex"
+token = 516
+line = 159
+printed = '3.2'
+kind = "data"
+module = "main_prose"
+definition = "Main runs, mix A, Poisson, rho 1.2 (AN3 = BK run3_20261023/run3/analysis_run3_all reps.csv, family all). Per seed: slo_violation_ratio of Deadline-Greedy minus that of CoExit-Unrestricted, x100, paired over the 3 shared seeds. Statistic: mean (-3.2). Printed as its absolute value (lowered by). Unit: percentage points. Rounding .1f"
+source = "provenance RESULTS_RUN3_PROVENANCE.md:366-385 (res6.py block D3, NoGate - Greedy, sign flipped), text rows :123, :270 (A 1.2 +3.2 [0.7, 5.7])"
+legacy = -3.1999999999999953
+
+[[n]]
+tex = "sections/results.tex"
+token = 517
+line = 159
+printed = '1.2'
+kind = "ref"
+ref = "setup.rho_high"
+
+# ---------------------------------------------------------------- lines 161-176: tab:results-ablation
+
+[[n]]
+key = "results_rest.tab_ablation_tabcolsep_pt"
+tex = "sections/results.tex"
+token = 518
+line = 161
+printed = '3'
+kind = "structural"
+definition = "Column separation of tab:results-ablation, tabcolsep 3pt (layout)"
+
+[[n]]
+tex = "sections/results.tex"
+token = 519
+line = 162
+printed = '95'
+kind = "ref"
+ref = "setup.ci_level_pct"
+
+[[n]]
+key = "results_rest.tab_ablation_rule_a_first_col"
+tex = "sections/results.tex"
+token = 520
+line = 166
+printed = '2'
+kind = "structural"
+definition = "First table column under the Mix A header rule of tab:results-ablation, cmidrule 2-3 (layout)"
+
+[[n]]
+key = "results_rest.tab_ablation_rule_a_last_col"
+tex = "sections/results.tex"
+token = 521
+line = 166
+printed = '3'
+kind = "structural"
+definition = "Last table column under the Mix A header rule of tab:results-ablation, cmidrule 2-3 (layout)"
+
+[[n]]
+key = "results_rest.tab_ablation_rule_b_first_col"
+tex = "sections/results.tex"
+token = 522
+line = 166
+printed = '4'
+kind = "structural"
+definition = "First table column under the Mix B header rule of tab:results-ablation, cmidrule 4-5 (layout)"
+
+[[n]]
+key = "results_rest.tab_ablation_rule_b_last_col"
+tex = "sections/results.tex"
+token = 523
+line = 166
+printed = '5'
+kind = "structural"
+definition = "Last table column under the Mix B header rule of tab:results-ablation, cmidrule 4-5 (layout)"
+
+[[table]]
+key = "results_rest.tab_ablation"
+tex = "sections/results.tex"
+kind = "data"
+module = "main_table"
+source = "provenance RESULTS_RUN3_PROVENANCE.md:366-385 (res6.py paired: blocks C2 and C give row unrestricted_minus_coexit; D4 and D3 give row greedy_minus_unrestricted with the sign flipped), text rows :108-110, :122-123; CONTEXT.md:821 (clean chain, recomputed per cell)"
+rows = ["unrestricted_minus_coexit", "greedy_minus_unrestricted"]
+cols = ["a_depth_min", "a_depth_max", "a_viol_min", "a_viol_max", "b_depth_min", "b_depth_max", "b_viol_min", "b_viol_max"]
+first_tokens = [524, 540]   # lines 169 and 172; the count rows (lines 170 and 173) are [[n]] entries below
+printed = [
+    ['-0.055', '-0.036', '+3.3', '+6.5', '-0.016', '+0.006', '-0.7', '+0.6'],
+    ['-0.050', '-0.023', '-3.2', '+0.7', '-0.022', '-0.006', '+0.8', '+2.9'],
+]
+legacy = [
+    [-0.054560606060606254, -0.03571212121212134, 3.3333333333333326, 6.533333333333339, -0.01640909090909091, 0.005969696969696958, -0.733333333333334, 0.6000000000000005],
+    [-0.04993939393939395, -0.02253030303030314, -3.1999999999999953, 0.6666666666666671, -0.022015151515151526, -0.006333333333333376, 0.8000000000000007, 2.933333333333336],
+]
+
+[table.definition]
+"a_depth_min" = "Main runs (AN3 reps.csv, family all), difference {row} (unrestricted_minus_coexit = CoExit-Unrestricted minus CoExit; greedy_minus_unrestricted = Deadline-Greedy minus CoExit-Unrestricted). Per cell: mean over the 3 shared seeds of the paired difference of mean_norm_depth. Statistic: lowest over the 3 mix A cells (Poisson rho 0.6, 0.9, 1.2). Signed .3f"
+"a_depth_max" = "Same as a_depth_min for difference {row}, highest over the 3 mix A cells. Signed .3f"
+"a_viol_min" = "Main runs (AN3 reps.csv, family all), difference {row} (see a_depth_min). Per cell: mean over the 3 shared seeds of the paired difference of slo_violation_ratio x100 (percentage points). Statistic: lowest over the 3 mix A cells. Signed .1f"
+"a_viol_max" = "Same as a_viol_min for difference {row}, highest over the 3 mix A cells. Signed .1f"
+"b_depth_min" = "Same as a_depth_min for difference {row}, lowest over the 4 mix B cells (Poisson rho 0.6, 0.9, 1.2 and Gamma rho 0.9). Signed .3f"
+"b_depth_max" = "Same as a_depth_min for difference {row}, highest over the 4 mix B cells. Signed .3f"
+"b_viol_min" = "Same as a_viol_min for difference {row}, lowest over the 4 mix B cells. Signed .1f"
+"b_viol_max" = "Same as a_viol_min for difference {row}, highest over the 4 mix B cells. Signed .1f"
+
+[[n]]
+key = "results_rest.abl_unrestricted_a_depth_n_excl"
+tex = "sections/results.tex"
+token = 532
+line = 170
+printed = '3'
+kind = "data"
+module = "main_table"
+definition = "Count of the 3 mix A cells whose unadjusted 95% Student-t CI (2 df, t 4.3027, 3 seeds paired) of the mean paired depth difference CoExit-Unrestricted minus CoExit (AN3 reps.csv, family all) excludes zero (lo > 0 or hi < 0). Integer"
+source = "provenance RESULTS_RUN3_PROVENANCE.md:366-378 (res6.py paired, block C2); counted by hand from the printed CIs (no script counts them), CONTEXT.md:821"
+legacy = 3
+
+[[n]]
+key = "results_rest.abl_n_cells_a"
+tex = "sections/results.tex"
+token = 533
+line = 170
+printed = '3'
+kind = "data"
+module = "main_table"
+definition = "Number of mix A cells of the main runs over which tab:results-ablation takes its ranges and counts (Poisson rho 0.6, 0.9, 1.2, each with 3 paired seeds in AN3 reps.csv). Integer"
+source = "provenance RESULTS_RUN3_PROVENANCE.md:314-315 (res6.py CELLS)"
+legacy = 3
+
+[[n]]
+key = "results_rest.abl_unrestricted_a_viol_n_excl"
+tex = "sections/results.tex"
+token = 534
+line = 170
+printed = '1'
+kind = "data"
+module = "main_table"
+definition = "Count of the 3 mix A cells whose unadjusted 95% Student-t CI (3 seeds paired) of the mean paired violation difference CoExit-Unrestricted minus CoExit excludes zero (only rho 0.6). Integer"
+source = "provenance RESULTS_RUN3_PROVENANCE.md:366-377 (res6.py paired, block C), text row :108; counted by hand, CONTEXT.md:821"
+legacy = 1
+
+[[n]]
+tex = "sections/results.tex"
+token = 535
+line = 170
+printed = '3'
+kind = "ref"
+ref = "results_rest.abl_n_cells_a"
+
+[[n]]
+key = "results_rest.abl_unrestricted_b_depth_n_excl"
+tex = "sections/results.tex"
+token = 536
+line = 170
+printed = '1'
+kind = "data"
+module = "main_table"
+definition = "Count of the 4 mix B cells whose unadjusted 95% Student-t CI (3 seeds paired) of the mean paired depth difference CoExit-Unrestricted minus CoExit excludes zero (only Gamma rho 0.9). Integer"
+source = "provenance RESULTS_RUN3_PROVENANCE.md:366-378 (res6.py paired, block C2), text row :110; counted by hand, CONTEXT.md:821"
+legacy = 1
+
+[[n]]
+key = "results_rest.abl_n_cells_b"
+tex = "sections/results.tex"
+token = 537
+line = 170
+printed = '4'
+kind = "data"
+module = "main_table"
+definition = "Number of mix B cells of the main runs over which tab:results-ablation takes its ranges and counts (Poisson rho 0.6, 0.9, 1.2 and Gamma rho 0.9, each with 3 paired seeds in AN3 reps.csv). Integer"
+source = "provenance RESULTS_RUN3_PROVENANCE.md:314-315 (res6.py CELLS)"
+legacy = 4
+
+[[n]]
+key = "results_rest.abl_unrestricted_b_viol_n_excl"
+tex = "sections/results.tex"
+token = 538
+line = 170
+printed = '1'
+kind = "data"
+module = "main_table"
+definition = "Count of the 4 mix B cells whose unadjusted 95% Student-t CI (3 seeds paired) of the mean paired violation difference CoExit-Unrestricted minus CoExit excludes zero (only Gamma rho 0.9, where the three differences are equal, +0.6 points each, so the half-width is 0). Integer"
+source = "provenance RESULTS_RUN3_PROVENANCE.md:366-377 (res6.py paired, block C), text row :110 (Gamma +0.006 [+0.006, +0.006]); counted by hand, CONTEXT.md:821"
+legacy = 1
+
+[[n]]
+key = "results_rest.abl_n_cells_b_dagger"
+tex = "sections/results.tex"
+token = 539
+line = 170
+printed = '4$^\dagger$'
+kind = "data"
+module = "main_table"
+definition = "Number of mix B cells (4, as results_rest.abl_n_cells_b), printed with the dagger that marks the zero half-width of the Gamma CI counted in the mix B violation count of row CoExit-Unrestricted. Integer plus mark"
+source = "provenance RESULTS_RUN3_PROVENANCE.md:314-315 (res6.py CELLS), :110 (Gamma CI [+0.006, +0.006])"
+legacy = 4
+
+[[n]]
+key = "results_rest.abl_greedy_a_depth_n_excl"
+tex = "sections/results.tex"
+token = 548
+line = 173
+printed = '2'
+kind = "data"
+module = "main_table"
+definition = "Count of the 3 mix A cells whose unadjusted 95% Student-t CI (3 seeds paired) of the mean paired depth difference Deadline-Greedy minus CoExit-Unrestricted excludes zero (rho 0.9 and 1.2). Integer"
+source = "provenance RESULTS_RUN3_PROVENANCE.md:366-382 (res6.py paired, block D4, sign flipped), text row :123; counted by hand, CONTEXT.md:821"
+legacy = 2
+
+[[n]]
+tex = "sections/results.tex"
+token = 549
+line = 173
+printed = '3'
+kind = "ref"
+ref = "results_rest.abl_n_cells_a"
+
+[[n]]
+key = "results_rest.abl_greedy_a_viol_n_excl"
+tex = "sections/results.tex"
+token = 550
+line = 173
+printed = '1'
+kind = "data"
+module = "main_table"
+definition = "Count of the 3 mix A cells whose unadjusted 95% Student-t CI (3 seeds paired) of the mean paired violation difference Deadline-Greedy minus CoExit-Unrestricted excludes zero (only rho 1.2). Integer"
+source = "provenance RESULTS_RUN3_PROVENANCE.md:366-381 (res6.py paired, block D3, sign flipped), text rows :123, :270; counted by hand, CONTEXT.md:821"
+legacy = 1
+
+[[n]]
+tex = "sections/results.tex"
+token = 551
+line = 173
+printed = '3'
+kind = "ref"
+ref = "results_rest.abl_n_cells_a"
+
+[[n]]
+key = "results_rest.abl_greedy_b_depth_n_excl"
+tex = "sections/results.tex"
+token = 552
+line = 173
+printed = '2'
+kind = "data"
+module = "main_table"
+definition = "Count of the 4 mix B cells whose unadjusted 95% Student-t CI (3 seeds paired) of the mean paired depth difference Deadline-Greedy minus CoExit-Unrestricted excludes zero (Poisson rho 0.6 and Gamma rho 0.9). Integer"
+source = "provenance RESULTS_RUN3_PROVENANCE.md:366-382 (res6.py paired, block D4, sign flipped), text row :122; counted by hand, CONTEXT.md:821"
+legacy = 2
+
+[[n]]
+tex = "sections/results.tex"
+token = 553
+line = 173
+printed = '4'
+kind = "ref"
+ref = "results_rest.abl_n_cells_b"
+
+[[n]]
+key = "results_rest.abl_greedy_b_viol_n_excl"
+tex = "sections/results.tex"
+token = 554
+line = 173
+printed = '2'
+kind = "data"
+module = "main_table"
+definition = "Count of the 4 mix B cells whose unadjusted 95% Student-t CI (3 seeds paired) of the mean paired violation difference Deadline-Greedy minus CoExit-Unrestricted excludes zero (Poisson rho 0.6 and Gamma rho 0.9). Integer"
+source = "provenance RESULTS_RUN3_PROVENANCE.md:366-381 (res6.py paired, block D3, sign flipped), text row :122; counted by hand, CONTEXT.md:821"
+legacy = 2
+
+[[n]]
+tex = "sections/results.tex"
+token = 555
+line = 173
+printed = '4'
+kind = "ref"
+ref = "results_rest.abl_n_cells_b"
+
+# ---------------------------------------------------------------- line 180: ElasticBERT reference and the theta range
+
+[[n]]
+key = "results_rest.elasticbert_static_layers"
+tex = "sections/results.tex"
+token = 556
+line = 180
+printed = '6'
+kind = "cited"
+definition = "Number of layers of the static DNN of the cited work: the first 6 of the 24 layers of ElasticBERT-large, fine-tuned on its own (Table 2, NAACL 2022 p. 3294, per CITECHECK_COEXIT.md V2)"
+source = "elasticbert"
+
+[[n]]
+key = "results_rest.elasticbert_layers"
+tex = "sections/results.tex"
+token = 557
+line = 180
+printed = '24'
+kind = "cited"
+definition = "Number of layers of ElasticBERT-large, the full DNN of the cited work"
+source = "elasticbert"
+
+[[n]]
+key = "results_rest.elasticbert_ratio"
+tex = "sections/results.tex"
+token = 558
+line = 180
+printed = '0.97'
+kind = "cited"
+definition = "Ratio of the SST-2 test accuracy of the 6-layer static DNN to that of the full 24-layer ElasticBERT-large, from the two accuracies of the cited work: 86.8 / 89.8 = 0.9666. Rounding .2f"
+source = "elasticbert"
+legacy = 0.9665924276169265
+
+[[n]]
+key = "results_rest.sst2_name_digit"
+tex = "sections/results.tex"
+token = 559
+line = 180
+printed = '2'
+kind = "structural"
+definition = "Digit of the data set name SST-2"
+
+[[n]]
+key = "results_rest.elasticbert_acc_static"
+tex = "sections/results.tex"
+token = 560
+line = 180
+printed = '86.8'
+kind = "cited"
+definition = "SST-2 test accuracy (percent) of the 6-layer static DNN made of the first 6 layers of ElasticBERT-large, fine-tuned on its own (Table 2 of the cited work)"
+source = "elasticbert"
+
+[[n]]
+key = "results_rest.elasticbert_acc_full"
+tex = "sections/results.tex"
+token = 561
+line = 180
+printed = '89.8'
+kind = "cited"
+definition = "SST-2 test accuracy (percent) of the full 24-layer ElasticBERT-large (Table 2 of the cited work)"
+source = "elasticbert"
+
+[[n]]
+tex = "sections/results.tex"
+token = 562
+line = 180
+printed = '24'
+kind = "ref"
+ref = "results_rest.elasticbert_layers"
+
+[[n]]
+key = "results_rest.theta_min"
+tex = "sections/results.tex"
+token = 563
+line = 180
+printed = '0'
+kind = "config"
+module = "theta"
+definition = "Lowest shallow-exit quality theta of the sensitivity analysis, first value of the theta grid (the same theta for all three DNNs)"
+source = "7cd1616 exp2/analyze/quality_sens.py:42 (THETAS = i / 10 for i in 0..10)"
+legacy = 0.0
+
+[[n]]
+key = "results_rest.theta_max"
+tex = "sections/results.tex"
+token = 564
+line = 180
+printed = '1'
+kind = "config"
+module = "theta"
+definition = "Highest shallow-exit quality theta of the sensitivity analysis, last value of the theta grid (theta 1 = shallow exit as good as the final exit)"
+source = "7cd1616 exp2/analyze/quality_sens.py:42 (THETAS)"
+legacy = 1.0
+
+# ---------------------------------------------------------------- line 184: fig:run3-theta caption
+
+[[n]]
+tex = "sections/results.tex"
+token = 565
+line = 184
+printed = '0.9'
+kind = "ref"
+ref = "setup.rho_mid"
+
+[[n]]
+key = "results_rest.score_final_on_time"
+tex = "sections/results.tex"
+token = 566
+line = 184
+printed = '1'
+kind = "structural"
+definition = "Credit of a request that finishes on time at its final exit in the score Q(theta) of Eq. score (equation constant)"
+
+[[n]]
+key = "results_rest.score_missed"
+tex = "sections/results.tex"
+token = 567
+line = 184
+printed = '0'
+kind = "structural"
+definition = "Credit of a request that does not finish on time in the score Q(theta) of Eq. score (equation constant)"
+
+[[n]]
+tex = "sections/results.tex"
+token = 568
+line = 184
+printed = '95'
+kind = "ref"
+ref = "setup.ci_level_pct"
+
+[[n]]
+tex = "sections/results.tex"
+token = 569
+line = 184
+printed = '0'
+kind = "ref"
+ref = "results_rest.theta_min"
+
+[[n]]
+key = "results_rest.theta_grid_step"
+tex = "sections/results.tex"
+token = 570
+line = 184
+printed = '0.1'
+kind = "config"
+module = "theta"
+definition = "Step of the theta grid 0, 0.1, ..., 1 over which every theta* is interpolated linearly"
+source = "7cd1616 exp2/analyze/quality_sens.py:42 (THETAS), :78-86 (break_even)"
+legacy = 0.1
+
+[[n]]
+tex = "sections/results.tex"
+token = 571
+line = 184
+printed = '1'
+kind = "ref"
+ref = "results_rest.theta_max"
+
+# ---------------------------------------------------------------- lines 187-190: break-even quality
+
+[[n]]
+key = "results_rest.theta_star_es_b_min"
+tex = "sections/results.tex"
+token = 572
+line = 187
+printed = '0.03'
+kind = "data"
+module = "theta"
+definition = "Main runs (session_run3, session_run3x; checked against AN3 reps.csv). Q(theta) of a run = (n on time at the final exit + theta x n on time at the shallow exit) / n measured. Per cell: theta* of CoExit versus EdgeServing = first zero of the mean over the 5 shared (rep, seed) pairs of Q_CoExit(theta) - Q_EdgeServing(theta), linear interpolation over theta = 0, 0.1, ..., 1. Statistic: lowest theta* over the 4 mix B cells (Poisson rho 0.6, 0.9, 1.2, Gamma rho 0.9); attained at Poisson rho 0.9. Rounding .2f"
+source = "7cd1616 exp2/analyze/quality_sens.py:53-86, :156-178 (kind theta_star); R/idea/exp2_queue_or_run/theta_sensitivity.csv; provenance RESULTS_RUN3_PROVENANCE.md:273 (vs ES 0.030/0.028/0.042, Gamma 0.074)"
+legacy = 0.028277634961439625
+
+[[n]]
+key = "results_rest.theta_star_es_b_max"
+tex = "sections/results.tex"
+token = 573
+line = 187
+printed = '0.07'
+kind = "data"
+module = "theta"
+definition = "Same theta* of CoExit versus EdgeServing, highest over the 4 mix B cells; attained at Gamma rho 0.9. Rounding .2f"
+source = "7cd1616 exp2/analyze/quality_sens.py:156-178; theta_sensitivity.csv kind theta_star; provenance RESULTS_RUN3_PROVENANCE.md:273"
+legacy = 0.07427341227125946
+
+[[n]]
+key = "results_rest.theta_es_lp_lower_max"
+tex = "sections/results.tex"
+token = 574
+line = 188
+printed = '0.75'
+kind = "data"
+module = "theta"
+definition = "Main and preemption runs (analysis_run3lp_all reps.csv, deadline_scale 1.0), mix B. Q(theta) per run from the per-family rows (lp_paired q_parts). Per cell: paired by seed over 5 seeds, difference Q_CoExit(theta) - Q_EdgeServing-LP(theta) x100, mean and 95% Student-t CI (4 df). Statistic: largest theta of the lp_paired grid 0, 0.25, 0.5, 0.75, 0.97, 1 at which the mean is negative and the CI excludes zero in all 4 mix B cells. Rounding .2f. On a 0.05 grid the rule also gives 0.75 (binding cell Poisson rho 1.2); on the 0.1 grid of quality_sens it would give 0.7"
+source = "idea/exp2_queue_or_run/lp_results/lp_paired.py:84-102 (q_paired, grid :97, CI mark :99); lp_paired_out.txt:232-235"
+legacy = 0.75
+
+[[n]]
+key = "results_rest.theta_star_es_lp_b_min"
+tex = "sections/results.tex"
+token = 575
+line = 188
+printed = '0.88'
+kind = "data"
+module = "theta"
+definition = "Main and preemption runs (analysis_run3lp_all reps.csv). Per mix B cell: theta* of CoExit versus EdgeServing-LP = theta where the mean over the 5 shared seeds of Q_CoExit(theta) - Q_EdgeServing-LP(theta) is zero (exact root -m0 / (m1 - m0) of the linear mean difference; equals the 0.1-grid interpolation). Statistic: lowest over the 4 mix B cells; attained at Poisson rho 1.2. Rounding .2f"
+source = "idea/exp2_queue_or_run/lp_results/lp_paired.py:84-102; lp_paired_out.txt:232-235; r1/a2_requests_out.md:238-241 (reproduction 0.927/0.936/0.884/0.948)"
+legacy = 0.8835192069392812
+
+[[n]]
+key = "results_rest.theta_star_es_lp_b_max"
+tex = "sections/results.tex"
+token = 576
+line = 188
+printed = '0.95'
+kind = "data"
+module = "theta"
+definition = "Same theta* of CoExit versus EdgeServing-LP, highest over the 4 mix B cells; attained at Gamma rho 0.9. Rounding .2f"
+source = "idea/exp2_queue_or_run/lp_results/lp_paired.py:84-102; lp_paired_out.txt:232-235; r1/a2_requests_out.md:238-241"
+legacy = 0.9479638009049776
+
+[[n]]
+key = "results_rest.theta_quality_es_lp_bert_yolo"
+tex = "sections/results.tex"
+token = 577
+line = 188
+printed = '0.96'
+kind = "data"
+module = "theta"
+definition = "Main and preemption runs, mix B, per DNN. Q_m(theta) = (n on time at the final exit + theta x n on time at the shallow exit) / n measured of family m. Per (cell, family): theta* of CoExit versus EdgeServing-LP over the 5 shared (rep, seed) pairs; none where the sign does not change on [0, 1] (then EdgeServing-LP scores higher at every theta for YOLO at Poisson 0.9 and for BERT and YOLO at Gamma 0.9). Statistic: lowest theta* over BERT and YOLO and the 4 mix B cells; attained by BERT at Poisson rho 0.9. Rounding .2f"
+source = "idea/exp2_queue_or_run/r1/a2_requests.py:500-520 (theta_pair), :646-681 (Q4); a2_requests_out.md:256-271, :416; a2_theta_dnn.csv (0.9614)"
+legacy = 0.9614
+
+[[n]]
+key = "results_rest.theta_star_ae_coexit_min"
+tex = "sections/results.tex"
+token = 578
+line = 190
+printed = '0.65'
+kind = "data"
+module = "theta"
+definition = "Main runs. Per cell: theta* of CoExit versus All-Early, over the 3 shared (rep, seed) pairs, linear interpolation over theta = 0, 0.1, ..., 1 (CoExit scores higher below it). Statistic: lowest over all 7 cells (mix A Poisson rho 0.6, 0.9, 1.2; mix B Poisson rho 0.6, 0.9, 1.2, Gamma rho 0.9); attained at mix A rho 1.2. Rounding .2f"
+source = "7cd1616 exp2/analyze/quality_sens.py:156-178; theta_sensitivity.csv kind theta_star other all_early; provenance RESULTS_RUN3_PROVENANCE.md:273; lp_paired_out.txt:256-262 (same values)"
+legacy = 0.6477132262051916
+
+[[n]]
+key = "results_rest.theta_star_ae_coexit_max"
+tex = "sections/results.tex"
+token = 579
+line = 190
+printed = '0.96'
+kind = "data"
+module = "theta"
+definition = "Same theta* of CoExit versus All-Early, highest over the 7 cells; attained at mix B Poisson rho 0.6. Rounding .2f"
+source = "7cd1616 exp2/analyze/quality_sens.py:156-178; theta_sensitivity.csv kind theta_star; provenance RESULTS_RUN3_PROVENANCE.md:273"
+legacy = 0.9582875960482986
+
+[[n]]
+key = "results_rest.theta_star_ae_es_lp_min"
+tex = "sections/results.tex"
+token = 580
+line = 190
+printed = '0.63'
+kind = "data"
+module = "theta"
+definition = "Main and preemption runs (analysis_run3lp_all reps.csv). Per cell: theta* of EdgeServing-LP versus All-Early over the 3 shared seeds (exact root of the linear mean difference of Q, lp_paired q_paired; EdgeServing-LP scores higher below it). Statistic: lowest over all 7 cells; attained at mix A rho 1.2. Rounding .2f"
+source = "idea/exp2_queue_or_run/lp_results/lp_paired.py:84-107 (q_paired edgeserving_lp - all_early); lp_paired_out.txt:246-253"
+legacy = 0.6321303841676373
+
+[[n]]
+key = "results_rest.theta_star_ae_es_lp_max"
+tex = "sections/results.tex"
+token = 581
+line = 190
+printed = '0.96'
+kind = "data"
+module = "theta"
+definition = "Same theta* of EdgeServing-LP versus All-Early, highest over the 7 cells; attained at mix B Poisson rho 0.6. Rounding .2f"
+source = "idea/exp2_queue_or_run/lp_results/lp_paired.py:84-107; lp_paired_out.txt:246-253"
+legacy = 0.9632478632478632
+
+[[n]]
+tex = "sections/results.tex"
+token = 582
+line = 190
+printed = '0.25'
+kind = "ref"
+ref = "model.depth_shallow_bert_llama"
+
+[[n]]
+tex = "sections/results.tex"
+token = 583
+line = 190
+printed = '0.41'
+kind = "ref"
+ref = "model.depth_shallow_yolo"
+
+[[n]]
+tex = "sections/results.tex"
+token = 584
+line = 190
+printed = '0.97'
+kind = "ref"
+ref = "results_rest.elasticbert_ratio"
+
+# ---------------------------------------------------------------- line 194: decision overhead
+
+[[n]]
+key = "results_rest.release_delay_percentile"
+tex = "sections/results.tex"
+token = 585
+line = 194
+printed = '99'
+kind = "config"
+module = "setup"
+definition = "Percentile of the per-run release delay statistic: nearest-rank 0.99 quantile of t_arrival_actual_ns - t_arrival_ns over every row of a run (runs.csv p99_arrival_lag_ms)"
+source = "7cd1616 exp2/analyze/run3.py:18-19, :88-90 (stats.p_nearest_rank(xs, 0.99)), :196"
+legacy = 99
+
+[[n]]
+key = "results_rest.release_p99_coexit_median_ms"
+tex = "sections/results.tex"
+token = 586
+line = 194
+printed = '2.08'
+kind = "data"
+module = "main_prose"
+definition = "Main runs (AN3 runs.csv, kept runs). Per run: p99_arrival_lag_ms. Statistic: median over the 35 CoExit runs (5 repeats x 7 cells). Unit: ms. Rounding .2f"
+source = "provenance RESULTS_RUN3_PROVENANCE.md:412-426 (res6.py block G), text row :170"
+legacy = 2.076973
+
+[[n]]
+key = "results_rest.release_p99_coexit_max_ms"
+tex = "sections/results.tex"
+token = 587
+line = 194
+printed = '4.64'
+kind = "data"
+module = "main_prose"
+definition = "Same per-run p99_arrival_lag_ms, maximum over the 35 CoExit main runs. Unit: ms. Rounding .2f"
+source = "provenance RESULTS_RUN3_PROVENANCE.md:412-426 (res6.py block G), text row :171"
+legacy = 4.642394
+
+[[n]]
+key = "results_rest.release_p99_all_early_median_ms"
+tex = "sections/results.tex"
+token = 588
+line = 194
+printed = '2.34'
+kind = "data"
+module = "main_prose"
+definition = "Same per-run p99_arrival_lag_ms, median over the 21 All-Early main runs (3 repeats x 7 cells). Unit: ms. Rounding .2f"
+source = "provenance RESULTS_RUN3_PROVENANCE.md:412-426 (res6.py block G), text row :170"
+legacy = 2.34341
+
+[[n]]
+key = "results_rest.release_p99_all_early_max_ms"
+tex = "sections/results.tex"
+token = 589
+line = 194
+printed = '5.09'
+kind = "data"
+module = "main_prose"
+definition = "Same per-run p99_arrival_lag_ms, maximum over the 21 All-Early main runs (also the maximum over all 154 main runs). Unit: ms. Rounding .2f"
+source = "provenance RESULTS_RUN3_PROVENANCE.md:412-426 (res6.py block G), text row :171"
+legacy = 5.088707
+
+[[n]]
+key = "results_rest.release_p99_max_pct_of_deadline"
+tex = "sections/results.tex"
+token = 590
+line = 194
+printed = '6'
+kind = "data"
+module = "main_prose"
+definition = "Bound in percent of the 100 ms deadline: the largest per-run p99_arrival_lag_ms of CoExit and All-Early in the main runs (5.0887 ms) / 100 ms x 100 = 5.09 percent, rounded UP to the next integer (below 6)"
+source = "provenance RESULTS_RUN3_PROVENANCE.md:173 (arithmetic 5.09 / 100)"
+legacy = 5.088707
+
+[[n]]
+key = "results_rest.deadline_short_ms"
+tex = "sections/results.tex"
+token = 591
+line = 194
+printed = '100'
+kind = "config"
+module = "setup"
+definition = "Deadline of BERT and YOLO requests (0.1 s, the shortest deadline of the paper) written in ms"
+source = "7cd1616 exp2/model/plan_run3.py:53 (DEADLINES_S bert 0.1, yolo 0.1, llama 3.35)"
+legacy = 100
+
+# ---------------------------------------------------------------- line 196: pause overhead (lp.csv)
+
+[[n]]
+key = "results_rest.lp_boundary_wait_p50_min_ms"
+tex = "sections/results.tex"
+token = 592
+line = 196
+printed = '18.3'
+kind = "data"
+module = "lp"
+definition = "Preemption runs, mix B, EdgeServing-LP and CoExit-LP (40 runs: 2 methods x 4 cells x 5 repeats; BK run3lp_20261026_full/run3lp/analysis_run3lp_all_nowarm/lp.csv). Per run: boundary_wait_ms_p50 = median over every pause of the measured paused requests of t_pause - t_req (time a BERT or YOLO request waits for the token boundary). Statistic: lowest over the 40 runs. Unit: ms. Rounding .1f"
+source = "dfb57f0 exp2/analyze/run3.py:141-172 (_lp, after 0c98ee4); CONTEXT.md:833"
+legacy = 18.314494
+
+[[n]]
+key = "results_rest.lp_boundary_wait_p50_max_ms"
+tex = "sections/results.tex"
+token = 593
+line = 196
+printed = '31.9'
+kind = "data"
+module = "lp"
+definition = "Same per-run boundary_wait_ms_p50, highest over the 40 mix B preemption runs. Unit: ms. Rounding .1f"
+source = "dfb57f0 exp2/analyze/run3.py:141-172 (_lp); CONTEXT.md:833"
+legacy = 31.927941
+
+[[n]]
+key = "results_rest.lp_boundary_wait_max_ms"
+tex = "sections/results.tex"
+token = 594
+line = 196
+printed = '81.9'
+kind = "data"
+module = "lp"
+definition = "Per run: boundary_wait_ms_max (largest t_pause - t_req of the measured paused requests). Statistic: highest over the 40 mix B preemption runs (also the highest over all 70 preemption runs). Unit: ms. Rounding .1f"
+source = "dfb57f0 exp2/analyze/run3.py:141-172 (_lp); CONTEXT.md:833"
+legacy = 81.877758
+
+[[n]]
+key = "results_rest.lp_paused_share_pct"
+tex = "sections/results.tex"
+token = 595
+line = 196
+printed = '77'
+kind = "data"
+module = "lp"
+definition = "Pooled over the 40 mix B preemption runs (EdgeServing-LP and CoExit-LP together): sum of n_paused_requests / sum of n_llama (measured LLaMA requests with at least one pause, 3106 of 4046), x100. Unit: percent. Rounding integer"
+source = "lp.csv from dfb57f0 exp2/analyze/run3.py:141-172; pooled ratio has no script (CONTEXT.md:833, 76.8 %)"
+legacy = 76.76717745921898
+
+[[n]]
+key = "results_rest.lp_pauses_per_paused"
+tex = "sections/results.tex"
+token = 596
+line = 196
+printed = '2.4'
+kind = "data"
+module = "lp"
+definition = "Pooled over the same 40 runs: sum of n_pauses / sum of n_paused_requests (7572 pauses over 3106 paused LLaMA requests). Unit: pauses per paused request. Rounding .1f"
+source = "lp.csv from dfb57f0 exp2/analyze/run3.py:141-172; pooled ratio has no script (CONTEXT.md:833, 2.44 pauses)"
+legacy = 2.437862202189311
+
+[[n]]
+key = "results_rest.lp_paused_ms_p50_min"
+tex = "sections/results.tex"
+token = 597
+line = 196
+printed = '99'
+kind = "data"
+module = "lp"
+definition = "Per run: paused_ms_p50 = median over the measured paused requests of the time in pauses per request (sum of t_resume - t_pause). Statistic: lowest over the 40 mix B preemption runs. Unit: ms. Rounding integer"
+source = "dfb57f0 exp2/analyze/run3.py:141-172 (_lp); CONTEXT.md:833"
+legacy = 98.55344
+
+[[n]]
+key = "results_rest.lp_paused_ms_p50_max"
+tex = "sections/results.tex"
+token = 598
+line = 196
+printed = '196'
+kind = "data"
+module = "lp"
+definition = "Same per-run paused_ms_p50, highest over the 40 mix B preemption runs. Unit: ms. Rounding integer"
+source = "dfb57f0 exp2/analyze/run3.py:141-172 (_lp); CONTEXT.md:833"
+legacy = 195.526842

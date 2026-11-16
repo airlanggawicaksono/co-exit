@@ -1,0 +1,693 @@
+# Golden numbers of sections/results.tex lines 111-145 (\subsection results-lp), part "results_lp", tokens 389-472.
+# Format: tests/golden/README.md. Entries in token order, except that the four row labels of tab:results-lp (tokens
+# 399, 406, 413, 420) stand directly before the [[table]] that holds the 24 cells (tokens 400-405, 407-412, 414-419,
+# 421-426).
+# BK = D:/earlyexit/jetson_backup_20261020. ANLP = BK/run3lp_20261026_full/run3lp/analysis_run3lp_all_nowarm/reps.csv
+# (byte-identical to analysis_run3lp_all/reps.csv, checked with cmp 2026-11-16): 224 kept runs of the main and
+# preemption sets, rows with deadline_scale == 1.0. EdgeServing, CoExit, EdgeServing-LP and CoExit-LP have the 5 seeds
+# 20261022+k (k = 0..4) in every cell. SLP = the requests.jsonl of the kept runs (a2_requests.py:36-38).
+# Paired difference "a - b" in a cell: d_s = scale x (x_a,s - x_b,s) over the shared seeds, mean of d_s, 95% CI =
+# mean +- t(0.975, n-1) x sd(d_s) / sqrt(n) with t(0.975, 4) = 2.7764 (a1_stats.py:191-209). Scale 100 for violation
+# ratios (percentage points), 1 for normalized depth.
+# Raw values recomputed read-only (stdlib csv, 2026-11-16) from ANLP; they equal a1_stats_out.md to its decimals.
+
+[[n]]
+key = "results_lp.mixa_es_lp_viol_equiv_bound_pp"
+tex = "sections/results.tex"
+token = 389
+line = 113
+printed = '3.0'
+kind = "data"
+module = "lp"
+definition = 'Of "Its CIs rule out differences larger than 3.0 points in violation ratio". EdgeServing-LP minus EdgeServing, violation ratio of all requests (reps.csv family all, slo_violation_ratio) times 100, paired by seed over the 5 shared seeds, in the 3 mix A cells (Poisson rho 0.6, 0.9, 1.2). Per cell the largest absolute bound of the 95% paired t CI, max(|lo95|, |hi95|); statistic: maximum over the 3 cells, at A 0.9, raw 3.040229 points (A 0.6 2.052672, A 1.2 1.765828). Rounded to 1 decimal from the raw value.'
+source = 'a1_stats.py:438-465 (Q4, row edgeserving_lp - edgeserving viol MIXA :441) on ANLP, output a1_stats_out.md:326-328 and :423'
+legacy = 3.040229
+
+[[n]]
+key = "results_lp.mixa_es_lp_depth_equiv_bound"
+tex = "sections/results.tex"
+token = 390
+line = 113
+printed = '0.016'
+kind = "data"
+module = "lp"
+definition = 'Of "and 0.016 in depth". EdgeServing-LP minus EdgeServing, mean normalized depth of all requests (reps.csv family all, mean_norm_depth), paired by seed over the 5 shared seeds, in the 3 mix A cells (Poisson rho 0.6, 0.9, 1.2). Per cell max(|lo95|, |hi95|) of the 95% paired t CI; statistic: maximum over the 3 cells, at A 0.9, raw 0.015710 (A 0.6 0.011998, A 1.2 0.009024). Rounded to 3 decimals from the raw value. Not the same quantity as the 0.016 of results.tex:103 (CoExit minus EdgeServing).'
+source = 'a1_stats.py:438-465 (Q4, row edgeserving_lp - edgeserving depth MIXA :442) on ANLP, output a1_stats_out.md:329-331 and :424'
+legacy = 0.015710
+
+[[n]]
+key = "results_lp.tab_lp_tabcolsep_pt"
+tex = "sections/results.tex"
+token = 391
+line = 115
+printed = '3'
+kind = "structural"
+definition = 'Layout: column separation of tab:results-lp, \setlength{\tabcolsep}{3pt}.'
+
+[[n]]
+tex = "sections/results.tex"
+token = 392
+line = 116
+printed = '95'
+kind = "ref"
+ref = "setup.ci_level_pct"
+
+[[n]]
+key = "results_lp.tab_lp_n_holm_differences"
+tex = "sections/results.tex"
+token = 393
+line = 116
+printed = '20'
+kind = "config"
+module = "lp"
+definition = 'Of "a Holm correction over the 20 differences of the table". Size of the Holm family of the dagger in tab:results-lp: the 4 mix B cells x the 5 difference columns (EdgeServing-LP - EdgeServing violation and depth; CoExit - EdgeServing-LP violation, LLaMA violation and depth) = 20 tests. The theta* column is not tested. Integer, no rounding.'
+source = 'a1_stats.py:389-391 (TAB6, the 5 printed comparisons) and :401-402 (adj20 = Holm over the TAB6 subset of the Q3 family); a1_stats_out.md:237'
+legacy = 20
+
+[[n]]
+tex = "sections/results.tex"
+token = 394
+line = 116
+printed = '0.75'
+kind = "ref"
+ref = "results_rest.theta_es_lp_lower_max"
+
+[[n]]
+key = "results_lp.cmidrule_es_lp_first_col"
+tex = "sections/results.tex"
+token = 395
+line = 120
+printed = '2'
+kind = "structural"
+definition = 'Layout: first column (2) under the header EdgeServing-LP - EdgeServing, \cmidrule(lr){2-3}.'
+
+[[n]]
+key = "results_lp.cmidrule_es_lp_last_col"
+tex = "sections/results.tex"
+token = 396
+line = 120
+printed = '3'
+kind = "structural"
+definition = 'Layout: last column (3) under the header EdgeServing-LP - EdgeServing, \cmidrule(lr){2-3}.'
+
+[[n]]
+key = "results_lp.cmidrule_coexit_first_col"
+tex = "sections/results.tex"
+token = 397
+line = 120
+printed = '4'
+kind = "structural"
+definition = 'Layout: first column (4) under the header CoExit - EdgeServing-LP, \cmidrule(lr){4-6}.'
+
+[[n]]
+key = "results_lp.cmidrule_coexit_last_col"
+tex = "sections/results.tex"
+token = 398
+line = 120
+printed = '6'
+kind = "structural"
+definition = 'Layout: last column (6) under the header CoExit - EdgeServing-LP, \cmidrule(lr){4-6}.'
+
+# Row labels of tab:results-lp ("B, 0.6", "B, 0.9", "B, 1.2", "B, 0.9, Gamma").
+
+[[n]]
+tex = "sections/results.tex"
+token = 399
+line = 123
+printed = '0.6'
+kind = "ref"
+ref = "setup.rho_low"
+
+[[n]]
+tex = "sections/results.tex"
+token = 406
+line = 124
+printed = '0.9'
+kind = "ref"
+ref = "setup.rho_mid"
+
+[[n]]
+tex = "sections/results.tex"
+token = 413
+line = 125
+printed = '1.2'
+kind = "ref"
+ref = "setup.rho_high"
+
+[[n]]
+tex = "sections/results.tex"
+token = 420
+line = 126
+printed = '0.9'
+kind = "ref"
+ref = "setup.rho_mid"
+
+[[table]]
+key = "results_lp.tab_lp"
+tex = "sections/results.tex"
+kind = "data"
+module = "lp"
+source = 'differences: a1_stats.py:385-435 (Q3: paired() :191-209 on ANLP, Holm over the 20 printed tests adj20 :400-407, excl0 :209), output a1_stats_out.md:241-264 (columns CI excl. 0 and Holm-adj p (20)); theta*: lp_paired.py:66-102 (q_parts, q_paired) on ANLP, output lp_paired_out.txt:232-235, kept as a2_requests.py:59-61 (PAPER_THETA) and reproduced in a2_requests_out.md:238-241'
+rows = ["b_0.6", "b_0.9", "b_1.2", "b_0.9_gamma"]
+cols = ["es_lp_minus_es.viol", "es_lp_minus_es.depth", "coexit_minus_es_lp.viol", "coexit_minus_es_lp.llama_viol", "coexit_minus_es_lp.depth", "theta_star"]
+first_tokens = [400, 407, 414, 421]
+printed = [
+    ['-33.2^\dagger', '+0.212^\dagger', '-1.3^{\mathrm{ns}}', '-5.8', '-0.107^\dagger', '0.93'],
+    ['-43.7^\dagger', '+0.293^\dagger', '-1.6', '-9.7', '-0.155^\dagger', '0.94'],
+    ['-49.8^\dagger', '+0.335^\dagger', '-3.8', '-16.0^\dagger', '-0.178^\dagger', '0.88'],
+    ['-33.5^\dagger', '+0.196^\dagger', '-0.9^{\mathrm{ns}}', '-11.1^\dagger', '-0.107^\dagger', '0.95'],
+]
+legacy = [
+    [-33.2, 0.211873, -1.32, -5.838469, -0.107327, 0.927473],
+    [-43.72, 0.292564, -1.64, -9.702595, -0.154573, 0.936434],
+    [-49.84, 0.334736, -3.76, -16.027453, -0.177582, 0.883519],
+    [-33.48, 0.196336, -0.92, -11.107155, -0.106918, 0.947964],
+]
+
+[table.definition]
+"es_lp_minus_es.viol" = 'Mean paired difference EdgeServing-LP minus EdgeServing, violation ratio of all requests (reps.csv family all, slo_violation_ratio) times 100 (percentage points), over the 5 shared seeds, in cell {row} of mix B (rows b_0.6, b_0.9, b_1.2: Poisson arrivals at that rho; b_0.9_gamma: Gamma arrivals at rho 0.9). Printed with its sign, 1 decimal from the raw value. Mark: ^\dagger when the Holm-adjusted p over the 20 differences of the table is <= 0.05 (two-sided paired t, df 4); ^{\mathrm{ns}} when the unadjusted 95% paired t CI contains zero; no mark otherwise.'
+"es_lp_minus_es.depth" = 'Mean paired difference EdgeServing-LP minus EdgeServing, mean normalized depth of all requests (reps.csv family all, mean_norm_depth), over the 5 shared seeds, in cell {row} of mix B (rows b_0.6, b_0.9, b_1.2: Poisson arrivals at that rho; b_0.9_gamma: Gamma arrivals at rho 0.9). Printed with its sign, 3 decimals from the raw value. Mark: ^\dagger when the Holm-adjusted p over the 20 differences of the table is <= 0.05 (two-sided paired t, df 4); ^{\mathrm{ns}} when the unadjusted 95% paired t CI contains zero; no mark otherwise.'
+"coexit_minus_es_lp.viol" = 'Mean paired difference CoExit minus EdgeServing-LP, violation ratio of all requests (reps.csv family all, slo_violation_ratio) times 100 (percentage points), over the 5 shared seeds, in cell {row} of mix B (rows b_0.6, b_0.9, b_1.2: Poisson arrivals at that rho; b_0.9_gamma: Gamma arrivals at rho 0.9). CoExit from the main runs, EdgeServing-LP from the preemption runs on the same traces. Printed with its sign, 1 decimal from the raw value. Mark: ^\dagger when the Holm-adjusted p over the 20 differences of the table is <= 0.05 (two-sided paired t, df 4); ^{\mathrm{ns}} when the unadjusted 95% paired t CI contains zero; no mark otherwise.'
+"coexit_minus_es_lp.llama_viol" = 'Mean paired difference CoExit minus EdgeServing-LP, violation ratio of the LLaMA requests only (reps.csv family llama, slo_violation_ratio) times 100 (percentage points), over the 5 shared seeds, in cell {row} of mix B (rows b_0.6, b_0.9, b_1.2: Poisson arrivals at that rho; b_0.9_gamma: Gamma arrivals at rho 0.9). Printed with its sign, 1 decimal from the raw value. Mark: ^\dagger when the Holm-adjusted p over the 20 differences of the table is <= 0.05 (two-sided paired t, df 4); ^{\mathrm{ns}} when the unadjusted 95% paired t CI contains zero; no mark otherwise.'
+"coexit_minus_es_lp.depth" = 'Mean paired difference CoExit minus EdgeServing-LP, mean normalized depth of all requests (reps.csv family all, mean_norm_depth), over the 5 shared seeds, in cell {row} of mix B (rows b_0.6, b_0.9, b_1.2: Poisson arrivals at that rho; b_0.9_gamma: Gamma arrivals at rho 0.9). Printed with its sign, 3 decimals from the raw value. Mark: ^\dagger when the Holm-adjusted p over the 20 differences of the table is <= 0.05 (two-sided paired t, df 4); ^{\mathrm{ns}} when the unadjusted 95% paired t CI contains zero; no mark otherwise.'
+"theta_star" = 'Break-even quality theta* of CoExit against EdgeServing-LP in cell {row} of mix B (rows b_0.6, b_0.9, b_1.2: Poisson arrivals at that rho; b_0.9_gamma: Gamma arrivals at rho 0.9), over the 5 shared seeds. Per method and seed, pooled over the BERT, YOLO and LLaMA rows of reps.csv (n requests each): on-time share s = 1 - slo_violation_ratio, on time at the final exit t = (mean_norm_depth - r s) / (1 - r) with shallow depth ratio r = 6/24 (BERT), 9/22 (YOLO), 4/16 (LLaMA); n_t/n = sum n t / sum n, n_f/n = sum n (s - t) / sum n. Q(theta) = n_t/n + theta n_f/n. d0 = mean paired difference of 100 Q(0), d1 = of 100 Q(1); theta* = -d0 / (d1 - d0), the theta at which the mean Q of the two methods is equal (Q is linear in theta). No mark. 2 decimals from the raw value.'
+
+[[n]]
+key = "results_lp.es_lp_vs_es_viol_b_min_pp"
+tex = "sections/results.tex"
+token = 427
+line = 131
+printed = '33.2'
+kind = "data"
+module = "lp"
+definition = 'Lower end of "pausing LLaMA lowered the violation ratio of EdgeServing by 33.2 to 49.8 points". EdgeServing-LP minus EdgeServing, violation ratio of all requests (reps.csv family all, slo_violation_ratio) times 100, paired by seed over the 5 shared seeds, mean per cell, in the 4 mix B cells (Poisson rho 0.6, 0.9, 1.2 and Gamma rho 0.9). Statistic: smallest absolute mean difference over the 4 cells, at B 0.6, raw -33.200000 points (B 0.9 -43.72, B 1.2 -49.84, B Gamma 0.9 -33.48). Printed as the absolute value, 1 decimal from the raw value. A different string from the table cell -33.2^\dagger and from introduction.es_lp_viol_gain_min_pp (33).'
+source = 'a1_stats.py:385-399 (Q3, pair edgeserving_lp - edgeserving, measure viol) on ANLP, output a1_stats_out.md:241-244 and :407'
+legacy = -33.2
+
+[[n]]
+key = "results_lp.es_lp_vs_es_viol_b_max_pp"
+tex = "sections/results.tex"
+token = 428
+line = 131
+printed = '49.8'
+kind = "data"
+module = "lp"
+definition = 'Upper end of "33.2 to 49.8 points". EdgeServing-LP minus EdgeServing, violation ratio of all requests (reps.csv family all, slo_violation_ratio) times 100, paired by seed over the 5 shared seeds, mean per cell, in the 4 mix B cells (Poisson rho 0.6, 0.9, 1.2 and Gamma rho 0.9). Statistic: largest absolute mean difference over the 4 cells, at B 1.2, raw -49.840000 points. Printed as the absolute value, 1 decimal from the raw value.'
+source = 'a1_stats.py:385-399 (Q3, pair edgeserving_lp - edgeserving, measure viol) on ANLP, output a1_stats_out.md:241-244 and :407'
+legacy = -49.84
+
+[[n]]
+key = "results_lp.coexit_vs_es_lp_viol_b_min_pp"
+tex = "sections/results.tex"
+token = 429
+line = 131
+printed = '0.9'
+kind = "data"
+module = "lp"
+definition = 'Lower end of "CoExit missed 0.9 to 3.8 points fewer deadlines" against EdgeServing-LP. CoExit minus EdgeServing-LP, violation ratio of all requests (reps.csv family all, slo_violation_ratio) times 100, paired by seed over the 5 shared seeds, mean per cell, in the 4 mix B cells (Poisson rho 0.6, 0.9, 1.2 and Gamma rho 0.9). Statistic: smallest absolute mean difference over the 4 cells, at B Gamma 0.9, raw -0.920000 points (B 0.6 -1.32, B 0.9 -1.64, B 1.2 -3.76). Printed as the absolute value, 1 decimal from the raw value.'
+source = 'a1_stats.py:385-399 (Q3, pair coexit - edgeserving_lp, measure viol) on ANLP, output a1_stats_out.md:253-256 and :410'
+legacy = -0.92
+
+[[n]]
+key = "results_lp.coexit_vs_es_lp_viol_b_max_pp"
+tex = "sections/results.tex"
+token = 430
+line = 131
+printed = '3.8'
+kind = "data"
+module = "lp"
+definition = 'Upper end of "0.9 to 3.8 points fewer deadlines". CoExit minus EdgeServing-LP, violation ratio of all requests (reps.csv family all, slo_violation_ratio) times 100, paired by seed over the 5 shared seeds, mean per cell, in the 4 mix B cells (Poisson rho 0.6, 0.9, 1.2 and Gamma rho 0.9). Statistic: largest absolute mean difference over the 4 cells, at B 1.2, raw -3.760000 points. Printed as the absolute value, 1 decimal from the raw value.'
+source = 'a1_stats.py:385-399 (Q3, pair coexit - edgeserving_lp, measure viol) on ANLP, output a1_stats_out.md:253-256 and :410'
+legacy = -3.76
+
+[[n]]
+key = "results_lp.es_lp_vs_coexit_depth_b_min"
+tex = "sections/results.tex"
+token = 431
+line = 131
+printed = '0.107'
+kind = "data"
+module = "lp"
+definition = 'Lower end of "a depth 0.107 to 0.178 higher than that of CoExit in every cell". EdgeServing-LP minus CoExit, mean normalized depth of all requests (reps.csv family all, mean_norm_depth), paired by seed over the 5 shared seeds, mean per cell, in the 4 mix B cells (Poisson rho 0.6, 0.9, 1.2 and Gamma rho 0.9). Statistic: smallest mean difference over the 4 cells, at B Gamma 0.9, raw 0.106918 (B 0.6 0.107327, B 0.9 0.154573, B 1.2 0.177582). The source computes CoExit minus EdgeServing-LP (negative); the paper prints the absolute value, 3 decimals from the raw value. Same raw value as abstract.lp_depth_gain_min, printed with a different string (0.11).'
+source = 'a1_stats.py:385-399 (Q3, pair coexit - edgeserving_lp, measure depth) on ANLP, output a1_stats_out.md:261-264 and :412'
+legacy = -0.106918
+
+[[n]]
+key = "results_lp.es_lp_vs_coexit_depth_b_max"
+tex = "sections/results.tex"
+token = 432
+line = 131
+printed = '0.178'
+kind = "data"
+module = "lp"
+definition = 'Upper end of "0.107 to 0.178 higher". EdgeServing-LP minus CoExit, mean normalized depth of all requests (reps.csv family all, mean_norm_depth), paired by seed over the 5 shared seeds, mean per cell, in the 4 mix B cells (Poisson rho 0.6, 0.9, 1.2 and Gamma rho 0.9). Statistic: largest mean difference over the 4 cells, at B 1.2, raw 0.177582. The source computes CoExit minus EdgeServing-LP (negative); the paper prints the absolute value, 3 decimals from the raw value.'
+source = 'a1_stats.py:385-399 (Q3, pair coexit - edgeserving_lp, measure depth) on ANLP, output a1_stats_out.md:261-264 and :412'
+legacy = -0.177582
+
+[[n]]
+key = "results_lp.es_lp_shallow_share_b_min_pct"
+tex = "sections/results.tex"
+token = 433
+line = 131
+printed = '25'
+kind = "data"
+module = "lp"
+definition = 'Lower end of "EdgeServing-LP started 25 to 53% of its mix B requests at the shallow exit". Share of shallow exits of EdgeServing-LP: per run, reps.csv family all share_floor (requests run at the shallow exit / admitted requests), mean over the 5 repeats per cell, in the 4 mix B cells (Poisson rho 0.6, 0.9, 1.2 and Gamma rho 0.9). Statistic: minimum over the 4 cells, at B 0.6, raw 0.248487 (B 0.9 0.335725, B 1.2 0.402971, B Gamma 0.9 0.527977). Percent, rounded to an integer from the raw value: 24.8487 -> 25.'
+source = 'a1_stats.py:273-289 (Q1 "Share of shallow exits", summ :180-188) on ANLP, output a1_stats_out.md:61-64; equals summary.csv share_floor_mean (cross-check a1_stats_out.md:22)'
+legacy = 0.248487
+
+[[n]]
+key = "results_lp.es_lp_shallow_share_b_max_pct"
+tex = "sections/results.tex"
+token = 434
+line = 131
+printed = '53'
+kind = "data"
+module = "lp"
+definition = 'Upper end of "25 to 53%". Share of shallow exits of EdgeServing-LP: per run, reps.csv family all share_floor, mean over the 5 repeats per cell, in the 4 mix B cells (Poisson rho 0.6, 0.9, 1.2 and Gamma rho 0.9). Statistic: maximum over the 4 cells, at B Gamma 0.9, raw 0.527977. Percent, rounded to an integer from the raw value: 52.7977 -> 53.'
+source = 'a1_stats.py:273-289 (Q1 "Share of shallow exits", summ :180-188) on ANLP, output a1_stats_out.md:61-64; equals summary.csv share_floor_mean'
+legacy = 0.527977
+
+[[n]]
+tex = "sections/results.tex"
+token = 435
+line = 131
+printed = '43'
+kind = "ref"
+ref = "results_main.coexit_shallow_share_b_min_pct"
+
+[[n]]
+tex = "sections/results.tex"
+token = 436
+line = 131
+printed = '72'
+kind = "ref"
+ref = "results_main.coexit_shallow_share_b_max_pct"
+
+[[n]]
+key = "results_lp.es_lp_start_paused_share_b_min_pct"
+tex = "sections/results.tex"
+token = 437
+line = 133
+printed = '47'
+kind = "data"
+module = "requests"
+definition = 'Lower end of "EdgeServing-LP started 47 to 75% of these requests while LLaMA was paused". SLP request logs, EdgeServing-LP, mix B. Measured requests = rows after the first n_warmup in arrival order. Every measured BERT or YOLO request with t_start_ns set is put in one start class at t_start_ns: (c) a LLaMA in-service segment is active; else (b) t_start_ns lies in a LLaMA pause interval [t_pause, t_resume); else (d) another BERT or YOLO segment is active; else (a) alone. Share = class (b) count / started requests, pooled over the 5 repeats of a cell. Statistic: minimum over the 4 mix B cells, at B 0.6, raw 939/1998 = 46.9970% (B 0.9 63.3, B 1.2 74.9, B Gamma 0.9 65.5). Percent, rounded to an integer from the raw value.'
+source = 'a2_requests.py:377-401 (Q1 start class :387-392) on SLP, output a2_requests_out.md:19-24 and :410 (fact 1)'
+legacy = 46.9970
+
+[[n]]
+key = "results_lp.es_lp_start_paused_share_b_max_pct"
+tex = "sections/results.tex"
+token = 438
+line = 133
+printed = '75'
+kind = "data"
+module = "requests"
+definition = 'Upper end of "47 to 75%". Start class (b) LLaMA paused share of EdgeServing-LP, as in results_lp.es_lp_start_paused_share_b_min_pct (started measured BERT and YOLO requests, pooled over 5 repeats per cell). Statistic: maximum over the 4 mix B cells, at B 1.2, raw 1498/1999 = 74.9375%. Percent, rounded to an integer from the raw value.'
+source = 'a2_requests.py:377-401 (Q1) on SLP, output a2_requests_out.md:54 and :410 (fact 1)'
+legacy = 74.9375
+
+[[n]]
+key = "results_lp.coexit_start_llama_run_share_b_min_pct"
+tex = "sections/results.tex"
+token = 439
+line = 133
+printed = '47'
+kind = "data"
+module = "requests"
+definition = 'Lower end of "CoExit started 47 to 74% of them while a LLaMA request ran". Start class (c) share of CoExit (a LLaMA in-service segment is active at t_start_ns of a started measured BERT or YOLO request; classes as in results_lp.es_lp_start_paused_share_b_min_pct), pooled over the 5 repeats per cell. Statistic: minimum over the 4 mix B cells, at B 0.6, raw 934/1999 = 46.7234% (B 0.9 62.3, B 1.2 74.4, B Gamma 0.9 69.9). Percent, rounded to an integer from the raw value.'
+source = 'a2_requests.py:377-401 (Q1) on the CoExit request logs (a2_requests.py:36-38), output a2_requests_out.md:35 and :410 (fact 1)'
+legacy = 46.7234
+
+[[n]]
+key = "results_lp.coexit_start_llama_run_share_b_max_pct"
+tex = "sections/results.tex"
+token = 440
+line = 133
+printed = '74'
+kind = "data"
+module = "requests"
+definition = 'Upper end of "47 to 74%". Start class (c) share of CoExit, as in results_lp.coexit_start_llama_run_share_b_min_pct. Statistic: maximum over the 4 mix B cells, at B 1.2, raw 1485/1995 = 74.4361%. Percent, rounded to an integer from the raw value.'
+source = 'a2_requests.py:377-401 (Q1), output a2_requests_out.md:65 and :410 (fact 1)'
+legacy = 74.4361
+
+[[n]]
+key = "results_lp.coexit_corun_shallow_share_b_min_pct"
+tex = "sections/results.tex"
+token = 441
+line = 133
+printed = '98.8'
+kind = "data"
+module = "requests"
+definition = 'Lower end of "98.8 to 99.5% of those used the shallow exit". CoExit, mix B, start class (c) requests (started measured BERT or YOLO request while a LLaMA segment was active): share whose run exit (exit of type_id) is the shallow exit of its family (EXIT_MENU floor: BERT 5, YOLO 1), pooled over the 5 repeats per cell. Statistic: minimum over the 4 mix B cells, at B 0.9, raw 1229/1244 = 98.7942% (B 0.6 99.25, B 1.2 99.33, B Gamma 0.9 99.46). Percent, 1 decimal from the raw value.'
+source = 'a2_requests.py:395-401 (Q1 shallow count v[1]) on the CoExit request logs, output a2_requests_out.md:35,50,65,80 (column Shallow %) and :411 (fact 2); counts from :393-396 (n class (c) minus at final exit)'
+legacy = 98.7942
+
+[[n]]
+key = "results_lp.coexit_corun_shallow_share_b_max_pct"
+tex = "sections/results.tex"
+token = 442
+line = 133
+printed = '99.5'
+kind = "data"
+module = "requests"
+definition = 'Upper end of "98.8 to 99.5%". Shallow-exit share of the CoExit start class (c) requests, as in results_lp.coexit_corun_shallow_share_b_min_pct. Statistic: maximum over the 4 mix B cells, at B Gamma 0.9, raw 1279/1286 = 99.4557%. Percent, 1 decimal from the raw value.'
+source = 'a2_requests.py:395-401 (Q1), output a2_requests_out.md:80 and :411 (fact 2)'
+legacy = 99.4557
+
+[[n]]
+key = "results_lp.coexit_corun_n"
+tex = "sections/results.tex"
+token = 443
+line = 133
+printed = '4949'
+kind = "data"
+module = "requests"
+definition = 'Of "Of these 4949 co-run requests". Count of CoExit start class (c) requests in mix B (measured BERT and YOLO requests that started while a LLaMA segment was active), pooled over the 4 mix B cells and 5 repeats: 934 + 1244 + 1485 + 1286 (BERT 2508, YOLO 2441). Integer count, no rounding.'
+source = 'a2_requests.py:403-417 (Q6, acc.q6 n) on the CoExit request logs, output a2_requests_out.md:397 and :420 (fact 11)'
+legacy = 4949
+
+[[n]]
+key = "results_lp.coexit_corun_n_final"
+tex = "sections/results.tex"
+token = 444
+line = 133
+printed = '39'
+kind = "data"
+module = "requests"
+definition = 'Of "only 39 ran to the final exit". Of the 4949 CoExit start class (c) requests of results_lp.coexit_corun_n, the count whose run exit is the final exit of its family (EXIT_MENU target: BERT 23, YOLO 5), pooled over 4 mix B cells and 5 repeats: 7 + 15 + 10 + 7 (BERT 20, YOLO 19). Integer count.'
+source = 'a2_requests.py:409-415 (Q6 final) on the CoExit request logs, output a2_requests_out.md:397 and :420 (fact 11)'
+legacy = 39
+
+[[n]]
+key = "results_lp.coexit_corun_n_final_on_time"
+tex = "sections/results.tex"
+token = 445
+line = 133
+printed = '11'
+kind = "data"
+module = "requests"
+definition = 'Of "and 11 of them met the deadline". Of the 39 final-exit requests of results_lp.coexit_corun_n_final, the count on time (outcome complete and t_done_ns <= t_deadline_ns), pooled over 4 mix B cells and 5 repeats: 2 + 5 + 3 + 1 (BERT 6, YOLO 5). Integer count.'
+source = 'a2_requests.py:409-412 (Q6 final_on, success() :312-314) on the CoExit request logs, output a2_requests_out.md:397,403-404 and :420 (fact 11)'
+legacy = 11
+
+[[n]]
+key = "results_lp.es_lp_llama_viol_b_min_pct"
+tex = "sections/results.tex"
+token = 446
+line = 135
+printed = '5.8'
+kind = "data"
+module = "lp"
+definition = 'Lower end of "EdgeServing-LP missed 5.8 to 19.3% of the LLaMA deadlines". EdgeServing-LP, violation ratio of the LLaMA requests (reps.csv family llama, slo_violation_ratio), mean over the 5 repeats per cell, in the 4 mix B cells (Poisson rho 0.6, 0.9, 1.2 and Gamma rho 0.9). Statistic: minimum over the 4 cells, at B 0.6, raw 0.058385 (B 0.9 0.115213, B 1.2 0.192978, B Gamma 0.9 0.166334). Percent, 1 decimal from the raw value.'
+source = 'a1_stats.py:273-289 (Q1 "Violation ratio, LLaMA") on ANLP, output a1_stats_out.md:97-100 and :400'
+legacy = 0.058385
+
+[[n]]
+key = "results_lp.es_lp_llama_viol_b_max_pct"
+tex = "sections/results.tex"
+token = 447
+line = 135
+printed = '19.3'
+kind = "data"
+module = "lp"
+definition = 'Upper end of "5.8 to 19.3%". EdgeServing-LP, LLaMA violation ratio (reps.csv family llama, slo_violation_ratio), mean over the 5 repeats per cell, in the 4 mix B cells. Statistic: maximum over the 4 cells, at B 1.2, raw 0.192978. Percent, 1 decimal from the raw value.'
+source = 'a1_stats.py:273-289 (Q1 "Violation ratio, LLaMA") on ANLP, output a1_stats_out.md:97-100 and :400'
+legacy = 0.192978
+
+[[n]]
+key = "results_lp.coexit_lp_llama_viol_b_min_pct"
+tex = "sections/results.tex"
+token = 448
+line = 135
+printed = '2.7'
+kind = "data"
+module = "lp"
+definition = 'Lower end of "CoExit-LP 2.7 to 11.1%" of the LLaMA deadlines missed. CoExit-LP, LLaMA violation ratio (reps.csv family llama, slo_violation_ratio), mean over the 5 repeats per cell, in the 4 mix B cells (Poisson rho 0.6, 0.9, 1.2 and Gamma rho 0.9). Statistic: minimum over the 4 cells, at B 0.6, raw 0.027417 (B 0.9 0.054572, B 1.2 0.111226, B Gamma 0.9 0.089770). Percent, 1 decimal from the raw value.'
+source = 'a1_stats.py:273-289 (Q1 "Violation ratio, LLaMA") on ANLP, output a1_stats_out.md:97-100 and :401'
+legacy = 0.027417
+
+[[n]]
+key = "results_lp.coexit_lp_llama_viol_b_max_pct"
+tex = "sections/results.tex"
+token = 449
+line = 135
+printed = '11.1'
+kind = "data"
+module = "lp"
+definition = 'Upper end of "CoExit-LP 2.7 to 11.1%". CoExit-LP, LLaMA violation ratio (reps.csv family llama, slo_violation_ratio), mean over the 5 repeats per cell, in the 4 mix B cells. Statistic: maximum over the 4 cells, at B 1.2, raw 0.111226. Percent, 1 decimal from the raw value.'
+source = 'a1_stats.py:273-289 (Q1 "Violation ratio, LLaMA") on ANLP, output a1_stats_out.md:97-100 and :401'
+legacy = 0.111226
+
+[[n]]
+key = "results_lp.coexit_llama_viol_b_min_pct"
+tex = "sections/results.tex"
+token = 450
+line = 135
+printed = '0.0'
+kind = "data"
+module = "lp"
+definition = 'Lower end of "CoExit 0.0 to 5.5%" of the LLaMA deadlines missed. CoExit, LLaMA violation ratio (reps.csv family llama, slo_violation_ratio), mean over the 5 repeats per cell, in the 4 mix B cells (Poisson rho 0.6, 0.9, 1.2 and Gamma rho 0.9). Statistic: minimum over the 4 cells, at B 0.6, raw 0.000000 (all 5 repeats 0; B 0.9 0.018187, B 1.2 0.032703, B Gamma 0.9 0.055263). Percent, 1 decimal from the raw value.'
+source = 'a1_stats.py:273-289 (Q1 "Violation ratio, LLaMA") on ANLP, output a1_stats_out.md:97-100 and :402'
+legacy = 0.0
+
+[[n]]
+key = "results_lp.coexit_llama_viol_b_max_pct"
+tex = "sections/results.tex"
+token = 451
+line = 135
+printed = '5.5'
+kind = "data"
+module = "lp"
+definition = 'Upper end of "CoExit 0.0 to 5.5%". CoExit, LLaMA violation ratio (reps.csv family llama, slo_violation_ratio), mean over the 5 repeats per cell, in the 4 mix B cells. Statistic: maximum over the 4 cells, at B Gamma 0.9, raw 0.055263. Percent, 1 decimal from the raw value.'
+source = 'a1_stats.py:273-289 (Q1 "Violation ratio, LLaMA") on ANLP, output a1_stats_out.md:97-100 and :402'
+legacy = 0.055263
+
+[[n]]
+key = "results_lp.es_lp_vs_es_llama_viol_b_min_pp"
+tex = "sections/results.tex"
+token = 452
+line = 135
+printed = '4.2'
+kind = "data"
+module = "lp"
+definition = 'Lower end of "EdgeServing-LP missed 4.2 to 11.1 points more LLaMA deadlines than EdgeServing". EdgeServing-LP minus EdgeServing, LLaMA violation ratio (reps.csv family llama, slo_violation_ratio) times 100, paired by seed over the 5 shared seeds, mean per cell, in the 4 mix B cells (Poisson rho 0.6, 0.9, 1.2 and Gamma rho 0.9). Statistic: minimum over the 4 cells, at B 0.6, raw 4.149828 points (B 0.9 6.868522, B 1.2 11.138529, B Gamma 0.9 6.377838). Rounded to 1 decimal from the raw value this gives 4.1, but the paper prints 4.2: a double rounding of the printed 4.150 (lp_paired_out.txt:223) or 4.15 (a1_stats_out.md:249). DISCREPANCIES candidate.'
+source = 'a1_stats.py:385-399 (Q3, pair edgeserving_lp - edgeserving, measure llama) on ANLP, output a1_stats_out.md:249-252 and :409; lp_paired.py:62-64 (paired, family llama), output lp_paired_out.txt:222-226'
+legacy = 4.149828
+
+[[n]]
+key = "results_lp.es_lp_vs_es_llama_viol_b_max_pp"
+tex = "sections/results.tex"
+token = 453
+line = 135
+printed = '11.1'
+kind = "data"
+module = "lp"
+definition = 'Upper end of "4.2 to 11.1 points more LLaMA deadlines". EdgeServing-LP minus EdgeServing, LLaMA violation ratio (reps.csv family llama, slo_violation_ratio) times 100, paired by seed over the 5 shared seeds, mean per cell, in the 4 mix B cells. Statistic: maximum over the 4 cells, at B 1.2, raw 11.138529 points. 1 decimal from the raw value. Not the same quantity as the 11.1 of results_lp.coexit_lp_llama_viol_b_max_pct.'
+source = 'a1_stats.py:385-399 (Q3, pair edgeserving_lp - edgeserving, measure llama) on ANLP, output a1_stats_out.md:249-252 and :409'
+legacy = 11.138529
+
+[[n]]
+tex = "sections/results.tex"
+token = 454
+line = 135
+printed = '0.6'
+kind = "ref"
+ref = "setup.rho_low"
+
+[[n]]
+key = "results_lp.coexit_vs_es_lp_llama_viol_b_min_pp"
+tex = "sections/results.tex"
+token = 455
+line = 135
+printed = '5.8'
+kind = "data"
+module = "lp"
+definition = 'Lower end of "CoExit ... missed 5.8 to 16.0 points fewer LLaMA deadlines than EdgeServing-LP". CoExit minus EdgeServing-LP, LLaMA violation ratio (reps.csv family llama, slo_violation_ratio) times 100, paired by seed over the 5 shared seeds, mean per cell, in the 4 mix B cells (Poisson rho 0.6, 0.9, 1.2 and Gamma rho 0.9). Statistic: smallest absolute mean difference over the 4 cells, at B 0.6, raw -5.838469 points. Printed as the absolute value, 1 decimal from the raw value. Same raw value as abstract.llama_viol_gain_min_pp, printed with a different string (6); a different string from the table cell -5.8.'
+source = 'a1_stats.py:385-399 (Q3, pair coexit - edgeserving_lp, measure llama) on ANLP, output a1_stats_out.md:257-260 and :411'
+legacy = -5.838469
+
+[[n]]
+key = "results_lp.coexit_vs_es_lp_llama_viol_b_max_pp"
+tex = "sections/results.tex"
+token = 456
+line = 135
+printed = '16.0'
+kind = "data"
+module = "lp"
+definition = 'Upper end of "5.8 to 16.0 points fewer LLaMA deadlines". CoExit minus EdgeServing-LP, LLaMA violation ratio (reps.csv family llama, slo_violation_ratio) times 100, paired by seed over the 5 shared seeds, mean per cell, in the 4 mix B cells. Statistic: largest absolute mean difference over the 4 cells, at B 1.2, raw -16.027453 points. Printed as the absolute value, 1 decimal from the raw value. Same raw value as abstract.llama_viol_gain_max_pp (16), a different string.'
+source = 'a1_stats.py:385-399 (Q3, pair coexit - edgeserving_lp, measure llama) on ANLP, output a1_stats_out.md:257-260 and :411'
+legacy = -16.027453
+
+[[n]]
+key = "results_lp.coexit_lp_start_paused_share_b_min_pct"
+tex = "sections/results.tex"
+token = 457
+line = 137
+printed = '47'
+kind = "data"
+module = "requests"
+definition = 'Lower end of "It started 47 to 73% of its BERT and YOLO requests while LLaMA was paused". Start class (b) share of CoExit-LP (t_start_ns of a started measured BERT or YOLO request lies in a LLaMA pause interval and no LLaMA segment is active; classes as in results_lp.es_lp_start_paused_share_b_min_pct), pooled over the 5 repeats per cell. Statistic: minimum over the 4 mix B cells, at B 0.6, raw 930/1996 = 46.5932% (B 0.9 62.2, B 1.2 73.1, B Gamma 0.9 64.6). Percent, rounded to an integer from the raw value.'
+source = 'a2_requests.py:377-401 (Q1) on SLP, output a2_requests_out.md:29 and :410 (fact 1)'
+legacy = 46.5932
+
+[[n]]
+key = "results_lp.coexit_lp_start_paused_share_b_max_pct"
+tex = "sections/results.tex"
+token = 458
+line = 137
+printed = '73'
+kind = "data"
+module = "requests"
+definition = 'Upper end of "47 to 73%". Start class (b) share of CoExit-LP, as in results_lp.coexit_lp_start_paused_share_b_min_pct. Statistic: maximum over the 4 mix B cells, at B 1.2, raw 1456/1991 = 73.1291%. Percent, rounded to an integer from the raw value.'
+source = 'a2_requests.py:377-401 (Q1) on SLP, output a2_requests_out.md:59 and :410 (fact 1)'
+legacy = 73.1291
+
+[[n]]
+key = "results_lp.coexit_lp_start_llama_run_share_b_min_pct"
+tex = "sections/results.tex"
+token = 459
+line = 137
+printed = '1.4'
+kind = "data"
+module = "requests"
+definition = 'Lower end of "only 1.4 to 6.1% while LLaMA ran". Start class (c) share of CoExit-LP (a LLaMA in-service segment is active at t_start_ns of a started measured BERT or YOLO request), pooled over the 5 repeats per cell. Statistic: minimum over the 4 mix B cells, at B 0.6, raw 28/1996 = 1.4028% (B 0.9 2.4, B 1.2 4.3, B Gamma 0.9 6.1). Percent, 1 decimal from the raw value.'
+source = 'a2_requests.py:377-401 (Q1) on SLP, output a2_requests_out.md:30 and :410 (fact 1)'
+legacy = 1.4028
+
+[[n]]
+key = "results_lp.coexit_lp_start_llama_run_share_b_max_pct"
+tex = "sections/results.tex"
+token = 460
+line = 137
+printed = '6.1'
+kind = "data"
+module = "requests"
+definition = 'Upper end of "1.4 to 6.1%". Start class (c) share of CoExit-LP, as in results_lp.coexit_lp_start_llama_run_share_b_min_pct. Statistic: maximum over the 4 mix B cells, at B Gamma 0.9, raw 111/1833 = 6.0556%. Percent, 1 decimal from the raw value.'
+source = 'a2_requests.py:377-401 (Q1) on SLP, output a2_requests_out.md:75 and :410 (fact 1)'
+legacy = 6.0556
+
+[[n]]
+key = "results_lp.coexit_lp_vs_coexit_depth_b_min"
+tex = "sections/results.tex"
+token = 461
+line = 137
+printed = '0.090'
+kind = "data"
+module = "lp"
+definition = 'Lower end of "Its depth was 0.090 to 0.163 higher than that of CoExit". CoExit-LP minus CoExit, mean normalized depth of all requests (reps.csv family all, mean_norm_depth), paired by seed over the 5 shared seeds, mean per cell, in the 4 mix B cells (Poisson rho 0.6, 0.9, 1.2 and Gamma rho 0.9). Statistic: minimum over the 4 cells, at B Gamma 0.9, raw 0.089982 (B 0.6 0.092573, B 0.9 0.129045, B 1.2 0.163200). 3 decimals from the raw value.'
+source = 'a1_stats.py:385-399 (Q3, pair coexit_lp - coexit, measure depth) on ANLP, output a1_stats_out.md:281-284 and :417'
+legacy = 0.089982
+
+[[n]]
+key = "results_lp.coexit_lp_vs_coexit_depth_b_max"
+tex = "sections/results.tex"
+token = 462
+line = 137
+printed = '0.163'
+kind = "data"
+module = "lp"
+definition = 'Upper end of "0.090 to 0.163 higher than that of CoExit". CoExit-LP minus CoExit, mean normalized depth of all requests (reps.csv family all, mean_norm_depth), paired by seed over the 5 shared seeds, mean per cell, in the 4 mix B cells. Statistic: maximum over the 4 cells, at B 1.2, raw 0.163200. 3 decimals from the raw value.'
+source = 'a1_stats.py:385-399 (Q3, pair coexit_lp - coexit, measure depth) on ANLP, output a1_stats_out.md:281-284 and :417'
+legacy = 0.1632
+
+[[n]]
+key = "results_lp.coexit_lp_vs_es_lp_depth_b_max_gap"
+tex = "sections/results.tex"
+token = 463
+line = 137
+printed = '0.026'
+kind = "data"
+module = "lp"
+definition = 'Of "at most 0.026 lower than that of EdgeServing-LP". CoExit-LP minus EdgeServing-LP, mean normalized depth of all requests (reps.csv family all, mean_norm_depth), paired by seed over the 5 shared seeds, mean per cell, in the 4 mix B cells (Poisson rho 0.6, 0.9, 1.2 and Gamma rho 0.9); all 4 means are negative. Statistic: largest absolute mean difference over the 4 cells, at B 0.9, raw -0.025527 (B 0.6 -0.014755, B 1.2 -0.014382, B Gamma 0.9 -0.016936). Printed as the absolute value, 3 decimals from the raw value.'
+source = 'a1_stats.py:385-399 (Q3, pair coexit_lp - edgeserving_lp, measure depth) on ANLP, output a1_stats_out.md:269-272 and :414'
+legacy = -0.025527
+
+[[n]]
+key = "results_lp.coexit_lp_equiv_bound_pp"
+tex = "sections/results.tex"
+token = 464
+line = 137
+printed = '5.9'
+kind = "data"
+module = "lp"
+definition = 'Of "the CIs rule out differences larger than 5.9 points". CoExit-LP minus EdgeServing-LP, violation ratio of all requests (reps.csv family all, slo_violation_ratio) times 100, paired by seed over the 5 shared seeds, in the 4 mix B cells (Poisson rho 0.6, 0.9, 1.2 and Gamma rho 0.9). Per cell the largest absolute bound of the 95% paired t CI, max(|lo95|, |hi95|); statistic: maximum over the 4 cells, at B Gamma 0.9 (its lower bound), raw 5.851713 points (B 0.6 0.923997, B 0.9 1.368448, B 1.2 5.207531). Rounded to 1 decimal from the raw value. Registry key; introduction.tex:23 ("within 5.9 points") refs it.'
+source = 'a1_stats.py:438-465 (Q4, row coexit_lp - edgeserving_lp viol MIXB :438) on ANLP, output a1_stats_out.md:313-316 and :419'
+legacy = 5.851713
+
+[[n]]
+key = "results_lp.coexit_lp_vs_es_lp_viol_gamma_pp"
+tex = "sections/results.tex"
+token = 465
+line = 137
+printed = '3.0'
+kind = "data"
+module = "lp"
+definition = 'Of "with 3.0 [0.2, 5.9] points fewer misses" under Gamma arrivals. CoExit-LP minus EdgeServing-LP, violation ratio of all requests (reps.csv family all, slo_violation_ratio) times 100, paired by seed over the 5 shared seeds, cell B Gamma rho 0.9 only. Statistic: mean of the 5 differences, raw -3.040000 points. Printed as fewer misses (sign flipped, EdgeServing-LP minus CoExit-LP), 1 decimal from the raw value.'
+source = 'a1_stats.py:385-399 (Q3, pair coexit_lp - edgeserving_lp, measure viol) on ANLP, output a1_stats_out.md:268; same row in Q4 a1_stats_out.md:316'
+legacy = -3.04
+
+[[n]]
+key = "results_lp.coexit_lp_vs_es_lp_viol_gamma_ci_lo_pp"
+tex = "sections/results.tex"
+token = 466
+line = 137
+printed = '0.2'
+kind = "data"
+module = "lp"
+definition = 'Lower bound of "[0.2, 5.9]". 95% paired t CI (t(0.975, 4) = 2.7764) of the difference of results_lp.coexit_lp_vs_es_lp_viol_gamma_pp, cell B Gamma rho 0.9, in fewer-misses orientation: lower bound = minus the upper bound hi95 of CoExit-LP minus EdgeServing-LP, raw hi95 -0.228287 points. 1 decimal from the raw value.'
+source = 'a1_stats.py:191-209 (paired, hi95) via Q3 :385-399 on ANLP, output a1_stats_out.md:268 ([-5.85, -0.23])'
+legacy = -0.228287
+
+[[n]]
+key = "results_lp.coexit_lp_vs_es_lp_viol_gamma_ci_hi_pp"
+tex = "sections/results.tex"
+token = 467
+line = 137
+printed = '5.9'
+kind = "data"
+module = "lp"
+definition = 'Upper bound of "[0.2, 5.9]". 95% paired t CI of the difference of results_lp.coexit_lp_vs_es_lp_viol_gamma_pp, cell B Gamma rho 0.9, in fewer-misses orientation: upper bound = minus the lower bound lo95 of CoExit-LP minus EdgeServing-LP, raw lo95 -5.851713 points. 1 decimal from the raw value. Same raw value and string as results_lp.coexit_lp_equiv_bound_pp, but a different quantity (one CI bound of one cell, not the maximum over cells), so its own key.'
+source = 'a1_stats.py:191-209 (paired, lo95) via Q3 :385-399 on ANLP, output a1_stats_out.md:268 ([-5.85, -0.23])'
+legacy = -5.851713
+
+[[n]]
+tex = "sections/results.tex"
+token = 468
+line = 143
+printed = '0.6'
+kind = "ref"
+ref = "setup.rho_low"
+
+[[n]]
+tex = "sections/results.tex"
+token = 469
+line = 143
+printed = '0.9'
+kind = "ref"
+ref = "setup.rho_mid"
+
+[[n]]
+tex = "sections/results.tex"
+token = 470
+line = 143
+printed = '1.2'
+kind = "ref"
+ref = "setup.rho_high"
+
+[[n]]
+tex = "sections/results.tex"
+token = 471
+line = 143
+printed = '0.9'
+kind = "ref"
+ref = "setup.rho_mid"
+
+[[n]]
+tex = "sections/results.tex"
+token = 472
+line = 143
+printed = '95'
+kind = "ref"
+ref = "setup.ci_level_pct"

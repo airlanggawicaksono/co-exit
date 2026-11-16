@@ -1,0 +1,217 @@
+# Golden numbers of sections/related.tex (part "related", tokens 0-23, lines 1-37).
+# Format: tests/golden/README.md. Every token is a cited number, a name or a layout value: no data or config entry.
+
+[[n]]
+key = "related.gandiva_packing_gain_max_pct"
+tex = "sections/related.tex"
+token = 0
+line = 6
+printed = '412'
+kind = "cited"
+definition = 'Largest throughput gain, in percent, that Gandiva reports when it packs small training jobs of low GPU utilization (8.7 percent) on one P40 GPU without MPS. Taken from gandiva18 Sec. 6.1, pp. 603-604, Table 1: "packing can provide significant gains of as much as 412%". Quote kept in R/idea/exp2_queue_or_run/paper_notes/related.md:79-82. Not computed by this repo.'
+source = 'gandiva18'
+
+[[n]]
+key = "related.gandiva_packing_loss_min_pct"
+tex = "sections/related.tex"
+token = 1
+line = 6
+printed = '11'
+kind = "cited"
+definition = 'Lower end, in percent, of the throughput loss that Gandiva reports when it packs image processing training jobs of high GPU utilization on one GPU without MPS. Taken from gandiva18 Sec. 6.1, pp. 603-604: "packing hurts performance by 11-13%". Quote kept in R/idea/exp2_queue_or_run/paper_notes/related.md:79-82. Not computed by this repo.'
+source = 'gandiva18'
+
+[[n]]
+key = "related.gandiva_packing_loss_max_pct"
+tex = "sections/related.tex"
+token = 2
+line = 6
+printed = '13'
+kind = "cited"
+definition = 'Upper end, in percent, of the same Gandiva throughput loss for packed training jobs of high GPU utilization (gandiva18 Sec. 6.1, pp. 603-604: "packing hurts performance by 11-13%"). Quote kept in R/idea/exp2_queue_or_run/paper_notes/related.md:79-82. Not computed by this repo.'
+source = 'gandiva18'
+
+[[n]]
+key = "related.gpu_a100"
+tex = "sections/related.tex"
+token = 3
+line = 6
+printed = '100'
+kind = "structural"
+definition = 'Model number of the NVIDIA A100 GPU (the token 00 of the name A100, printed 100). A hardware name, not a measured value. First print: the GPU of the nvtaskset evaluation (nvtaskset Sec. 6, p. 21:18). Later print: the A100 GPUs of Orca and FastServe (related.tex:9).'
+source = 'nvtaskset'
+
+[[n]]
+key = "related.model_gpt2"
+tex = "sections/related.tex"
+token = 4
+line = 9
+printed = '2'
+kind = "structural"
+definition = 'Version number of the language model name GPT-2 (the GPT-2 Small task with a key-value cache in the RTInfer evaluation, rtinfer26 Sec. 6.1). A model name, not a measured value. The hyphen of GPT-2 is part of the name, not a sign.'
+source = 'rtinfer26'
+
+[[n]]
+tex = "sections/related.tex"
+token = 5
+line = 9
+printed = '100'
+kind = "ref"
+ref = "related.gpu_a100"
+
+[[n]]
+key = "related.gpu_v100"
+tex = "sections/related.tex"
+token = 6
+line = 11
+printed = '100'
+kind = "structural"
+definition = 'Model number of the NVIDIA V100 server GPU (the token 00 of the name V100, printed 100). A hardware name, not a measured value. First print: the GPUs of Clockwork (arXiv 2006.02464). Later prints: the Clockwork, iGniter and REEF cells of the Embedded GPU column of Table tab:related-position.'
+source = 'clockwork'
+
+[[n]]
+key = "related.gpu_rtx3090"
+tex = "sections/related.tex"
+token = 7
+line = 11
+printed = '3090'
+kind = "structural"
+definition = 'Model number of the NVIDIA RTX 3090 GPU on which SEEB-GPU is evaluated (seeb: "We test SEEB-GPU on an RTX 3090 GPU"). A hardware name, not a measured value. Later print: the SEEB-GPU cell of the Embedded GPU column of Table tab:related-position.'
+source = 'seeb'
+
+[[n]]
+key = "related.tab_tabcolsep_pt"
+tex = "sections/related.tex"
+token = 8
+line = 15
+printed = '2.5'
+kind = "structural"
+definition = 'Column separation of Table tab:related-position, \setlength{\tabcolsep}{2.5pt}, in points. Layout only.'
+
+[[n]]
+key = "related.tab_col1_width_cm"
+tex = "sections/related.tex"
+token = 9
+line = 17
+printed = '1.7'
+kind = "structural"
+definition = 'Width of the first column (System) of Table tab:related-position, p{1.7cm}, in cm. Layout only.'
+
+[[n]]
+key = "related.tab_col_width_cm"
+tex = "sections/related.tex"
+token = 10
+line = 17
+printed = '1.45'
+kind = "structural"
+definition = 'Width of each of the seven criterion columns of Table tab:related-position, p{1.45cm}, in cm. Layout only. The six later p{1.45cm} tokens of the same tabular line are refs to this key. Width check in R/idea/exp2_queue_or_run/paper_notes/related.md:261-262 (1.7 cm + 7 x 1.45 cm + 7 x 5 pt = 370.9 pt).'
+
+[[n]]
+tex = "sections/related.tex"
+token = 11
+line = 17
+printed = '1.45'
+kind = "ref"
+ref = "related.tab_col_width_cm"
+
+[[n]]
+tex = "sections/related.tex"
+token = 12
+line = 17
+printed = '1.45'
+kind = "ref"
+ref = "related.tab_col_width_cm"
+
+[[n]]
+tex = "sections/related.tex"
+token = 13
+line = 17
+printed = '1.45'
+kind = "ref"
+ref = "related.tab_col_width_cm"
+
+[[n]]
+tex = "sections/related.tex"
+token = 14
+line = 17
+printed = '1.45'
+kind = "ref"
+ref = "related.tab_col_width_cm"
+
+[[n]]
+tex = "sections/related.tex"
+token = 15
+line = 17
+printed = '1.45'
+kind = "ref"
+ref = "related.tab_col_width_cm"
+
+[[n]]
+tex = "sections/related.tex"
+token = 16
+line = 17
+printed = '1.45'
+kind = "ref"
+ref = "related.tab_col_width_cm"
+
+[[n]]
+tex = "sections/related.tex"
+token = 17
+line = 21
+printed = '100'
+kind = "ref"
+ref = "related.gpu_v100"
+
+[[n]]
+key = "related.igniter_slo_percentile"
+tex = "sections/related.tex"
+token = 18
+line = 22
+printed = '99'
+kind = "cited"
+definition = 'Percentile of the latency target of iGniter, printed P99 (the token 9 of P99, printed 99). iGniter counts a violation when the 99th-percentile latency of an inference workload exceeds its latency SLO (ignite: "We define the P99 latency of an inference workload exceeding its latency SLO as a violation"; quote in R/idea/exp2_queue_or_run/notes/citecheck/CITECHECK_COEXIT.md:236). Not the 99th-percentile response time of our own runs in results.tex.'
+source = 'ignite'
+
+[[n]]
+tex = "sections/related.tex"
+token = 19
+line = 22
+printed = '100'
+kind = "ref"
+ref = "related.gpu_v100"
+
+[[n]]
+key = "related.gpu_rtx2080"
+tex = "sections/related.tex"
+token = 20
+line = 26
+printed = '2080'
+kind = "structural"
+definition = 'Model number of the NVIDIA RTX 2080 GPU of the ALERT evaluation (alert20 Table 1 "GPU ... RTX 2080"; quote in R/idea/exp2_queue_or_run/notes/citecheck/CITECHECK_COEXIT.md:230), printed in the ALERT cell of the Embedded GPU column of Table tab:related-position. A hardware name, not a measured value.'
+source = 'alert20'
+
+[[n]]
+tex = "sections/related.tex"
+token = 21
+line = 27
+printed = '3090'
+kind = "ref"
+ref = "related.gpu_rtx3090"
+
+[[n]]
+key = "related.gpu_mi50"
+tex = "sections/related.tex"
+token = 22
+line = 30
+printed = '50'
+kind = "structural"
+definition = 'Model number of the AMD Radeon Instinct MI50 GPU of the REEF evaluation (the token 0 of the name MI50, printed 50; reef Sec. 7.1, p. 548). A hardware name, not a measured value.'
+source = 'reef'
+
+[[n]]
+tex = "sections/related.tex"
+token = 23
+line = 30
+printed = '100'
+kind = "ref"
+ref = "related.gpu_v100"

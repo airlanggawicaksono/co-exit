@@ -1,0 +1,16 @@
+session_id,condition_id,method,mix,arrival,cv_a,rho,rep,seed,kept,reason,n_rows,n_error,screen_ok,gpu_lock_frac,emc_lock_frac,max_tj_c,min_mem_available_mb,p99_arrival_lag_ms,p99_dispatch_ms,wall_s
+session_run3dl_201,dl201_B_p_rho090_all_early_r0,all_early,B,poisson,1.0,0.9,0,20261022,1,,550,0,1,1.0,1.0,61.562,313.5234375,2.233746,0.932828,240.640164935
+session_run3dl_201,dl201_B_p_rho090_all_early_r1,all_early,B,poisson,1.0,0.9,1,20261023,1,,550,0,1,1.0,1.0,61.812,320.27734375,2.93979,0.898075,264.535479785
+session_run3dl_201,dl201_B_p_rho090_all_early_r2,all_early,B,poisson,1.0,0.9,2,20261024,1,,550,0,1,1.0,1.0,61.75,321.85546875,2.818924,0.922202,277.072350679
+session_run3dl_201,dl201_B_p_rho090_coexit_lp_r0,coexit_lp,B,poisson,1.0,0.9,0,20261022,1,,550,0,1,1.0,1.0,62.781,265.6796875,2.448017,1.401874,240.713705472
+session_run3dl_201,dl201_B_p_rho090_coexit_lp_r1,coexit_lp,B,poisson,1.0,0.9,1,20261023,1,,550,0,1,1.0,1.0,62.093,319.046875,2.669094,1.230051,265.567099517
+session_run3dl_201,dl201_B_p_rho090_coexit_lp_r2,coexit_lp,B,poisson,1.0,0.9,2,20261024,1,,550,0,1,1.0,1.0,63.281,322.01953125,2.458997,1.201219,278.113136287
+session_run3dl_201,dl201_B_p_rho090_coexit_r0,coexit,B,poisson,1.0,0.9,0,20261022,1,,550,0,1,1.0,1.0,63.125,301.63671875,2.289202,1.232616,240.704966651
+session_run3dl_201,dl201_B_p_rho090_coexit_r1,coexit,B,poisson,1.0,0.9,1,20261023,1,,550,0,1,1.0,1.0,63.156,311.578125,2.556053,1.279974,265.565752708
+session_run3dl_201,dl201_B_p_rho090_coexit_r2,coexit,B,poisson,1.0,0.9,2,20261024,1,,550,0,1,1.0,1.0,62.843,322.9375,2.754651,1.338759,278.072240883
+session_run3dl_201,dl201_B_p_rho090_edgeserving_lp_r0,edgeserving_lp,B,poisson,1.0,0.9,0,20261022,1,,550,0,1,1.0,1.0,63.187,295.734375,2.429061,1.111301,240.696050584
+session_run3dl_201,dl201_B_p_rho090_edgeserving_lp_r1,edgeserving_lp,B,poisson,1.0,0.9,1,20261023,1,,550,0,1,1.0,1.0,60.781,318.890625,2.734923,1.108671,265.565008707
+session_run3dl_201,dl201_B_p_rho090_edgeserving_lp_r2,edgeserving_lp,B,poisson,1.0,0.9,2,20261024,1,,550,0,1,1.0,1.0,63.0,321.43359375,2.547459,1.097215,278.114852137
+session_run3dl_201,dl201_B_p_rho090_edgeserving_r0,edgeserving,B,poisson,1.0,0.9,0,20261022,1,,550,0,1,1.0,1.0,62.531,310.31640625,2.353752,1.285769,240.697477386
+session_run3dl_201,dl201_B_p_rho090_edgeserving_r1,edgeserving,B,poisson,1.0,0.9,1,20261023,1,,550,0,1,1.0,1.0,60.281,319.06640625,2.803356,1.098878,265.561643335
+session_run3dl_201,dl201_B_p_rho090_edgeserving_r2,edgeserving,B,poisson,1.0,0.9,2,20261024,1,,550,0,1,1.0,1.0,62.187,318.7265625,2.712029,1.101472,278.0434501

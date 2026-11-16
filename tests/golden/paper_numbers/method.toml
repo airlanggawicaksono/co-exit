@@ -1,0 +1,444 @@
+# Golden numbers of paper/sections/method.tex (all lines, tokens 0-46). Format: tests/golden/README.md.
+# Written by agent CC-S03-method, 2026-11-16. Raw values: data/frozen/slowdown.json, a3_profiling_out.md,
+# RESULTS_RUN3_PROVENANCE.md (R = D:/earlyexit/EarlyExitMonoRepo, L = D:/earlyexit/coexit_legacy/7cd1616).
+
+# ---------------------------------------------------------------- line 10: caption of fig:coexit-overview
+
+[[n]]
+key = "method.step_1"
+tex = "sections/method.tex"
+token = 0
+line = 10
+printed = '1'
+kind = "structural"
+definition = "Step number 1 (queue head) of the seven-step CoExit workflow, first print (caption of fig:coexit-overview)."
+
+[[n]]
+key = "method.step_2"
+tex = "sections/method.tex"
+token = 1
+line = 10
+printed = '2'
+kind = "structural"
+definition = "Step number 2 (slowdown prediction) of the seven-step CoExit workflow, first print (caption of fig:coexit-overview)."
+
+[[n]]
+key = "method.step_3"
+tex = "sections/method.tex"
+token = 2
+line = 10
+printed = '3'
+kind = "structural"
+definition = "Step number 3 (co-running decision) of the seven-step CoExit workflow, first print (caption of fig:coexit-overview)."
+
+[[n]]
+key = "method.gate_threshold_one"
+tex = "sections/method.tex"
+token = 3
+line = 10
+printed = '1'
+kind = "structural"
+definition = "Constant 1 of the co-running threshold 1 + delta (system throughput of serial execution), first print (caption of fig:coexit-overview)."
+
+[[n]]
+tex = "sections/method.tex"
+token = 4
+line = 10
+printed = '1020'
+kind = "ref"
+ref = "setup.gpu_mhz"
+
+[[n]]
+key = "method.step_4"
+tex = "sections/method.tex"
+token = 5
+line = 10
+printed = '4'
+kind = "structural"
+definition = "Step number 4 (candidate decisions) of the seven-step CoExit workflow, first print (caption of fig:coexit-overview)."
+
+[[n]]
+key = "method.step_5"
+tex = "sections/method.tex"
+token = 6
+line = 10
+printed = '5'
+kind = "structural"
+definition = "Step number 5 (finish-time prediction) of the seven-step CoExit workflow, first print (caption of fig:coexit-overview)."
+
+[[n]]
+key = "method.step_6"
+tex = "sections/method.tex"
+token = 7
+line = 10
+printed = '6'
+kind = "structural"
+definition = "Step number 6 (deadline misses) of the seven-step CoExit workflow, first print (caption of fig:coexit-overview)."
+
+[[n]]
+key = "method.step_7"
+tex = "sections/method.tex"
+token = 8
+line = 10
+printed = '7'
+kind = "structural"
+definition = "Step number 7 (exit selection) of the seven-step CoExit workflow, first print (caption of fig:coexit-overview)."
+
+# ---------------------------------------------------------------- lines 17-24: Step 1, Step 2 and Eq. coexit-m1
+
+[[n]]
+tex = "sections/method.tex"
+token = 9
+line = 17
+printed = '1'
+kind = "ref"
+ref = "method.step_1"
+
+[[n]]
+tex = "sections/method.tex"
+token = 10
+line = 19
+printed = '2'
+kind = "ref"
+ref = "method.step_2"
+
+[[n]]
+key = "method.m1_solo_one"
+tex = "sections/method.tex"
+token = 11
+line = 21
+printed = '1'
+kind = "structural"
+definition = "Constant 1 of Eq. coexit-m1, s_t(A) = 1 + beta_m (|A| - 1): the slowdown of a request that runs alone."
+
+[[n]]
+key = "method.m1_corunner_one"
+tex = "sections/method.tex"
+token = 12
+line = 21
+printed = '1'
+kind = "structural"
+definition = "Constant 1 of |A| - 1 in Eq. coexit-m1: the number of other requests in the run set A. The minus is the subtraction operator, not a sign."
+
+[[n]]
+key = "method.loco_mdape_target_pct"
+tex = "sections/method.tex"
+token = 13
+line = 24
+printed = '10'
+kind = "config"
+module = "slowdown"
+definition = "Threshold of the slowdown-model selection rule, fixed before the fit, in percent. The rule selects the first of M1, M2, M3, M4lin, M4 (simplest first) whose leave-one-cell-out MdAPE of s_p50 over the training cells of the Run 1 profiling runs (all three clocks 612, 816, 1020 MHz) is at most 10 and below the MdAPE of the constant-throughput model M0. The same 10 % is the criterion of hypothesis H1. Integer, unit %."
+source = "L/exp2/model/slowdown.py:25 TARGET_MAPE = 10.0, used in select_model :341-346 and fit_select :380-389"
+legacy = 10.0
+
+[[n]]
+key = "method.heldout_mape_ridge_pct"
+tex = "sections/method.tex"
+token = 14
+line = 24
+printed = '4.5'
+kind = "data"
+module = "slowdown"
+definition = "Held-out MAPE (%) of the per-family ridge regression M4lin (features: type one-hot, GPU clock, U_A, n). Data: Run 1 profiling runs, corun.csv of data/frozen/run1_csv. Fit on every split == 'train' row of the three clocks (612, 816, 1020 MHz); evaluated on the 126 rows (request type x condition) of the 6 held-out co-run sets at the three clocks. Target s_p50 (median per-request slowdown of the type in the condition). MAPE = mean over the rows of 100 |pred - meas| / meas. One value, .1f from the raw 4.48658."
+source = "data/frozen/slowdown.json heldout_mape.M4lin (line 378); produced by L/exp2/model/slowdown.py evaluate_heldout :330-338 via fit_select :391-392; CC-anl REPORT.md:80"
+legacy = 4.48658271451187
+
+[[n]]
+tex = "sections/method.tex"
+token = 15
+line = 24
+printed = '5.3'
+kind = "ref"
+ref = "results_profiling.heldout_mape_m1_pct"
+
+[[n]]
+key = "method.min_fit_profiling_s_min"
+tex = "sections/method.tex"
+token = 16
+line = 24
+printed = '619'
+kind = "data"
+module = "slowdown"
+definition = "Profiling time per clock of the minimal fit design '8 triples, 1 repeat', minimum over the three profiled clocks. Per clock f: sum of the measured condition spans (t_mono_end - t_mono_start, with the 5 s settle, without server start-up and idle gaps) of the 8 co-run sets with one type per DNN, repeat 0, plus the median solo span of each of the 6 request types (one repeat). Kept conditions only (screen.csv kept == 1), Run 1 profiling sessions. Per clock: 797 s (612 MHz), 737 s (816 MHz), 619 s (1020 MHz). Minimum = 1020 MHz, unit s, .0f."
+source = "R/idea/exp2_queue_or_run/r1/a3_profiling.py Q5d design_cost :908-912, rows5d :915-940; a3_profiling_out.md:660 (1020 MHz row) and :691"
+legacy = "619 (printed .0f by a3_profiling.py; the raw float is not printed)"
+
+[[n]]
+key = "method.min_fit_profiling_s_max"
+tex = "sections/method.tex"
+token = 17
+line = 24
+printed = '797'
+kind = "data"
+module = "slowdown"
+definition = "Same profiling time per clock of the minimal fit design '8 triples, 1 repeat' (8 triples at repeat 0 plus the median solo span of the 6 types), maximum over the three profiled clocks: 797 s at 612 MHz. Unit s, .0f."
+source = "R/idea/exp2_queue_or_run/r1/a3_profiling.py Q5d design_cost :908-912, rows5d :915-940; a3_profiling_out.md:646 (612 MHz row) and :689"
+legacy = "797 (printed .0f by a3_profiling.py; the raw float is not printed)"
+
+[[n]]
+tex = "sections/method.tex"
+token = 18
+line = 24
+printed = '20'
+kind = "ref"
+ref = "setup.n_cosets"
+
+[[n]]
+tex = "sections/method.tex"
+token = 19
+line = 24
+printed = '3.05'
+kind = "ref"
+ref = "setup.profiling_wall_h"
+
+# ---------------------------------------------------------------- lines 26-34: co-running decision
+
+[[n]]
+tex = "sections/method.tex"
+token = 20
+line = 26
+printed = '3'
+kind = "ref"
+ref = "method.step_3"
+
+[[n]]
+tex = "sections/method.tex"
+token = 21
+line = 26
+printed = '1'
+kind = "ref"
+ref = "method.gate_threshold_one"
+
+[[n]]
+key = "method.gate_rate_one"
+tex = "sections/method.tex"
+token = 22
+line = 28
+printed = '1'
+kind = "structural"
+definition = "Numerator 1 of 1 / s_t(A') in Eq. gate: the work rate of one request relative to running alone."
+
+[[n]]
+tex = "sections/method.tex"
+token = 23
+line = 28
+printed = '1'
+kind = "ref"
+ref = "method.gate_threshold_one"
+
+[[n]]
+key = "method.gate_margin_delta"
+tex = "sections/method.tex"
+token = 24
+line = 32
+printed = '0.053'
+kind = "config"
+module = "slowdown"
+definition = "Margin delta of the co-running decision of CoExit and CoExit-LP (start r only if c_hat(A') >= 1 + delta), fixed in every main, preemption and deadline run, not tuned. Value = the held-out MAPE of the linear slowdown model M1 as a fraction: heldout_mape.M1 = 5.30481 % (126 rows of the 6 held-out co-run sets, three clocks) / 100 = 0.053048, .3f."
+source = "L/exp2/contracts.py:375 COEXIT_CAP_MARGIN = 0.053 (the slice brief cites :377), used as cap_margin in L/exp2/exits.py:67,73; value from data/frozen/slowdown.json heldout_mape.M1 (line 375) / 100; a3_profiling_out.md:680; RESULTS_RUN3_PROVENANCE.md:41"
+legacy = 0.053
+
+[[n]]
+tex = "sections/method.tex"
+token = 25
+line = 33
+printed = '1020'
+kind = "ref"
+ref = "setup.gpu_mhz"
+
+[[n]]
+key = "method.chat_bert_yolo"
+tex = "sections/method.tex"
+token = 26
+line = 33
+printed = '1.016'
+kind = "data"
+module = "slowdown"
+definition = "Predicted system throughput of the linear slowdown model M1 at 1020 MHz for the DNN set {BERT, YOLO}: c_hat(A) = sum over the DNNs m in A of 1 / (1 + beta_m (|A| - 1)), |A| = 2, beta from data/frozen/slowdown.json params.beta (bert|1020 = 1.038887, yolo|1020 = 0.903070). It depends on the DNNs only, so it holds for all 4 BERT-YOLO co-run sets. .3f from the raw 1.015931."
+source = "RESULTS_RUN3_PROVENANCE.md:480-490 (res6.py block K) and :45; data/frozen/slowdown.json params.beta; CC-anl REPORT.md:81"
+legacy = 1.0159306218417772
+
+[[n]]
+key = "method.chat_llama_sets_min"
+tex = "sections/method.tex"
+token = 27
+line = 33
+printed = '1.158'
+kind = "data"
+module = "slowdown"
+definition = "Minimum over the three DNN sets that contain LLaMA ({BERT, LLaMA}, {YOLO, LLaMA}, {BERT, YOLO, LLaMA}) of the M1 predicted system throughput c_hat(A) = sum over m in A of 1 / (1 + beta_m (|A| - 1)) at 1020 MHz, beta from data/frozen/slowdown.json params.beta. Values: BERT+LLaMA 1.157646, YOLO+LLaMA 1.192649, triple 1.181852. Minimum = BERT+LLaMA, .3f from the raw 1.157646."
+source = "RESULTS_RUN3_PROVENANCE.md:480-490 (res6.py block K) and :46; data/frozen/slowdown.json params.beta; CC-anl REPORT.md:81"
+legacy = 1.157646023613115
+
+[[n]]
+key = "method.chat_llama_sets_max"
+tex = "sections/method.tex"
+token = 28
+line = 33
+printed = '1.193'
+kind = "data"
+module = "slowdown"
+definition = "Maximum over the same three DNN sets with LLaMA of the M1 predicted system throughput c_hat(A) at 1020 MHz (beta from data/frozen/slowdown.json params.beta). Maximum = YOLO+LLaMA, .3f from the raw 1.192649."
+source = "RESULTS_RUN3_PROVENANCE.md:480-490 (res6.py block K) and :46; data/frozen/slowdown.json params.beta; CC-anl REPORT.md:81"
+legacy = 1.1926491060168187
+
+[[n]]
+key = "method.margin_same_decisions_min"
+tex = "sections/method.tex"
+token = 29
+line = 33
+printed = '0.016'
+kind = "data"
+module = "slowdown"
+definition = "Lower end of the range of margins delta that give the same 20 co-running decisions at 1020 MHz as delta = 0.053: c_hat(BERT+YOLO) - 1 = 0.015931 (any larger delta keeps BERT with YOLO serial). c_hat from M1 with beta of data/frozen/slowdown.json at 1020 MHz. .3f from the raw 0.015931."
+source = "RESULTS_RUN3_PROVENANCE.md:257 and :480-490 (res6.py block K); data/frozen/slowdown.json params.beta"
+legacy = 0.01593062184177718
+
+[[n]]
+key = "method.margin_same_decisions_max"
+tex = "sections/method.tex"
+token = 30
+line = 33
+printed = '0.158'
+kind = "data"
+module = "slowdown"
+definition = "Upper end of that range of margins: minimum over the three DNN sets with LLaMA of c_hat(A) - 1 = c_hat(BERT+LLaMA) - 1 = 0.157646 (up to this delta every set with LLaMA may co-run). c_hat from M1 with beta of data/frozen/slowdown.json at 1020 MHz. .3f from the raw 0.157646."
+source = "RESULTS_RUN3_PROVENANCE.md:257 and :480-490 (res6.py block K); data/frozen/slowdown.json params.beta"
+legacy = 0.15764602361311497
+
+[[n]]
+tex = "sections/method.tex"
+token = 31
+line = 34
+printed = '5'
+kind = "ref"
+ref = "method.step_5"
+
+[[n]]
+tex = "sections/method.tex"
+token = 32
+line = 34
+printed = '6'
+kind = "ref"
+ref = "method.step_6"
+
+[[n]]
+tex = "sections/method.tex"
+token = 33
+line = 34
+printed = '34'
+kind = "ref"
+ref = "results_rest.unrestricted_corun_share_a_pct"
+
+# ---------------------------------------------------------------- lines 36-52: candidate decisions and Eq. coexit-work
+
+[[n]]
+tex = "sections/method.tex"
+token = 34
+line = 36
+printed = '4'
+kind = "ref"
+ref = "method.step_4"
+
+[[n]]
+tex = "sections/method.tex"
+token = 35
+line = 36
+printed = '5'
+kind = "ref"
+ref = "method.step_5"
+
+[[n]]
+tex = "sections/method.tex"
+token = 36
+line = 44
+printed = '3'
+kind = "ref"
+ref = "method.step_3"
+
+[[n]]
+tex = "sections/method.tex"
+token = 37
+line = 47
+printed = '5'
+kind = "ref"
+ref = "method.step_5"
+
+[[n]]
+key = "method.work_floor_zero"
+tex = "sections/method.tex"
+token = 38
+line = 49
+printed = '0'
+kind = "structural"
+definition = "Constant 0 of max{0, ...} in Eq. coexit-work: the remaining solo work of a running request is never negative."
+
+[[n]]
+tex = "sections/method.tex"
+token = 39
+line = 52
+printed = '95'
+kind = "ref"
+ref = "setup.tau_percentile"
+
+[[n]]
+tex = "sections/method.tex"
+token = 40
+line = 52
+printed = '1020'
+kind = "ref"
+ref = "setup.gpu_mhz"
+
+[[n]]
+key = "method.omega_zero_coexit"
+tex = "sections/method.tex"
+token = 41
+line = 52
+printed = '0'
+kind = "structural"
+definition = "Constant 0 of omega_j = 0 in CoExit: CoExit never pauses a request, so its paused time is zero by definition."
+
+# ---------------------------------------------------------------- lines 55-68: Eq. coexit-progress, Step 6, Step 7
+
+[[n]]
+key = "method.progress_rate_one"
+tex = "sections/method.tex"
+token = 42
+line = 55
+printed = '1'
+kind = "structural"
+definition = "Numerator 1 of dw_j/dx = -1 / s_t(A(x)) in Eq. coexit-progress: solo work per second of a running request."
+
+[[n]]
+tex = "sections/method.tex"
+token = 43
+line = 61
+printed = '6'
+kind = "ref"
+ref = "method.step_6"
+
+[[n]]
+key = "method.indicator_one"
+tex = "sections/method.tex"
+token = 44
+line = 63
+printed = '1'
+kind = "structural"
+definition = "The bold 1 of the indicator function 1[.] in Eq. coexit-late (a symbol, not a value)."
+
+[[n]]
+tex = "sections/method.tex"
+token = 45
+line = 66
+printed = '1'
+kind = "ref"
+ref = "method.indicator_one"
+
+[[n]]
+tex = "sections/method.tex"
+token = 46
+line = 68
+printed = '7'
+kind = "ref"
+ref = "method.step_7"

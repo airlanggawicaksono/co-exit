@@ -1,0 +1,9 @@
+# Layer 2: NVIDIA Jetson Orin Nano Super in power mode MAXN_SUPER (the board of every legacy run).
+# Sources: legacy contracts.py:365-366 (EMC rates, power mode), plan_run2.py:32 (emc_mhz 3199.0), board/dryroot.py:50
+# (GPU levels of the fake board root; the real board lists them in devfreq available_frequencies).
+[device]
+name = "jetson_orin_nano_super"
+power_mode_id = 2
+power_mode_name = "MAXN_SUPER"
+emc_mhz = 3199.0
+gpu_levels_mhz = [306, 408, 510, 612, 714, 816, 918, 1020]

@@ -1,0 +1,228 @@
+# Golden numbers of sections/model.tex (part "model", tokens 0-22, lines 1-66).
+# Format: tests/golden/README.md. Equation constants are structural. 1020 and 0.1 ref the setup registry keys.
+
+[[n]]
+key = "model.exit_quality_final"
+tex = "sections/model.tex"
+token = 0
+line = 16
+printed = '1'
+kind = "structural"
+definition = 'Assumed exit quality credited to an on-time request at its final exit, the weight of n^max in Q(theta), Eq. (score). A constant of the score definition, not a setting of the runs.'
+
+[[n]]
+key = "model.theta_range_lo"
+tex = "sections/model.tex"
+token = 1
+line = 16
+printed = '0'
+kind = "structural"
+definition = 'Lower end of the interval [0,1] of the shallow-exit quality theta. Equation constant.'
+
+[[n]]
+key = "model.theta_range_hi"
+tex = "sections/model.tex"
+token = 2
+line = 16
+printed = '1'
+kind = "structural"
+definition = 'Upper end of the interval [0,1] of the shallow-exit quality theta. Equation constant.'
+
+[[n]]
+key = "model.depth_shallow_bert_llama"
+tex = "sections/model.tex"
+token = 3
+line = 21
+printed = '0.25'
+kind = "config"
+module = "setup"
+definition = 'Normalized depth of the shallow exit of BERT and of LLaMA (one printed number for two equal ratios): depth(family, shallow exit) / depth(family, final exit), with depth = backbone layers up to the exit = exit index + 1 for bert and llama. Shallow and final exits from EXIT_MENU (bert 5 and 23, llama 3 and 15); the final exit is also the last exit of EXIT_RANGE. BERT 6 / 24 = 0.25, LLaMA 4 / 16 = 0.25. No measured data. Printed .2f with trailing zeros stripped (figures._depth_text).'
+source = 'coexit_legacy/dfb57f0/exp2/contracts.py:578-585 (depth; 7cd1616 :576-583), EXIT_MENU contracts.py:375, EXIT_RANGE :337; ratio in coexit_legacy/dfb57f0/exp2/analyze/figures.py:198-208 (depth_ratio, _depth_text)'
+legacy = 0.25
+
+[[n]]
+key = "model.depth_shallow_yolo"
+tex = "sections/model.tex"
+token = 4
+line = 21
+printed = '0.41'
+kind = "config"
+module = "setup"
+definition = 'Normalized depth of the shallow exit of YOLO: depth(yolo, 1) / depth(yolo, 5), with depth(yolo, e) = YOLO_EXIT_MAX_DEPTH[e] + 1 blocks up to the exit (YOLO_EXIT_MAX_DEPTH 1 -> 8, 5 -> 21). Shallow exit 1 and final exit 5 from EXIT_MENU. 9 / 22 = 0.40909, printed .2f from this raw ratio. No measured data.'
+source = 'coexit_legacy/dfb57f0/exp2/contracts.py:578-585 (depth; 7cd1616 :576-583), YOLO_EXIT_MAX_DEPTH contracts.py:338, EXIT_MENU :375; ratio in coexit_legacy/dfb57f0/exp2/analyze/figures.py:198-208 (depth_ratio, _depth_text)'
+legacy = 0.4090909090909091
+
+[[n]]
+key = "model.slowdown_solo"
+tex = "sections/model.tex"
+token = 5
+line = 27
+printed = '1'
+kind = "structural"
+definition = 'Slowdown of a type alone, s_t({t}) = 1, Eq. (slowdown). Equation constant.'
+
+[[n]]
+key = "model.progress_rate_numerator"
+tex = "sections/model.tex"
+token = 6
+line = 30
+printed = '1'
+kind = "structural"
+definition = 'Numerator of the progress rate 1/s_t(A) (seconds of solo work per second). Equation constant.'
+
+[[n]]
+key = "model.capacity_numerator"
+tex = "sections/model.tex"
+token = 7
+line = 34
+printed = '1'
+kind = "structural"
+definition = 'Numerator of each term 1/s_t(A) of the system throughput c(A), Eq. (capacity). Equation constant.'
+
+[[n]]
+key = "model.capacity_serial"
+tex = "sections/model.tex"
+token = 8
+line = 37
+printed = '1'
+kind = "structural"
+definition = 'System throughput of serial execution (one second of solo work per second), the threshold of c(A) > 1. Equation constant.'
+
+[[n]]
+key = "model.progress_rate_y_numerator"
+tex = "sections/model.tex"
+token = 9
+line = 39
+printed = '1'
+kind = "structural"
+definition = 'Numerator of the progress rate y_t = 1/s_t(A). Equation constant.'
+
+[[n]]
+key = "model.bound_busy_budget"
+tex = "sections/model.tex"
+token = 10
+line = 41
+printed = '1'
+kind = "structural"
+definition = 'GPU busy-time budget of the throughput bound, sum u_t y_t <= 1, Eq. (bound). Equation constant.'
+
+[[n]]
+key = "model.bound_rate_lo"
+tex = "sections/model.tex"
+token = 11
+line = 41
+printed = '0'
+kind = "structural"
+definition = 'Lower limit of the progress rate, 0 <= y_t, in Eq. (bound). Equation constant.'
+
+[[n]]
+key = "model.bound_rate_hi"
+tex = "sections/model.tex"
+token = 12
+line = 41
+printed = '1'
+kind = "structural"
+definition = 'Upper limit of the progress rate, y_t <= 1 (at most solo speed), in Eq. (bound). Equation constant.'
+
+[[n]]
+tex = "sections/model.tex"
+token = 13
+line = 46
+printed = '1020'
+kind = "ref"
+ref = "setup.gpu_mhz"
+
+[[n]]
+key = "model.busy_llama_min"
+tex = "sections/model.tex"
+token = 14
+line = 46
+printed = '0.55'
+kind = "data"
+module = "capacity"
+definition = 'Smallest solo GPU busy fraction u of the two LLaMA types (llama:3, llama:15) at 1020 MHz, Run 1 profiling solo conditions. Per solo condition u = mean of gpu_load_permille / 1000 over the 1 Hz telemetry clock rows in [first t_admit, last t_done] of the non-warm-up requests; per type = mean over its 4 solo repeats at 1020 MHz (types.json u["1020"]). Minimum = llama:15 0.54551, printed .2f from this raw value.'
+source = 'coexit_legacy/7cd1616/exp2/model/build_types.py:50-54 (types.json u; data/frozen/types.json.gz); u per condition coexit_legacy/7cd1616/exp2/analyze/closed_loop.py:92-96, 206, 211; printed at .3f by R/idea/exp2_queue_or_run/r1/a3_profiling.py:1001-1004 (a3_profiling_out.md:683 "LLaMA-15 0.546")'
+legacy = 0.54550747632175
+
+[[n]]
+key = "model.busy_llama_max"
+tex = "sections/model.tex"
+token = 15
+line = 46
+printed = '0.58'
+kind = "data"
+module = "capacity"
+definition = 'Largest solo GPU busy fraction u of the two LLaMA types (llama:3, llama:15) at 1020 MHz, Run 1 profiling solo conditions, same u as model.busy_llama_min (mean over the 4 solo repeats, types.json u["1020"]). Maximum = llama:3 0.58356, printed .2f from this raw value.'
+source = 'coexit_legacy/7cd1616/exp2/model/build_types.py:50-54 (types.json u; data/frozen/types.json.gz); printed at .3f by R/idea/exp2_queue_or_run/r1/a3_profiling.py:1001-1004 (a3_profiling_out.md:683 "LLaMA-3 0.584")'
+legacy = 0.5835562169315001
+
+[[n]]
+key = "model.busy_bert_yolo_min"
+tex = "sections/model.tex"
+token = 16
+line = 46
+printed = '0.79'
+kind = "data"
+module = "capacity"
+definition = 'Smallest solo GPU busy fraction u of the four BERT and YOLO types (bert:5, bert:23, yolo:1, yolo:5) at 1020 MHz, Run 1 profiling solo conditions, same u as model.busy_llama_min (mean over the 4 solo repeats, types.json u["1020"]). Minimum = bert:5 0.79137, printed .2f from this raw value.'
+source = 'coexit_legacy/7cd1616/exp2/model/build_types.py:50-54 (types.json u; data/frozen/types.json.gz); printed at .3f by R/idea/exp2_queue_or_run/r1/a3_profiling.py:1001-1004 (a3_profiling_out.md:683 "BERT 0.791 to 0.927, YOLO 0.846 to 0.896")'
+legacy = 0.7913666666665
+
+[[n]]
+key = "model.busy_bert_yolo_max"
+tex = "sections/model.tex"
+token = 17
+line = 46
+printed = '0.93'
+kind = "data"
+module = "capacity"
+definition = 'Largest solo GPU busy fraction u of the four BERT and YOLO types (bert:5, bert:23, yolo:1, yolo:5) at 1020 MHz, Run 1 profiling solo conditions, same u as model.busy_llama_min (mean over the 4 solo repeats, types.json u["1020"]). Maximum = bert:23 0.92708, printed .2f from this raw value.'
+source = 'coexit_legacy/7cd1616/exp2/model/build_types.py:50-54 (types.json u; data/frozen/types.json.gz); printed at .3f by R/idea/exp2_queue_or_run/r1/a3_profiling.py:1001-1004 (a3_profiling_out.md:683 "BERT 0.791 to 0.927")'
+legacy = 0.9270764367815001
+
+[[n]]
+key = "model.violation_one"
+tex = "sections/model.tex"
+token = 18
+line = 59
+printed = '1'
+kind = "structural"
+definition = 'The 1 of V = 1 - Q(1): the violation ratio is one minus the on-time share, Eq. (model-metrics). Equation constant.'
+
+[[n]]
+key = "model.violation_theta_one"
+tex = "sections/model.tex"
+token = 19
+line = 59
+printed = '1'
+kind = "structural"
+definition = 'The argument theta = 1 of Q(1) in V = 1 - Q(1), Eq. (model-metrics). Equation constant.'
+
+[[n]]
+key = "model.mean_depth_numerator"
+tex = "sections/model.tex"
+token = 20
+line = 59
+printed = '1'
+kind = "structural"
+definition = 'Numerator of 1/N in the mean normalized depth, Eq. (model-metrics). Equation constant.'
+
+[[n]]
+key = "model.llama_shallow_solo_s"
+tex = "sections/model.tex"
+token = 21
+line = 63
+printed = '0.64'
+kind = "data"
+module = "setup"
+definition = 'Solo latency tau of the LLaMA shallow exit (llama:3) at 1020 MHz, in seconds: 95th percentile (nearest rank) of the Run 1 profiling requests that ran alone on the idle GPU (170 requests, types.json tau_s["1020"].p95 = 0.643941 s), printed .2f from this raw value. P95 is the solo latency of the paper (setup.tex:32). The same value prints as 0.644 in tab:setup-dnns (setup.tex:39), a different string.'
+source = 'coexit_legacy/7cd1616/exp2/model/build_types.py:42-47 (types.json tau_s p95; data/frozen/types.json.gz); the .2f print has no script (rounded by hand)'
+legacy = 0.643940808
+
+[[n]]
+tex = "sections/model.tex"
+token = 22
+line = 63
+printed = '0.1'
+kind = "ref"
+ref = "setup.deadline_short_s"

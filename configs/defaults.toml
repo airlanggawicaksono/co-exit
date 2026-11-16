@@ -1,0 +1,114 @@
+# Layer 1 of the experiment configuration: every knob value of the CoExit experiments lives here.
+# Merge order: defaults.toml -> device/<d>.toml -> experiments/<e>.toml -> --set a.b=v (tables merge, lists replace).
+# coexit.core.config.resolve validates the merged result once; a misspelt key or a wrong value is an error.
+# Sources are the legacy files of build 7cd1616 (D:\earlyexit\coexit_legacy\7cd1616\exp2).
+
+log_level = "INFO"
+
+# Canonical method order: exits.py:52-55 METHODS + ABLATIONS + LP_METHODS, without greedy_gate (dropped).
+# An experiment lists its methods in this order (plan_run3.py:121-127).
+method_order = [
+    "all_final", "all_early", "edgeserving", "greedy", "coexit", "coexit_nogate", "edgeserving_lp", "coexit_lp",
+]
+
+# plan_run2.py:32 SESSION (emc_mhz moved to the device file); server.py:340-345 (n_inputs, warmup, sync, input
+# seed); launch.sh:9 (watchdog); telemetry --hz 20 --clocks-hz 1 (contracts.py:183).
+[session]
+settle_s = 5.0
+idle_window_s = 30.0
+n_inputs = 32
+input_seed = 0
+preprocess = "per_request"
+warmup_iters = 20
+sync = "event"
+clocks_hz = 1.0
+power_hz = 20.0
+memory_watchdog_mb = 250
+
+# floor/target exits: contracts.py:373 EXIT_MENU. deadline_s: plan_run3.py:53 DEADLINES_S (scale 1.0).
+# revision and weights_sha256 are absent = not pinned (legacy).
+[families.bert]
+floor_exit = 5
+target_exit = 23
+deadline_s = 0.1
+model_id = "OpenMOSS-Team/elasticbert-large"   # fam_bert.py:26
+compile = "on"
+
+[families.llama]
+floor_exit = 3
+target_exit = 15
+deadline_s = 3.35
+model_id = "meta-llama/Llama-3.2-1B"           # fam_llama.py:21
+compile = "on"
+tokens = 32                                    # contracts.py:337 LLAMA_TOKENS
+prompt_tokens = 128                            # contracts.py:337 LLAMA_PROMPT_TOKENS
+
+[families.yolo]
+floor_exit = 1
+target_exit = 5
+deadline_s = 0.1
+model_id = "gelan-m-ee"                        # gelan-m.pt loaded into gelan-m-ee.yaml, fam_yolo.py:37-41
+compile = "on"
+
+# Mixes: coexit_pilot.py:66-67 MIXES. {type_id: probability}; the key order is the order of the arrival draw.
+[mixes.A]
+"bert:23" = 0.5
+"yolo:5" = 0.5
+
+[mixes.B]
+"llama:15" = 0.2
+"bert:23" = 0.4
+"yolo:5" = 0.4
+
+# Methods: exits.py:61-75 _ROWS; C = contracts.py:372 EDGESERVING_C; cap_margin = contracts.py:375
+# COEXIT_CAP_MARGIN (held-out MAPE of the slowdown model M1).
+[methods.all_final]
+rule = "target"
+
+[methods.all_early]
+rule = "floor"
+
+[methods.edgeserving]
+rule = "edgeserving"
+C = 10.0
+tau_stat = "p95"
+preempt_llama_at_token = false
+
+[methods.greedy]
+rule = "greedy"
+tau_stat = "p95"
+
+[methods.coexit]
+rule = "coexit"
+tau_stat = "p95"
+cap_margin = 0.053
+preempt_llama_at_token = false
+
+[methods.coexit_nogate]   # CoExit-Unrestricted: threshold 0, the gate never blocks
+rule = "coexit"
+tau_stat = "p95"
+cap_margin = -1.0
+preempt_llama_at_token = false
+
+[methods.edgeserving_lp]
+rule = "edgeserving"
+C = 10.0
+tau_stat = "p95"
+preempt_llama_at_token = true
+
+[methods.coexit_lp]
+rule = "coexit"
+tau_stat = "p95"
+cap_margin = 0.053
+preempt_llama_at_token = true
+
+# Shared values of every experiment of one kind. resolve() merges experiment_defaults.<kind> under [experiment]
+# (the experiment file wins). Open: plan_run3.py:54-57 (F_MHZ, N_REQUESTS, N_WARMUP, SEED), contracts.py:343
+# ORDER_SEED_OFFSET.
+[experiment_defaults.open]
+gpu_mhz = 1020
+n_requests = 550
+n_warmup = 50
+seed_base = 20261022
+order_seed_offset = 23
+condition_prefix = ""
