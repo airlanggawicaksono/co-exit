@@ -1,0 +1,25 @@
+# Layer 3: the v2 simulator pilot (legacy BK coexit_pilot_20261022_v2/meta.json "args", PLAN_v1 D6).
+# 3 deadline scales x 12 cells (mixes A, B poisson at 5 rhos + mix B gamma at 2 rhos) x 10 reps x 5 methods =
+# 1800 simulations, 6450 reps.csv rows and 645 summary.csv rows (the v2 board run, meta.json n_sims_total).
+# Build: python -m coexit plan configs/experiments/sim_pilot.toml --out <dir>   (writes <dir>/config.resolved.json)
+# Run:   python -m coexit.simrun <dir>/config.resolved.json --out <OUT>        (board; the laptop runs subsets only)
+# Mixes A and B and the deadlines at scale 1.0 (families.<f>.deadline_s) come from configs/defaults.toml.
+
+[experiment]
+kind = "sim"
+name = "sim_pilot"
+methods = ["all_final", "all_early", "edgeserving", "greedy", "coexit"]  # in defaults.toml method_order
+mixes = ["A", "B"]                     # poisson cells: every mix at every rho
+rhos = [0.3, 0.6, 0.9, 1.2, 1.5]
+gamma_mix = "B"                        # gamma cells: this mix at every gamma rho, cv_a = gamma_cv
+gamma_rhos = [0.9, 1.2]
+gamma_cv = 2.0
+deadline_scales = [0.75, 1.0, 1.5]     # deadline of a request = families.<f>.deadline_s x scale
+reps = 10                              # rep r uses seed + r for the arrivals and the simulator streams
+n_requests = 550
+n_warmup = 50
+seed = 20261022
+f_mhz = 1020                           # pinned GPU level; tau and the slowdowns are read at this level
+sample_slowdown = true                 # true: one measured sample per change of the co-run set; false: the median
+truth = "cells"                        # simulator truth: measured co-run cells, M1 for unmeasured sets
+cells_dir = "data/frozen/run1_csv"     # relative to the repository root

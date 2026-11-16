@@ -8,9 +8,12 @@ paper number. Phase 2 replaces the three p values by one (PLAN_v1 sec. 4h).
 |---|---|---|
 | mape | exp2/stats.py:52-59 (dfb57f0) | mean(abs(pred - meas) / abs(meas)) * 100, numpy |
 | holm | exp2/stats.py:283-295 (= a1_stats.py:128-135, dl_stats.py:98-102) | step-down, running max, cap 1 |
+| holm_thresholds | a1_stats.py:138-144 | alpha / (m - rank), rank = position in ascending p (stable) |
 | spearman | exp2/stats.py:298-323 | Pearson (np.corrcoef) on average ranks; None when n < 2 or constant |
 | p_two_sided_a1 | idea r1/a1_stats.py:49-93 | I_{df/(df+t^2)}(df/2, 1/2), NR betacf, tol 1e-15, 399 iterations, raises |
 | t_table_a1 | a1_stats.py:96-118 | {df: round(t, 4)} for df 1..29, t by 200 bisection steps on p_two_sided_a1 |
+| summ_a1 | a1_stats.py:180-188 | n, numpy mean, half-width t_table_a1(0.05)[n - 1] * std(ddof 1) / sqrt(n) |
+| paired_a1 | a1_stats.py:191-209 | paired t on the shared seeds: mean, sd, se, t, p_two_sided_a1, 95 % and 90 % CI |
 | p_one_sided_dl | idea r1/dl_stats.py:12-44 | betai with log(1 - x), betacf tol 3e-12, 299 iterations, no raise |
 | p_two_sided_rd7 | RESULTS_RUN3_PROVENANCE.md:820-826, :840 | 2 * (1 - CDF), CDF by Simpson's rule, 20000 steps |
 
@@ -25,12 +28,15 @@ import functools
 import math
 import types
 from collections.abc import Mapping, Sequence
+from typing import Any
 
 import numpy as np
 
 from coexit.core.stats import finite_floats
 
 _TINY = 1e-300
+ALPHA = 0.05
+"""Significance level of the Holm tests (a1_stats.py:27)."""
 
 
 def mape(pred: Sequence[float], meas: Sequence[float]) -> float:
@@ -64,6 +70,19 @@ def holm(pvals: Sequence[float]) -> list[float]:
     for rank, i in enumerate(sorted(range(m), key=lambda j: ps[j])):
         run = max(run, min(1.0, (m - rank) * ps[i]))
         out[i] = run
+    return out
+
+
+def holm_thresholds(pvals: Sequence[float], alpha: float = ALPHA) -> list[float]:
+    """Return the Holm threshold alpha / (m - rank) of each test in input order (a1_stats.py:138-144).
+
+    rank is the position of the p value in ascending order (stable sort, as holm).
+    """
+    ps = list(pvals)
+    m = len(ps)
+    out = [0.0] * m
+    for rank, i in enumerate(sorted(range(m), key=lambda j: ps[j])):
+        out[i] = alpha / (m - rank)
     return out
 
 
@@ -169,6 +188,60 @@ def t_table_a1(p2: float) -> Mapping[int, float]:
     a1 used p2 0.05 for the 95 % intervals (its T975) and p2 0.10 for the 90 % intervals (its T95).
     """
     return types.MappingProxyType({df: round(_t_crit_a1(p2, df), 4) for df in range(1, 30)})
+
+
+def summ_a1(x: Sequence[float] | None) -> dict[str, Any] | None:
+    """Return {"n", "mean", "hw"}: the mean and the 95 % half-width over repeats (a1_stats.py:180-188).
+
+    Pass the values in reps.csv row order (the pandas group order of a1) and an empty cell as NaN; numpy then
+    propagates NaN as in a1. hw is NaN for one value. None for None or empty input.
+
+    Raises:
+        KeyError: More than 30 values (the a1 table stops at df 29).
+    """
+    if x is None or len(x) == 0:
+        return None
+    a = np.asarray(x, float)
+    n = a.size
+    m = float(a.mean())
+    if n < 2:
+        return {"n": n, "mean": m, "hw": float("nan")}
+    return {"n": n, "mean": m, "hw": t_table_a1(0.05)[n - 1] * float(a.std(ddof=1)) / math.sqrt(n)}
+
+
+def paired_a1(sa: Mapping[Any, float], sb: Mapping[Any, float], scale: float) -> dict[str, Any]:
+    """Return the paired t statistics of scale * (a - b) over the shared seeds (a1_stats.py:191-209).
+
+    Zero spread gives t 0 (mean 0) or +-inf and p 1 or 0. The result keys are n, df, mean, sd, se, t, p, lo95,
+    hi95, lo90, hi90, excl0 (the 95 % interval excludes 0) and seeds; a1 also echoed a, b, cell, fam and col.
+
+    Args:
+        sa: {seed: value} of method a (a1: the reps.csv column indexed by seed; seeds as int).
+        sb: {seed: value} of method b.
+        scale: Factor of the difference (100.0 for percentage points, 1.0 for depth).
+
+    Raises:
+        ValueError: Fewer than 2 shared seeds (df 0 reaches math.lgamma(0), as in a1).
+        KeyError: More than 30 shared seeds (the a1 tables cover df 1..29).
+    """
+    seeds = sorted(set(sa) & set(sb))
+    d = scale * (np.asarray([sa[s] for s in seeds], float) - np.asarray([sb[s] for s in seeds], float))
+    n = d.size
+    df = n - 1
+    m = float(d.mean())
+    sd = float(d.std(ddof=1))
+    se = sd / math.sqrt(n)
+    if sd == 0.0:
+        t = 0.0 if m == 0.0 else math.copysign(math.inf, m)
+        p = 1.0 if m == 0.0 else 0.0
+    else:
+        t = m / se
+        p = p_two_sided_a1(abs(t), df)
+    h95, h90 = t_table_a1(0.05)[df] * se, t_table_a1(0.10)[df] * se
+    return {
+        "n": n, "df": df, "mean": m, "sd": sd, "se": se, "t": t, "p": p, "lo95": m - h95, "hi95": m + h95,
+        "lo90": m - h90, "hi90": m + h90, "excl0": (m - h95) > 0 or (m + h95) < 0, "seeds": seeds,
+    }  # fmt: skip
 
 
 # ----------------------------------------------------------------------------- dl_stats.py (one-sided)

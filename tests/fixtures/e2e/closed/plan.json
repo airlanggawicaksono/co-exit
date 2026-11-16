@@ -1,0 +1,119 @@
+{
+  "schema": "coexit.plan/1",
+  "kind": "closed",
+  "name": "e2e_closed",
+  "session": {
+    "settle_s": 0.0,
+    "idle_window_s": 0.2,
+    "n_inputs": 32,
+    "input_seed": 0,
+    "preprocess": "per_request",
+    "warmup_iters": 5,
+    "sync": "event",
+    "clocks_hz": 1.0,
+    "memory_watchdog_mb": 250,
+    "power_hz": 20.0
+  },
+  "families": {
+    "bert": {
+      "floor_exit": 5,
+      "target_exit": 23,
+      "deadline_s": 0.1,
+      "model_id": "OpenMOSS-Team/elasticbert-large",
+      "compile": "on",
+      "revision": null,
+      "weights_sha256": null,
+      "tokens": null,
+      "prompt_tokens": null
+    },
+    "yolo": {
+      "floor_exit": 1,
+      "target_exit": 5,
+      "deadline_s": 0.1,
+      "model_id": "gelan-m-ee",
+      "compile": "on",
+      "revision": null,
+      "weights_sha256": null,
+      "tokens": null,
+      "prompt_tokens": null
+    }
+  },
+  "exits": {
+    "bert": [
+      23
+    ],
+    "yolo": [
+      5
+    ]
+  },
+  "conditions": [
+    {
+      "condition_id": "idle_f1020",
+      "mode": "idle",
+      "arm": "pinned",
+      "gpu_mhz": 1020,
+      "duration_s": 0.5
+    },
+    {
+      "condition_id": "solo_bert-23_f1020_r0",
+      "mode": "closed",
+      "arm": "pinned",
+      "gpu_mhz": 1020,
+      "cell": [
+        "bert:23"
+      ],
+      "duration_s": 0.5,
+      "n_warmup": 1,
+      "split": "solo",
+      "repeat": 0
+    },
+    {
+      "condition_id": "solo_yolo-5_f1020_r0",
+      "mode": "closed",
+      "arm": "pinned",
+      "gpu_mhz": 1020,
+      "cell": [
+        "yolo:5"
+      ],
+      "duration_s": 0.5,
+      "n_warmup": 1,
+      "split": "solo",
+      "repeat": 0
+    },
+    {
+      "condition_id": "c001_f1020_r0",
+      "mode": "closed",
+      "arm": "pinned",
+      "gpu_mhz": 1020,
+      "cell": [
+        "bert:23",
+        "yolo:5"
+      ],
+      "duration_s": 0.5,
+      "n_warmup": 1,
+      "split": "train",
+      "repeat": 0
+    }
+  ],
+  "estimated_wall_s": 2.4,
+  "order_seed": null,
+  "inputs": {
+    "types_sha256": "efee085624b9a18b9639bb05a99d8eb8086cc9fc99f4c64f4d8f050dfa47dcc3",
+    "slowdown_sha256": "80b9eb5f7ed398398f762ef84cb9167e7e6910f2cb2e69be0dc4e1c4c3180e55",
+    "code": {
+      "bert": {
+        "revision": null,
+        "code_commit": null,
+        "code_sha256": null,
+        "weights_sha256": null
+      },
+      "yolo": {
+        "revision": null,
+        "code_commit": null,
+        "code_sha256": null,
+        "weights_sha256": null
+      }
+    }
+  },
+  "sha256": "260ff0e051bfc385a5fad0183cb2fe6b27ca464890fa22f4a383745c99b7dc2e"
+}
