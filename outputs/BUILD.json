@@ -1,0 +1,33 @@
+{
+  "inputs": {
+    "configs": "71e8c29c2c927d9a8c89be7b9c875c76ace4a5af39657f29f739d2318a16ab00",
+    "data/frozen": "ab5c94ba4f2534e666f5bbf58cf4b0723419776b2b884e0702c36e3f0ffe0c1c",
+    "data/raw/legacy_run1/SHA256SUMS": "b41bb19f199f25b31362f0b382a61ae67f674a880bdb39cee5a7bacace646cd8",
+    "data/raw/legacy_run1b/SHA256SUMS": "339113572fdb8a3a6ce31ef030091f885886dc81e0d71968157cf894de676721",
+    "data/raw/legacy_run1d/SHA256SUMS": "5736e80b431f0a287d80ad730cfb3be3d5202c43a4a558663f53c8dcbf125dac",
+    "data/raw/legacy_run1e/SHA256SUMS": "d4eda970895aefd30e7b210fb460341ecc84b11c4088a429b02f1f4ba94781f4",
+    "data/raw/legacy_run3/SHA256SUMS": "5844041fc13520cedee060283e3599a6802dcc8212794d1e78414b400c618ec5",
+    "data/raw/legacy_run3_nogate/SHA256SUMS": "c219be420c9dc95b22a725e4c3b1dd7f87da22caea129ec5403b5888d897036b",
+    "data/raw/legacy_run3dl_201/SHA256SUMS": "dc72879eee5a85910ebe5f78a9907a5d03d4107535a72010fe0bf4174c75e940",
+    "data/raw/legacy_run3dl_670/SHA256SUMS": "1c7ced01bda6a454d7541a2d03ee319be145616eb343702b14e6ad7b3fe30f88",
+    "data/raw/legacy_run3lp/SHA256SUMS": "ddb27ed2f355b13cdc39e38ae61588700313a6df7b3030b9246727099df97d5a",
+    "data/raw/legacy_run3x/SHA256SUMS": "34e72070c807ee688460dd72388e9db6b26b114142cd6df5cefb14f0c8eaaad1",
+    "outputs/derived/numbers/capacity.json": "d4dd38e525f92668270c11a316b52d53b37106f93b7782461bb1026ec464f319",
+    "outputs/derived/numbers/deadline.json": "c7443e4b6fe4dbd683fa5ed2c83c7185a46af77f7ab6ca7960956782618230d4",
+    "outputs/derived/numbers/lp.json": "dccfd087caeb149c6bd8ecd1063ccef1396795a9719bda35ef6bc69d6061102d",
+    "outputs/derived/numbers/main_prose.json": "b3cbbfb0980c5b9a7f5308916d43b7c0985209092b1ec90b2aa1603808aaf5e8",
+    "outputs/derived/numbers/main_table.json": "96f45678926830091cb74cdd41cee0d68d97e005fce3182c1dfc465e3ed2bd7a",
+    "outputs/derived/numbers/requests.json": "8a3c3ad0b437abf58c793420713211a64089d42322e6ef94af101e53a56edfdc",
+    "outputs/derived/numbers/setup.json": "1e276618e9c894e80c1175ca74928c6195fc1a004cd16f814bbe231c47b45f54",
+    "outputs/derived/numbers/slowdown.json": "5baf3b6cb6750cc48d205e97c9cdd227d3e32f4395926d7728cc7c546aab249a",
+    "outputs/derived/numbers/theta.json": "d7f6888a8aa6a5500a3f3a3d68de583489e8d0d0848ca496a6806d6253280aa2",
+    "src/coexit": "59374f5c7f9f6fe3ede1a703797754b561d0f9c2e27305ae507d1477c8a997b2"
+  },
+  "schema": "coexit.build/1",
+  "versions": {
+    "matplotlib": "3.11.1",
+    "numpy": "2.5.1",
+    "pydantic": "2.13.4",
+    "python": "3.13.13"
+  }
+}

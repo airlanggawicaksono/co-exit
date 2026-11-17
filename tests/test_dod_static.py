@@ -511,7 +511,9 @@ SECRET_PATTERNS = {
     "email": re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}"),
     "home path": re.compile(r"/home/[a-z_][a-z0-9_-]*"),  # board user names (minor 17: session.json)
 }
-SECRET_SKIP = frozenset({"tools/dod/allow.toml"})  # it quotes the allowed texts themselves
+# allow.toml quotes the allowed texts themselves; numbers.tex is generated and its cxn@<key> macro names
+# match the email regex (keys validated against the golden set by texout).
+SECRET_SKIP = frozenset({"tools/dod/allow.toml", "paper/numbers.tex"})
 BINARY_SUFFIXES = (".gz", ".pdf", ".png", ".jpg", ".zip", ".pt")
 
 

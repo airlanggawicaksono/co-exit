@@ -1,0 +1,29 @@
+part,item,value
+gpu_mhz,open,1020
+beta,bert,1.0388865839628736
+beta,yolo,0.9030696150675861
+beta,llama,0.4988408252218888
+deadline_s,bert,0.1
+deadline_s,yolo,0.1
+deadline_s,llama,3.35
+margin,coexit,0.053
+throughput,bert+yolo,1.0159306218417772
+allowed,bert+yolo,0
+throughput,bert+llama,1.157646023613115
+allowed,bert+llama,1
+throughput,yolo+llama,1.1926491060168187
+allowed,yolo+llama,1
+tau_p95_s,bert:5,0.022690272
+tau_p95_s,bert:23,0.077448242
+finish_ms,pause + final,89.448242
+misses,pause + final,0
+finish_ms,co-run final,157.90818156530992
+misses,co-run final,1
+finish_ms,pause + shallow,34.690272
+misses,pause + shallow,0
+finish_ms,co-run shallow,46.262891167268435
+misses,co-run shallow,0
+finish_ms,wait,872.690272
+misses,wait,1
+selected,coexit,co-run shallow
+selected,coexit_lp,pause + final

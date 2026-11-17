@@ -7,3 +7,7 @@ power_mode_id = 2
 power_mode_name = "MAXN_SUPER"
 emc_mhz = 3199.0
 gpu_levels_mhz = [306, 408, 510, 612, 714, 816, 918, 1020]
+# Board model and OS of every legacy run (prose of OLD exp2/frozen/run2/ANALYSIS_PLAN.md:9: "Jetson Orin
+# Nano 8 GB", "JetPack R36.5"); neither is recorded in the session metadata.
+memory_gb = 8
+l4t_release = "R36.5"

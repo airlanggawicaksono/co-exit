@@ -11,12 +11,18 @@ flushed every 5 s and on exit.
 |---|---|---|
 | clocks.csv | --clocks-hz | CLOCKS_COLS, then temp_<zone>_mc sorted (GPU and EMC clocks, memory, swap, faults) |
 | power.csv | --hz | POWER_COLS; not imported by the analysis (PLAN_v1 O5) |
-| meta.json | start and exit | schema coexit.telemetry_meta/1: rail, rates, devfreq, EMC source, zones, boot_id |
+| meta.json | start and exit | JSON list, one coexit.telemetry_meta/1 entry per attempt (rail, rates, zones, ...) |
+
+A resumed run starts the sampler again in the same directory. It never overwrites an earlier attempt: a CSV that
+exists and is not empty must have the same header, and the new rows are appended without a second header. A
+different header is refused (exit code 2) before any file is written. A partial last row of a killed attempt
+is cut off. Each meta.json entry holds its ``attempt`` index and ``first_row``: the index of its first data row
+in each CSV, so the analysis can split the rows per attempt.
 
 The VDD_IN channel is found by its label, never by its position. EMC comes from tegrastats, which prints EMC_FREQ
 only for root on JetPack 6, so a non-root sampler runs ``sudo -n tegrastats``. Without a sudoers line for it
 the emc_mhz column stays empty and one warning is logged. Events go to stderr (the nohup log), one text line each.
-Exit codes: 0 done, 2 usage error or VDD_IN not found. Standard library only (Python 3.10).
+Exit codes: 0 done, 2 usage error, VDD_IN not found or a refused earlier file. Standard library only (3.10).
 Ported from the legacy exp2/board/telemetry.py of build 7cd1616 (:1-426): same columns and meta keys.
 """
 
@@ -26,6 +32,7 @@ import argparse
 import contextlib
 import csv
 import io
+import json
 import logging
 import os
 import re
@@ -188,6 +195,47 @@ def _next_wait(next_tick: int, period: int, now: int, deadline: int | None) -> t
     return next_tick, max(wait, 0)
 
 
+def _resume_point(path: Path, header: Sequence[str]) -> tuple[int, int] | None:
+    """Return None for an absent or empty CSV, else (complete data rows, bytes up to the last complete row).
+
+    Raises:
+        TelemetryError: The file of an earlier attempt holds other columns (or no complete header line).
+    """
+    if not path.is_file() or path.stat().st_size == 0:
+        return None
+    with open(path, "rb") as fh:
+        head = fh.readline()
+        rows, good = 0, len(head)
+        for line in fh:
+            if not line.endswith(b"\n"):
+                break
+            rows, good = rows + 1, good + len(line)
+    got = next(csv.reader([head.decode("utf-8", "replace")]), [])
+    if not head.endswith(b"\n") or got != list(header):
+        raise TelemetryError(
+            f"{path} of an earlier attempt holds the columns {got}, this attempt writes {list(header)}; "
+            "refusing to append (move the file away to start a new one)"
+        )
+    return rows, good
+
+
+def _prior_attempts(path: Path) -> list[Any]:
+    """Return the attempt entries of an existing meta.json (a JSON list), or [] when there is none.
+
+    Raises:
+        TelemetryError: meta.json exists but is not a JSON list.
+    """
+    if not path.is_file():
+        return []
+    try:
+        prior = json.loads(path.read_text(encoding="utf-8"))
+    except ValueError as exc:
+        raise TelemetryError(f"{path} is not JSON ({exc}); refusing to append") from exc
+    if not isinstance(prior, list):
+        raise TelemetryError(f"{path} is not a JSON list of attempts; refusing to append")
+    return prior
+
+
 class Telemetry:
     """The sampler. hz None = no power sampler; the loop then ticks at clocks_hz."""
 
@@ -211,6 +259,8 @@ class Telemetry:
         self._n = 0
         self._t_first: int | None = None
         self._t_last: int | None = None
+        self._prior: list[Any] = []
+        self._first_row: dict[str, int] = {}
 
     # ---- control
     def request_stop(self, reason: str) -> None:
@@ -322,12 +372,14 @@ class Telemetry:
 
     # ---- meta
     def _write_meta(self) -> None:
-        """Write meta.json atomically at start and at exit, so the file on disk is always complete."""
+        """Write meta.json atomically at start and at exit: the earlier attempts, then this one."""
         achieved = 0.0
         if self._n >= 2 and self._t_last > self._t_first:
             achieved = (self._n - 1) / ((self._t_last - self._t_first) / 1e9)
         meta = {
             "schema": SCHEMA,
+            "attempt": len(self._prior),
+            "first_row": self._first_row,
             "vdd_in": None if self.rail is None else self.rail.meta(),
             "target_hz": _num(self.hz),
             "achieved_hz": achieved,
@@ -340,22 +392,52 @@ class Telemetry:
             "t_wall_start_ns": self.t_wall_start,
             "n_rows": self._n,
         }
-        write_json_atomic(self.out / "meta.json", meta)
+        write_json_atomic(self.out / "meta.json", [*self._prior, meta])
 
-    # ---- main loop
-    def _open_csv(self, stack: contextlib.ExitStack, name: str, header: Sequence[str]) -> Any:
-        fh = stack.enter_context(open(self.out / name, "w", encoding="utf-8", newline=""))  # noqa: SIM115 - the stack closes it
+    # ---- files of earlier attempts and the main loop
+    def _headers(self) -> dict[str, list[str]]:
+        headers = {"clocks.csv": [*CLOCKS_COLS, *(c for c, _, _ in self.zones)]}
+        if self.rail is not None:
+            headers["power.csv"] = list(POWER_COLS)
+        return headers
+
+    def _prepare(self) -> dict[str, bool]:
+        """Check every file of an earlier attempt before anything is written; return {csv: append}.
+
+        A partial last row (the sampler was killed in the middle of a write) is cut off, with a warning.
+
+        Raises:
+            TelemetryError: A CSV holds other columns, or meta.json is not a JSON list of attempts.
+        """
+        points = {name: _resume_point(self.out / name, header) for name, header in self._headers().items()}
+        self._prior = _prior_attempts(self.out / "meta.json")
+        for name, point in points.items():
+            path = self.out / name
+            if point is not None and path.stat().st_size > point[1]:
+                self._warn_once(
+                    name, f"{path}: cut a partial last row of {path.stat().st_size - point[1]} bytes"
+                )
+                with open(path, "r+b") as fh:
+                    fh.truncate(point[1])
+        self._first_row = {name: 0 if point is None else point[0] for name, point in points.items()}
+        return {name: point is not None for name, point in points.items()}
+
+    def _open_csv(self, stack: contextlib.ExitStack, name: str, append: bool) -> Any:
+        """Open one CSV for appending; a new file gets the header first."""
+        fh = stack.enter_context(open(self.out / name, "a", encoding="utf-8", newline=""))  # noqa: SIM115 - the stack closes it
         self._files.append(fh)
         writer = csv.writer(fh, lineterminator="\n")
-        writer.writerow(header)
-        fh.flush()
+        if not append:
+            writer.writerow(self._headers()[name])
+            fh.flush()
         return writer
 
     def run(self, duration_s: float | None = None) -> int:
         """Sample until stopped or until duration_s has passed; return the number of power rows.
 
         Raises:
-            TelemetryError: hz is set and no VDD_IN rail exists (raised before any file is created).
+            TelemetryError: hz is set and no VDD_IN rail exists, or a file of an earlier attempt does not fit
+                (both raised before any file is written).
         """
         self.rail = None if self.hz is None else find_vdd_in(self.root)
         self.gpu_dir, self.gpu_load = _find_gpu(self.root)
@@ -363,16 +445,17 @@ class Telemetry:
             self._warn_once("gpu", "no GPU devfreq node found; gpu_* columns stay empty")
         self.zones = _find_zones(self.root)
         self.out.mkdir(parents=True, exist_ok=True)
+        append = self._prepare()
         self.t_mono_start, self.t_wall_start = time.monotonic_ns(), time.time_ns()
         self._write_meta()
         rail = None if self.rail is None else f"{self.rail.board_path} in{self.rail.channel}"
-        fields = {"vdd_in": rail, "hz": self.hz, "clocks_hz": self.clocks_hz}
-        log.info("telemetry_start", extra={"fields": fields})
+        fields = {"vdd_in": rail, "hz": self.hz, "clocks_hz": self.clocks_hz, "attempt": len(self._prior)}
+        log.info("telemetry_start", extra={"fields": {**fields, "first_row": self._first_row}})
         self._start_tegrastats()
         try:
             with contextlib.ExitStack() as stack:
-                clocks = self._open_csv(stack, "clocks.csv", [*CLOCKS_COLS, *(c for c, _, _ in self.zones)])
-                power = None if self.rail is None else self._open_csv(stack, "power.csv", POWER_COLS)
+                clocks = self._open_csv(stack, "clocks.csv", append["clocks.csv"])
+                power = None if self.rail is None else self._open_csv(stack, "power.csv", append["power.csv"])
                 self._loop(power, clocks, duration_s)
         finally:
             self._stop_tegrastats()
@@ -454,7 +537,7 @@ def _tegrastats_argv(clocks_hz: float) -> list[str] | None:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """Run the sampler CLI; return the exit code (0 done, 2 VDD_IN not found)."""
+    """Run the sampler CLI; return the exit code (0 done, 2 VDD_IN not found or a refused earlier file)."""
     args = _parser().parse_args(argv)
     console = logging.StreamHandler(sys.stderr)
     console.setFormatter(TextFormatter())

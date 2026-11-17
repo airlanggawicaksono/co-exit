@@ -138,8 +138,17 @@ _BOARD_FILES = ("runs", "reps", "summary", "lp")
 # numbers module -> inputs (PLAN_v1 sec. 4a, v1.1 A4: raw sets only for the modules that read raw rows).
 _NUMBERS: dict[str, tuple[str, ...]] = {
     "slowdown": ("set:profiling", *_derived("profiling"), _FROZEN),
-    "capacity": ("set:profiling", *_derived("profiling")),
-    "setup": (*_derived("profiling", "main", "dl201", "dl670"), _FROZEN),
+    "capacity": (*_derived("profiling"), _FROZEN),
+    "setup": (
+        "set:profiling",
+        "set:main",
+        "set:dl201",
+        "set:dl670",
+        *_derived("profiling", "main", "dl201", "dl670"),
+        _FROZEN,
+        "src/coexit/board/families/bert.py",
+        "src/coexit/board/families/yolo.py",
+    ),
     "main_table": _derived("main"),
     "main_prose": ("set:main", *_derived("main")),
     "requests": ("set:main", _FROZEN),
@@ -148,15 +157,22 @@ _NUMBERS: dict[str, tuple[str, ...]] = {
     "theta": ("set:main", *_derived("main")),
 }
 _NUMBERS_EXTRA = {"theta": (f"{DERIVED}/theta/theta_sensitivity.csv",)}
+_PROFILING_PY = "src/coexit/analysis/profiling.py"
+# Analysis modules a step imports beyond load/stats/ingest (G3 hand-backs), covered by its code stamp.
+_NUMBERS_HELPERS = {
+    "slowdown": (_PROFILING_PY, "src/coexit/analysis/slowdown_fit.py", "src/coexit/analysis/mlp.py"),
+    "setup": (_PROFILING_PY,),
+}
 # figures module -> (figure names, inputs) (v1.1 minor 9).
 _FIGURES: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "slowdown": (("fig_slowdown_fit", "fig_slowdown_sets"), (*_derived("profiling"), _FROZEN)),
     "capacity": (("fig_capacity",), _derived("profiling")),
     "main_runs": (("fig_run3_main", "fig_tradeoff"), _derived("main")),
     "lp_case": (("fig_lp_case",), ("set:dl201",)),
-    "theta": (("fig_run3_theta",), ("set:main", *_derived("main", "theta"))),
+    "theta": (("fig_run3_theta",), _derived("theta")),
     "overview": (("fig_coexit_overview",), (_FROZEN,)),
 }
+_FIGURES_HELPERS = {"slowdown": ("src/coexit/analysis/figures/capacity.py",)}
 
 STEPS: tuple[Step, ...] = (
     _step("profiling", "profiling", ["set:profiling"], _PROF_CSV),
@@ -173,7 +189,13 @@ STEPS: tuple[Step, ...] = (
         for s in ("main", "dl201", "dl670")
     ),
     *(
-        _step(f"numbers_{m}", f"numbers.{m}", ins, [_numbers_out(m), *_NUMBERS_EXTRA.get(m, ())])
+        _step(
+            f"numbers_{m}",
+            f"numbers.{m}",
+            ins,
+            [_numbers_out(m), *_NUMBERS_EXTRA.get(m, ())],
+            _NUMBERS_HELPERS.get(m, ()),
+        )
         for m, ins in _NUMBERS.items()
     ),
     *(
@@ -182,14 +204,14 @@ STEPS: tuple[Step, ...] = (
             f"figures.{m}",
             ins,
             [p for f in figs for p in (f"paper/figs/{f}.pdf", f"outputs/figdata/{f}.csv")],
-            [_STYLE],
+            [_STYLE, *_FIGURES_HELPERS.get(m, ())],
         )
         for m, (figs, ins) in _FIGURES.items()
     ),
     _step(
         "texout",
         "texout",
-        [*_derived("numbers"), "src/coexit", "data/raw", _FROZEN],
+        [*_derived("numbers"), "tests/golden/paper_numbers", "src/coexit", "data/raw", _FROZEN],
         ["paper/numbers.tex", "outputs/BUILD.json"],
     ),
 )

@@ -4,7 +4,7 @@
     "name": "jetson_orin_nano_super",
     "power_mode_id": 2,
     "power_mode_name": "MAXN_SUPER",
-    "emc_mhz": 3199.0,
+    "emc_mhz": 3199.0, "memory_gb": 8, "l4t_release": "R36.5",
     "gpu_levels_mhz": [
       306,
       408,

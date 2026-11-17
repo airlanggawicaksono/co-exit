@@ -86,6 +86,10 @@ class DeviceConfig(Frozen):
     """EMC rate locked for every condition; one of EMC_LOCKABLE_MHZ."""
     gpu_levels_mhz: Annotated[tuple[PositiveInt, ...], Field(min_length=1)]
     """GPU levels the board offers, strictly ascending."""
+    memory_gb: PositiveInt
+    """Shared LPDDR5 memory of the board, in GB."""
+    l4t_release: str
+    """Jetson Linux (L4T) release of the board, "R<major>.<minor>"."""
 
     @model_validator(mode="after")
     def _check(self) -> DeviceConfig:

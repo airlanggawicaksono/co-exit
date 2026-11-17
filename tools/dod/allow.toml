@@ -20,6 +20,7 @@
 "tests/golden/legacy/sim_v2/meta.json:/home/earlyexp" = "verbatim golden copy of the v2 pilot meta.json (PLAN_v1 sec. 3.4); same board user path as minor 17"
 
 [knob]
+"coexit.analysis.numbers.slowdown:SLOWDOWN_BIN:0.05" = "figure fact: bin width of the fig_slowdown_fit histograms (legacy figures.py:467), printed in the caption results.tex:14"
 "coexit.core.config:EMC_LOCKABLE_MHZ:204.0" = "board fact: EMC levels the Orin Nano can lock (legacy contracts.py:367); a validation set, not a knob"
 "coexit.core.config:EMC_LOCKABLE_MHZ:665.6" = "board fact: lockable EMC level (legacy contracts.py:367)"
 "coexit.core.config:EMC_LOCKABLE_MHZ:2133.0" = "board fact: lockable EMC level (legacy contracts.py:367)"
