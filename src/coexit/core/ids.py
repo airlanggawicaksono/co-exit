@@ -18,7 +18,6 @@ FAMILIES = ("bert", "llama", "yolo")  # legacy contracts.FAMILIES without vision
 EXIT_RANGE = {"bert": (0, 23), "llama": (0, 15), "yolo": (0, 5)}  # inclusive exit indices
 YOLO_EXIT_MAX_DEPTH = {0: 7, 1: 8, 2: 9, 3: 15, 4: 18, 5: 21}  # AnyTimeYolo/src/benchmark.py:51
 LLAMA_TOKENS, LLAMA_PROMPT_TOKENS, CKPT_STRIDE = 32, 128, 4
-OUTCOMES = ("complete", "truncated", "miss", "expired_in_queue", "error")
 _TYPE_ID = re.compile(r"([a-z]+):(\d+)")
 
 

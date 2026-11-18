@@ -37,7 +37,6 @@ REGISTRY = {f: (f"coexit.board.families.{f}", f"{f.capitalize()}Adapter") for f 
 """family -> (module, class) of its real adapter."""
 SYNC_MODES = ("event", "spin")
 PREPROCESS_MODES = ("per_request", "preload")
-INPUT_SOURCES = ("dataset", "synthetic")
 _THREADS_ENV = "TORCHINDUCTOR_COMPILE_THREADS"
 _KIB = 1024.0  # bytes per KiB; memory is reported in MiB as in the legacy rows (families.py:16)
 

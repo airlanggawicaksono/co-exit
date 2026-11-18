@@ -21,7 +21,7 @@
     "outputs/derived/numbers/setup.json": "1e276618e9c894e80c1175ca74928c6195fc1a004cd16f814bbe231c47b45f54",
     "outputs/derived/numbers/slowdown.json": "5baf3b6cb6750cc48d205e97c9cdd227d3e32f4395926d7728cc7c546aab249a",
     "outputs/derived/numbers/theta.json": "d7f6888a8aa6a5500a3f3a3d68de583489e8d0d0848ca496a6806d6253280aa2",
-    "src/coexit": "59374f5c7f9f6fe3ede1a703797754b561d0f9c2e27305ae507d1477c8a997b2"
+    "src/coexit": "6cd26e7f0f30283cdaa3783099d5e9b731ba85cc3685142c86016da6216cb83d"
   },
   "schema": "coexit.build/1",
   "versions": {

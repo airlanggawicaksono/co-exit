@@ -8,18 +8,15 @@ paper number. Phase 2 replaces the three p values by one (PLAN_v1 sec. 4h).
 |---|---|---|
 | mape | exp2/stats.py:52-59 (dfb57f0) | mean(abs(pred - meas) / abs(meas)) * 100, numpy |
 | holm | exp2/stats.py:283-295 (= a1_stats.py:128-135, dl_stats.py:98-102) | step-down, running max, cap 1 |
-| holm_thresholds | a1_stats.py:138-144 | alpha / (m - rank), rank = position in ascending p (stable) |
 | spearman | exp2/stats.py:298-323 | Pearson (np.corrcoef) on average ranks; None when n < 2 or constant |
 | p_two_sided_a1 | idea r1/a1_stats.py:49-93 | I_{df/(df+t^2)}(df/2, 1/2), NR betacf, tol 1e-15, 399 iterations, raises |
 | t_table_a1 | a1_stats.py:96-118 | {df: round(t, 4)} for df 1..29, t by 200 bisection steps on p_two_sided_a1 |
 | summ_a1 | a1_stats.py:180-188 | n, numpy mean, half-width t_table_a1(0.05)[n - 1] * std(ddof 1) / sqrt(n) |
 | paired_a1 | a1_stats.py:191-209 | paired t on the shared seeds: mean, sd, se, t, p_two_sided_a1, 95 % and 90 % CI |
 | p_one_sided_dl | idea r1/dl_stats.py:12-44 | betai with log(1 - x), betacf tol 3e-12, 299 iterations, no raise |
-| p_two_sided_rd7 | RESULTS_RUN3_PROVENANCE.md:820-826, :840 | 2 * (1 - CDF), CDF by Simpson's rule, 20000 steps |
 
 The interval helpers (p_nearest_rank, mean_ci, paired_diff_ci, T975) live in coexit.core.stats, because the
-simulator runner needs them too. p_two_sided_rd7 sums with the built-in sum, which is compensated on Python 3.12
-and later, so it equals rd7 only when both run on the same side of 3.12.
+simulator runner needs them too.
 """
 
 from __future__ import annotations
@@ -70,19 +67,6 @@ def holm(pvals: Sequence[float]) -> list[float]:
     for rank, i in enumerate(sorted(range(m), key=lambda j: ps[j])):
         run = max(run, min(1.0, (m - rank) * ps[i]))
         out[i] = run
-    return out
-
-
-def holm_thresholds(pvals: Sequence[float], alpha: float = ALPHA) -> list[float]:
-    """Return the Holm threshold alpha / (m - rank) of each test in input order (a1_stats.py:138-144).
-
-    rank is the position of the p value in ascending order (stable sort, as holm).
-    """
-    ps = list(pvals)
-    m = len(ps)
-    out = [0.0] * m
-    for rank, i in enumerate(sorted(range(m), key=lambda j: ps[j])):
-        out[i] = alpha / (m - rank)
     return out
 
 
@@ -290,25 +274,3 @@ def p_one_sided_dl(t: float, df: float, sign: int) -> float:
     """
     p2 = _betai_dl(df / 2.0, 0.5, df / (df + t * t))
     return p2 / 2.0 if t * sign > 0 else 1.0 - p2 / 2.0
-
-
-# ----------------------------------------------------------------------------- rd7.py (Simpson CDF)
-def _t_cdf_rd7(t: float, df: int) -> float:
-    """Return the Student-t CDF at t: Simpson's rule on the pdf over [0, |t|], 20000 steps (provenance :820-826)."""
-    c = math.gamma((df + 1) / 2) / (math.sqrt(df * math.pi) * math.gamma(df / 2))
-
-    def f(x: float) -> float:
-        return c * (1 + x * x / df) ** (-(df + 1) / 2)
-
-    n, a, b = 20000, 0.0, abs(t)
-    h = (b - a) / n
-    s = f(a) + f(b) + sum((4 if i % 2 else 2) * f(a + i * h) for i in range(1, n))
-    return 0.5 + math.copysign(s * h / 3, t)
-
-
-def p_two_sided_rd7(t: float, df: int) -> float:
-    """Return the two-sided p 2 * (1 - CDF(|t|)) of rd7 (provenance :840).
-
-    rd7 passed abs(m) / se. abs(m / se) is the same float because division is symmetric in the sign.
-    """
-    return 2 * (1 - _t_cdf_rd7(abs(t), df))
