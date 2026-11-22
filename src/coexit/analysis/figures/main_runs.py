@@ -21,6 +21,7 @@ from matplotlib.axes import Axes
 from matplotlib.figure import Figure
 from matplotlib.lines import Line2D
 
+from coexit.analysis.build_steps import BuildContext, StepResult
 from coexit.analysis.figures.style import (
     GRID_GREY,
     LP_METHODS,
@@ -30,20 +31,19 @@ from coexit.analysis.figures.style import (
     apply_style,
     save,
 )
-from coexit.analysis.steps import BuildContext, StepResult
-from coexit.core.ids import ContractError
-from coexit.core.stats import mean_ci
+from coexit.core.intervals import mean_ci
+from coexit.core.request_types import ContractError
 from coexit.shared.files import read_csv
 
 log = logging.getLogger(__name__)
 
-Cell = tuple[str, str, float]
+CellKey = tuple[str, str, float]
 """(mix, arrival, rho) of one cell of the main runs."""
 Slot = tuple[str, float]
 """(arrival, rho) of one cell within a mix."""
 Point = dict[str, float]
 """Columns of one (cell, method): <metric>_mean, <metric>_ci_lo, <metric>_ci_hi (and n in fig_tradeoff)."""
-Table = dict[Cell, dict[str, Point]]
+Table = dict[CellKey, dict[str, Point]]
 Err = list[list[float]]
 """[[lower], [upper]] error bar lengths of one point."""
 
@@ -114,7 +114,7 @@ def tradeoff_table(rows: Sequence[Mapping[str, str]]) -> Table:
     return dict(tab)
 
 
-def _figdata(tab: Table, cells: Sequence[Cell], methods: Sequence[str]) -> list[dict[str, object]]:
+def _figdata(tab: Table, cells: Sequence[CellKey], methods: Sequence[str]) -> list[dict[str, object]]:
     """Return one figdata row per (cell, method) present, sorted by (mix, arrival, rho, method)."""
     keys = sorted((c, m) for c in cells for m in methods if m in tab[c])
     return [dict(zip(KEY_COLS, (*c, m), strict=True)) | tab[c][m] for c, m in keys]
@@ -243,7 +243,7 @@ def _draw_main(tab: Table) -> Figure:
     return fig
 
 
-def _draw_tradeoff(tab: Table, cells: Sequence[Cell]) -> Figure:
+def _draw_tradeoff(tab: Table, cells: Sequence[CellKey]) -> Figure:
     """Draw fig_tradeoff: violation ratio (x) against normalized depth (y), one panel per cell (:512-558)."""
     fig, axes = plt.subplots(2, 2, figsize=(6.9, 6.3), sharex=True, sharey=True, squeeze=False)
     drawn = set()
@@ -287,7 +287,7 @@ def _draw_tradeoff(tab: Table, cells: Sequence[Cell]) -> Figure:
 
 
 # ------------------------------------------------------------------------------------------------ step
-def _tradeoff_cells(tab: Table) -> list[Cell]:
+def _tradeoff_cells(tab: Table) -> list[CellKey]:
     """Return the mix B cells of TRADEOFF_CELLS that have rows; log a warning for each missing one."""
     cells = [(TRADEOFF_MIX, a, rho) for a, rho in TRADEOFF_CELLS]
     for c in cells:

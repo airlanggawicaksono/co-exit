@@ -1,7 +1,7 @@
 """One LLaMA request under CoExit and CoExit-LP on the same arrival trace (figure fig_lp_case of the paper).
 
 ```
-data/raw set dl201 --load.rows--> one condition per panel (PANELS) --case(REQ_ID)--> Case
+data/raw set dl201 --raw_runs.rows--> one condition per panel (PANELS) --case(REQ_ID)--> Case
    Case --figdata(): part llama, run, pause, other--> outputs/figdata/fig_lp_case.csv
    Case --draw(): stacked panels, shared x axis----> paper/figs/fig_lp_case.pdf (page SIZE, no crop)
 ```
@@ -31,11 +31,11 @@ from matplotlib.axes import Axes
 from matplotlib.figure import Figure
 from matplotlib.lines import Line2D
 
-from coexit.analysis import load
+from coexit.analysis import raw_runs
+from coexit.analysis.build_steps import BuildContext, StepResult
 from coexit.analysis.figures.style import FAMILY_NAME, GRID_GREY, METHOD_NAME, apply_style, save
-from coexit.analysis.steps import BuildContext, StepResult
 from coexit.core.config import FamilyConfig, validate
-from coexit.core.ids import ContractError, default_checkpoints, parse_type_id
+from coexit.core.request_types import ContractError, default_checkpoints, parse_type_id
 
 log = logging.getLogger(__name__)
 
@@ -120,7 +120,7 @@ def final_exits(root: Path) -> dict[str, int]:
     with (root / DEFAULTS).open("rb") as fh:
         families = tomllib.load(fh)["families"]
     return {
-        name: validate(FamilyConfig, fam, f"{DEFAULTS} families.{name}").target_exit
+        name: validate(FamilyConfig, fam, f"{DEFAULTS} families.{name}").final_exit
         for name, fam in families.items()
     }
 
@@ -347,11 +347,11 @@ def figdata(panel: str, c: Case) -> list[dict[str, object]]:
     return rows
 
 
-def _condition_rows(refs: Sequence[load.RunRef], cid: str) -> list[dict[str, Any]]:
+def _condition_rows(refs: Sequence[raw_runs.RunRef], cid: str) -> list[dict[str, Any]]:
     """Return every request row of condition cid from the first run of the set that holds it."""
     for ref in refs:
         if (ref.path / cid / "manifest.json").is_file():
-            return list(load.rows(ref, cid))
+            return list(raw_runs.rows(ref, cid))
     raise ContractError(f"analysis set {SET}: no run holds condition {cid}")
 
 
@@ -387,7 +387,7 @@ def run(ctx: BuildContext) -> StepResult:
         rows_in = request rows read (both conditions), rows_out = figdata rows written.
     """
     final_exit = final_exits(ctx.root)
-    refs = load.runs(ctx.cfg, SET, ctx.root / "data" / "raw")
+    refs = raw_runs.runs(ctx.cfg, SET, ctx.root / "data" / "raw")
     cases: list[Case] = []
     data: list[dict[str, object]] = []
     titles: list[str] = []

@@ -1,12 +1,12 @@
 """Simulator grid runner: run one resolved sim config, write reps.csv, summary.csv and meta.json (resumable).
 
-    python -m coexit.simrun <dir>/config.resolved.json --out OUT        exit 0 ok, 2 contract or input error
+    python -m coexit.sim_grid <dir>/config.resolved.json --out OUT        exit 0 ok, 2 contract or input error
 
 The laptop CLI writes the config (``python -m coexit plan configs/experiments/sim_pilot.toml --out <dir>``). This
 module reads that JSON file only, never TOML, so it runs on the board under Python 3.10. It imports core and shared.
 
 ```
-config.resolved.json + data/frozen --> per (scale, cell, rep, method): simulate --> metrics --> reps.csv (append)
+config.resolved.json + data/frozen --> per (scale, cell, rep, method): simulate --> run_metrics --> reps.csv (append)
                                                                     complete runs of reps.csv --> summary.csv
 ```
 
@@ -14,7 +14,7 @@ config.resolved.json + data/frozen --> per (scale, cell, rep, method): simulate 
 |---|---|
 | Grid | deadline_scales x cells x reps x methods, in this loop order. Cells: every mix (poisson, cv_a 1.0) at every rho, then gamma_mix (gamma, cv_a gamma_cv) at every gamma rho |
 | Arrivals | rate = arrivals.rate_for_load(rho, mix, types). Rep r: arrivals.schedule(workload, n, seed + r) and deadline = families.<f>.deadline_s x scale; one schedule per (scale, cell, rep), shared by every method |
-| Simulation | core.simulator.simulate with seed + r. The policies predict with M1; the truth is M1 or the measured cells (CellSlowdown with the M1 fallback) |
+| Simulation | core.simulator.simulate with seed + r. The policies predict with M1; the truth is M1 or the measured cells (MeasuredSlowdown with the M1 fallback) |
 | reps.csv | core.metrics.REPS_COLS: one row per family of the mix, then one "all" row, cells through shared.files.fmt_repr; flushed after every simulation |
 | summary.csv | core.metrics.summarize over the complete runs, written at the end |
 | meta.json | config and input sha256, the config, git, host, warnings, counts, start, end, wall_s; written at the start and at the end |
@@ -24,7 +24,7 @@ config.resolved.json + data/frozen --> per (scale, cell, rep, method): simulate 
 Inputs: data/frozen/types.json.gz and data/frozen/slowdown.json (M1) of this repository. Truth "cells" adds
 <cells_dir>/corun.csv and corun_samples.csv (each may be stored as .gz); cells_dir is relative to the repository
 root. Methods with limited preemption are refused (the board alone pauses LLaMA). A warning (log and meta.json, the
-run goes on) names every floor exit whose solo p95 at f_mhz is above its deadline.
+run goes on) names every shallow exit whose solo p95 at f_mhz is above its deadline.
 """
 
 from __future__ import annotations
@@ -42,27 +42,27 @@ from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
 from typing import Any, TextIO
 
-from coexit.core.arrivals import deadlines, rate_for_load, schedule
-from coexit.core.cell_slowdown import CellSlowdown
+from coexit.core.arrivals import queued_requests, rate_for_load, schedule
 from coexit.core.config import Experiment, SimExperiment, config_sha256, validate
-from coexit.core.exits import make_policy
-from coexit.core.hot import QueuedReq
-from coexit.core.ids import ContractError, parse_type_id, type_id
-from coexit.core.metrics import KEY_COLS, REPS_COLS, SUMMARY_COLS, complete_runs, metrics, summarize
+from coexit.core.linear_slowdown import LinearSlowdownModel
+from coexit.core.measured_slowdown import MeasuredSlowdown
+from coexit.core.metrics import KEY_COLS, REPS_COLS, SUMMARY_COLS, complete_runs, run_metrics, summarize
+from coexit.core.policies import make_policy
 from coexit.core.records import SlowdownFile, TypeTable, Workload
-from coexit.core.simulator import System, simulate
-from coexit.core.slowdown import M1
-from coexit.shared.files import fmt_repr, read_csv, sha256_stream, write_csv_atomic, write_json_atomic
+from coexit.core.request_types import ContractError, parse_type_id, type_id
+from coexit.core.scheduler_types import QueuedReq
+from coexit.core.simulator import SimulatedBoard, simulate
+from coexit.shared.files import fmt_repr, read_csv, sha256_content, write_csv_atomic, write_json_atomic
 from coexit.shared.logs import start_run_logging, stop_run_logging
-from coexit.shared.manifest import git_info, host_info
+from coexit.shared.provenance import git_info, host_info
 
 ROOT = Path(__file__).resolve().parents[2]
 TYPES = ROOT / "data" / "frozen" / "types.json.gz"  # legacy exp2.types/1, read through TypeTable.from_legacy
 SLOWDOWN = ROOT / "data" / "frozen" / "slowdown.json"  # the M1 model of the board runs
-CELL_FILES = ("corun.csv", "corun_samples.csv")  # measured co-run cells (truth "cells")
-log = logging.getLogger("coexit.simrun")  # not __name__: "python -m" runs it as __main__
+MEASURED_CORUN_FILES = ("corun.csv", "corun_samples.csv")  # measured co-run cells (truth "cells")
+log = logging.getLogger("coexit.sim_grid")  # not __name__: "python -m" runs it as __main__
 
-Cell = tuple[str, str, float, float]  # mix, arrival, cv_a, rho
+GridCell = tuple[str, str, float, float]  # mix, arrival, cv_a, rho
 Row = dict[str, Any]
 
 
@@ -75,25 +75,25 @@ def _families(type_ids: Iterable[str]) -> list[str]:
     return list(dict.fromkeys(parse_type_id(t)[0] for t in type_ids))
 
 
-def _key(row: Row) -> tuple[str, ...]:
+def _run_key(row: Row) -> tuple[str, ...]:
     """Return the run key of a row as reps.csv writes it (core.metrics.KEY_COLS, text cells)."""
     return tuple(fmt_repr(row[c]) for c in KEY_COLS)
 
 
-def _check(cfg: Experiment) -> SimExperiment:
+def _sim_experiment(cfg: Experiment) -> SimExperiment:
     """Return the sim experiment of cfg after the rules the config models do not hold."""
     exp = cfg.experiment
     if not isinstance(exp, SimExperiment):
-        raise ContractError(f"simrun: experiment.kind must be 'sim', got {exp.kind!r}")
+        raise ContractError(f"sim_grid: experiment.kind must be 'sim', got {exp.kind!r}")
     if exp.n_warmup >= exp.n_requests:
-        raise ContractError("simrun: experiment.n_warmup must be < experiment.n_requests")
-    lp = [m for m in exp.methods if getattr(cfg.methods[m], "preempt_llama_at_token", False)]
+        raise ContractError("sim_grid: experiment.n_warmup must be < experiment.n_requests")
+    lp = [m for m in exp.methods if getattr(cfg.methods[m], "limited_preemption", False)]
     if lp:
-        raise ContractError(f"simrun: {lp} pause LLaMA at token boundaries; only the board runs them")
+        raise ContractError(f"sim_grid: {lp} pause LLaMA at token boundaries; only the board runs them")
     return exp
 
 
-def _cells(exp: SimExperiment) -> list[Cell]:
+def _cells(exp: SimExperiment) -> list[GridCell]:
     """Return the cells in run order: every mix with poisson arrivals, then gamma_mix with gamma arrivals."""
     out = [(mix, "poisson", 1.0, rho) for mix in exp.mixes for rho in exp.rhos]
     return out + [(exp.gamma_mix, "gamma", exp.gamma_cv, rho) for rho in exp.gamma_rhos]
@@ -105,23 +105,28 @@ def _cell_file(folder: Path, name: str) -> Path:
     return path if path.exists() else folder / f"{name}.gz"
 
 
-def _load(exp: SimExperiment) -> tuple[TypeTable, M1, System, dict[str, str]]:
+def _load(exp: SimExperiment) -> tuple[TypeTable, LinearSlowdownModel, SimulatedBoard, dict[str, str]]:
     """Read the frozen types and M1 and build the truth; return them and the sha256 of every input file."""
     with gzip.open(TYPES, "rt", encoding="utf-8") as fh:
         table = TypeTable.from_legacy(json.load(fh))
     with open(SLOWDOWN, encoding="utf-8") as fh:
-        m1 = M1.from_file(SlowdownFile.from_legacy(json.load(fh)))
-    hashes = {"types": sha256_stream(TYPES), "slowdown": sha256_stream(SLOWDOWN)}
-    truth: M1 | CellSlowdown = m1
+        slowdown_model = LinearSlowdownModel.from_file(SlowdownFile.from_legacy(json.load(fh)))
+    hashes = {"types": sha256_content(TYPES), "slowdown": sha256_content(SLOWDOWN)}
+    truth: LinearSlowdownModel | MeasuredSlowdown = slowdown_model
     if exp.truth == "cells":
-        corun, samples = (_cell_file(ROOT / str(exp.cells_dir), name) for name in CELL_FILES)
-        truth = CellSlowdown.from_rows(read_csv(corun), read_csv(samples), m1)
-        files = zip(CELL_FILES, (corun, samples), strict=True)
-        hashes.update({f"cells/{name}": sha256_stream(path) for name, path in files})
-    return table, m1, System(table.type_infos(), truth, exp.f_mhz, exp.sample_slowdown), hashes
+        corun, samples = (_cell_file(ROOT / str(exp.cells_dir), name) for name in MEASURED_CORUN_FILES)
+        truth = MeasuredSlowdown.from_rows(read_csv(corun), read_csv(samples), slowdown_model)
+        files = zip(MEASURED_CORUN_FILES, (corun, samples), strict=True)
+        hashes.update({f"cells/{name}": sha256_content(path) for name, path in files})
+    return (
+        table,
+        slowdown_model,
+        SimulatedBoard(table.type_infos(), truth, exp.f_mhz, exp.sample_slowdown),
+        hashes,
+    )
 
 
-def _workload(cfg: Experiment, cell: Cell, table: TypeTable) -> Workload:
+def _workload(cfg: Experiment, cell: GridCell, table: TypeTable) -> Workload:
     mix, arrival, cv_a, rho = cell
     probs = cfg.mixes[mix]
     wl = {"name": f"mix{mix}", "types": list(probs), "probs": list(probs.values()), "rho": rho}
@@ -129,13 +134,13 @@ def _workload(cfg: Experiment, cell: Cell, table: TypeTable) -> Workload:
     return validate(Workload, wl, f"workload of mix {mix}")
 
 
-def _floor_warnings(cfg: Experiment, exp: SimExperiment, table: TypeTable) -> list[str]:
-    """Return one line per (family, scale) whose floor exit misses its deadline even alone (solo p95)."""
+def _shallow_exit_warnings(cfg: Experiment, exp: SimExperiment, table: TypeTable) -> list[str]:
+    """Return one line per (family, scale) whose shallow exit misses its deadline even alone (solo p95)."""
     specs = {t.type_id: t for t in table.types}
     fams = sorted({fam for cell in _cells(exp) for fam in _families(cfg.mixes[cell[0]])})
     out = []
     for fam, scale in itertools.product(fams, exp.deadline_scales):
-        tid = type_id(fam, cfg.families[fam].floor_exit)
+        tid = type_id(fam, cfg.families[fam].shallow_exit)
         p95, dl = specs[tid].tau_s[exp.f_mhz].p95, cfg.families[fam].deadline_s * scale
         if p95 > dl:
             out.append(
@@ -172,11 +177,18 @@ def _check_resume(meta_path: Path, want: Mapping[str, Any], done: set[tuple[str,
         raise ContractError(f"{meta_path.parent} holds runs with another {', '.join(diff)}; use a new --out")
 
 
-class _Grid:
+class _SimGrid:
     """The simulations of one sim config in run order, with the inputs they share."""
 
-    def __init__(self, cfg: Experiment, exp: SimExperiment, table: TypeTable, m1: M1, system: System) -> None:
-        self.cfg, self.exp, self.m1, self.system = cfg, exp, m1, system
+    def __init__(
+        self,
+        cfg: Experiment,
+        exp: SimExperiment,
+        table: TypeTable,
+        slowdown_model: LinearSlowdownModel,
+        system: SimulatedBoard,
+    ) -> None:
+        self.cfg, self.exp, self.slowdown_model, self.system = cfg, exp, slowdown_model, system
         self.cells = [(cell, _workload(cfg, cell, table)) for cell in _cells(exp)]
         self.total = len(exp.deadline_scales) * len(self.cells) * exp.reps * len(exp.methods)
 
@@ -187,12 +199,12 @@ class _Grid:
             dl = {fam: f.deadline_s * scale for fam, f in self.cfg.families.items()}
             base = dict(zip(("mix", "arrival", "cv_a", "rho"), cell, strict=True), rate_per_s=wl.rate_per_s)
             base.update(deadline_scale=scale, rep=rep, seed=exp.seed + rep)
-            todo = [m for m in exp.methods if _key({**base, "method": m}) not in done]
+            todo = [m for m in exp.methods if _run_key({**base, "method": m}) not in done]
             k += len(exp.methods) - len(todo)
-            reqs = deadlines(dl, schedule(wl, exp.n_requests, base["seed"]), 0) if todo else []
+            reqs = queued_requests(dl, schedule(wl, exp.n_requests, base["seed"]), 0) if todo else []
             for method in todo:
                 k += 1
-                rows, wall = self._sim({**base, "method": method}, wl, reqs, dl)
+                rows, wall = self._simulate_cell({**base, "method": method}, wl, reqs, dl)
                 writer.writerows([fmt_repr(row[c]) for c in REPS_COLS] for row in rows)
                 fh.flush()
                 n_run += 1
@@ -200,18 +212,22 @@ class _Grid:
                 log.info("sim_end", extra={"fields": fields})
         return n_run
 
-    def _sim(
+    def _simulate_cell(
         self, base: Row, wl: Workload, reqs: Sequence[QueuedReq], dl: Mapping[str, float]
     ) -> tuple[list[Row], float]:
         """Simulate one run; return its reps rows (one per family, then "all") and the simulation wall time."""
         policy = make_policy(
-            base["method"], self.cfg.methods[base["method"]], self.system.types, self.m1, self.cfg.families
+            base["method"],
+            self.cfg.methods[base["method"]],
+            self.system.types,
+            self.slowdown_model,
+            self.cfg.families,
         )
         t0 = time.perf_counter()
         trace = simulate(reqs, policy, self.system, base["seed"])
         wall = time.perf_counter() - t0
-        floors = {fam: self.cfg.families[fam].floor_exit for fam in _families(wl.types)}
-        blocks = metrics(trace, self.exp.n_warmup, floors)
+        floors = {fam: self.cfg.families[fam].shallow_exit for fam in _families(wl.types)}
+        blocks = run_metrics(trace, self.exp.n_warmup, floors)
         rows = [
             dict(base, sim_runtime_s=wall, family=fam, deadline_s=None if fam == "all" else dl[fam], **block)
             for fam, block in blocks.items()
@@ -226,16 +242,19 @@ def run(cfg: Experiment, out: Path) -> dict[str, Any]:
         ContractError: Not a sim config, n_warmup >= n_requests, a limited-preemption method, a reps.csv with
             another header, or out holds finished runs of another config or other inputs.
     """
-    exp = _check(cfg)
+    exp = _sim_experiment(cfg)
     t_start, start = time.perf_counter(), _now()
-    table, m1, system, hashes = _load(exp)
+    table, slowdown_model, system, hashes = _load(exp)
     reps_path, meta_path = out / "reps.csv", out / "meta.json"
     rows, done, clean = _read_reps(reps_path)
     want = {"config_sha256": config_sha256(cfg), "inputs_sha256": hashes}
     _check_resume(meta_path, want, done)
     if not clean:
         write_csv_atomic(reps_path, REPS_COLS, rows, fmt_repr)
-    grid, warnings = _Grid(cfg, exp, table, m1, system), _floor_warnings(cfg, exp, table)
+    grid, warnings = (
+        _SimGrid(cfg, exp, table, slowdown_model, system),
+        _shallow_exit_warnings(cfg, exp, table),
+    )
     meta = {**want, "config": cfg.model_dump(mode="json"), "git": git_info(ROOT).model_dump(mode="json")}
     meta.update(host=host_info().model_dump(mode="json"), warnings=warnings, n_sims_total=grid.total)
     meta.update(n_sims_run=0, n_sims_skipped=0, start=start, end=None, wall_s=None)
@@ -261,7 +280,7 @@ def run(cfg: Experiment, out: Path) -> dict[str, Any]:
 def main(argv: Sequence[str] | None = None) -> int:
     """Run the CLI; return the exit code (0 ok, 2 unreadable file, contract violation or failed simulation)."""
     ap = argparse.ArgumentParser(
-        prog="python -m coexit.simrun", description="Run the simulator grid of a config."
+        prog="python -m coexit.sim_grid", description="Run the simulator grid of a config."
     )
     ap.add_argument(
         "config", type=Path, help="config.resolved.json of a sim experiment (python -m coexit plan)"
@@ -272,7 +291,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         cfg = validate(Experiment, json.loads(args.config.read_text(encoding="utf-8")), str(args.config))
         listener = start_run_logging(args.out / "log.jsonl", cfg.log_level, "a")
     except (OSError, ValueError) as exc:  # ValueError covers ContractError and invalid JSON
-        print(f"coexit.simrun: {exc}", file=sys.stderr)
+        print(f"coexit.sim_grid: {exc}", file=sys.stderr)
         return 2
     try:
         run(cfg, args.out)

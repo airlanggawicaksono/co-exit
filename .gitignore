@@ -4,3 +4,4 @@ configs/laptop_local.toml
 configs/board_local.json
 __pycache__/
 *.pyc
+summary/

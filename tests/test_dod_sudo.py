@@ -1,6 +1,6 @@
 """DoD 15 (sudo part, PLAN_v1 sec. 5.5 and v1.1 minor 14): the root helper in both sudo modes and in dry mode.
 
-The real sudo never runs: sysfs.SUDO_ARGV points at tests/fake_sudo.py, which parses the sudo flags of
+The real sudo never runs: root_helper_client.SUDO_ARGV points at tests/fake_sudo.py, which parses the sudo flags of
 helper_argv, reads the secret line like ``sudo -S`` and logs its argv and env. The helper runs for real, in dry
 mode under a fake board tree.
 
@@ -29,12 +29,12 @@ from pathlib import Path
 
 import pytest
 
-from coexit.board import sysfs
-from coexit.board.clocks import Board
-from coexit.board.dryroot import make_dry_root
+from coexit.board import root_helper_client
+from coexit.board.clocks import BoardClocks
+from coexit.board.fake_board_tree import make_dry_root
 from coexit.board.root_helper import BOOT_ID, DEVFREQ_DIR
-from coexit.board.sysfs import HELPER_FILE, RootHelper, SudoError
-from coexit.core.ids import ClockError
+from coexit.board.root_helper_client import HELPER_FILE, RootHelper, SudoError
+from coexit.core.request_types import ClockError
 from coexit.shared.logs import start_run_logging, stop_run_logging
 
 FAKE_SUDO = Path(__file__).with_name("fake_sudo.py")
@@ -55,13 +55,13 @@ def run_dir(tmp_path):
 
 @pytest.fixture
 def fake_sudo(monkeypatch, run_dir):
-    """Return use(*flags): point sysfs at tests/fake_sudo.py with these flags and the dry tree of run_dir."""
+    """Return use(*flags): point root_helper_client at tests/fake_sudo.py with these flags and the dry tree of run_dir."""
 
     def use(*flags):
         prefix = [sys.executable, str(FAKE_SUDO), "--log", str(run_dir / "sudo.log")]
         prefix += ["--fake-root", str(run_dir / "dry_root"), *flags, "--"]
-        monkeypatch.setattr(sysfs, "SUDO_ARGV", tuple(prefix))
-        monkeypatch.setattr(sysfs, "SYSTEM_PYTHON", sys.executable)
+        monkeypatch.setattr(root_helper_client, "SUDO_ARGV", tuple(prefix))
+        monkeypatch.setattr(root_helper_client, "SYSTEM_PYTHON", sys.executable)
 
     return use
 
@@ -78,8 +78,15 @@ def fread(run_dir, path):
 
 def test_helper_argv_builds_the_start_commands(tmp_path):
     path = "/opt/coexit/root_helper.py"
-    assert sysfs.helper_argv("nopasswd", path) == ["sudo", "-n", "/usr/bin/python3", "-I", "-B", path]
-    assert sysfs.helper_argv("stdin", path) == [
+    assert root_helper_client.helper_argv("nopasswd", path) == [
+        "sudo",
+        "-n",
+        "/usr/bin/python3",
+        "-I",
+        "-B",
+        path,
+    ]
+    assert root_helper_client.helper_argv("stdin", path) == [
         "sudo",
         "-S",
         "-k",
@@ -91,14 +98,14 @@ def test_helper_argv_builds_the_start_commands(tmp_path):
         path,
     ]
     dry = [sys.executable, "-I", "-B", str(HELPER_FILE), "--fake-root", str(tmp_path)]
-    assert sysfs.helper_argv("dry", fake_root=tmp_path) == dry
+    assert root_helper_client.helper_argv("dry", fake_root=tmp_path) == dry
     with pytest.raises(ValueError, match="needs helper_path"):
-        sysfs.helper_argv("nopasswd")
+        root_helper_client.helper_argv("nopasswd")
 
 
 def test_nopasswd_mode_passes_requests_through(fake_sudo, run_dir):
     fake_sudo()
-    helper = sysfs.open_root_helper("nopasswd", helper_path=str(HELPER_FILE))
+    helper = root_helper_client.open_root_helper("nopasswd", helper_path=str(HELPER_FILE))
     try:
         assert helper.hello["op"] == "hello"
         assert helper.write(MAX_F, 714000000) == "714000000"
@@ -115,12 +122,16 @@ def test_nopasswd_mode_passes_requests_through(fake_sudo, run_dir):
 
 
 def test_stdin_mode_secret_never_leaks(fake_sudo, run_dir, monkeypatch):
-    monkeypatch.setenv(sysfs.LEGACY_SECRET_ENV, DECOY)  # a stale legacy export must not reach any child
+    monkeypatch.setenv(
+        root_helper_client.LEGACY_SECRET_ENV, DECOY
+    )  # a stale legacy export must not reach any child
     fake_sudo("--expect-sha256", SECRET_SHA)
     listener = start_run_logging(run_dir / "log.jsonl", "DEBUG")
     try:
-        secret = sysfs.read_secret(io.StringIO(SECRET + "\n"))
-        board = Board(sysfs.open_root_helper("stdin", helper_path=str(HELPER_FILE), secret=secret))
+        secret = root_helper_client.read_secret(io.StringIO(SECRET + "\n"))
+        board = BoardClocks(
+            root_helper_client.open_root_helper("stdin", helper_path=str(HELPER_FILE), secret=secret)
+        )
         try:
             board.ensure_power_mode(2)
             board.store_jetson_clocks()
@@ -134,7 +145,7 @@ def test_stdin_mode_secret_never_leaks(fake_sudo, run_dir, monkeypatch):
     assert (fread(run_dir, MIN_F), fread(run_dir, MAX_F)) == ("306000000", "1020000000")
     rows = fake_log(run_dir)
     assert [t for k, t in rows if k == "PW"] == [f"len={len(SECRET)}"]
-    assert sysfs.LEGACY_SECRET_ENV not in json.loads(next(t for k, t in rows if k == "ENV"))
+    assert root_helper_client.LEGACY_SECRET_ENV not in json.loads(next(t for k, t in rows if k == "ENV"))
     events = [json.loads(line)["event"] for line in (run_dir / "log.jsonl").read_text().splitlines()]
     assert "sudo_mode" in events and "clocks_set" in events
     files = [p for p in run_dir.rglob("*") if p.is_file()]
@@ -142,7 +153,7 @@ def test_stdin_mode_secret_never_leaks(fake_sudo, run_dir, monkeypatch):
     leaks = [p for p in files if SECRET.encode() in p.read_bytes() or DECOY.encode() in p.read_bytes()]
     assert leaks == []
     assert SECRET not in os.environ.values()
-    assert DECOY not in sysfs.child_env().values()
+    assert DECOY not in root_helper_client.env_without_secret().values()
 
 
 @pytest.mark.parametrize(
@@ -153,8 +164,8 @@ def test_refused_start_raises_sudo_error(fake_sudo, run_dir, mode, flags, secret
     fake_sudo(*flags)
     start = time.monotonic()
     with pytest.raises(SudoError, match="exited before hello"):
-        sysfs.open_root_helper(mode, helper_path=str(HELPER_FILE), secret=secret)
-    assert time.monotonic() - start < sysfs.HELLO_TIMEOUT_S
+        root_helper_client.open_root_helper(mode, helper_path=str(HELPER_FILE), secret=secret)
+    assert time.monotonic() - start < root_helper_client.HELLO_TIMEOUT_S
     assert issubclass(SudoError, ClockError)
     assert "REFUSE" in [k for k, _ in fake_log(run_dir)]
 
@@ -163,30 +174,30 @@ def test_no_hello_raises_sudo_error(fake_sudo):
     fake_sudo("--delay-hello", "60")
     start = time.monotonic()
     with pytest.raises(SudoError, match="no hello within"):
-        RootHelper.start(sysfs.helper_argv("nopasswd", str(HELPER_FILE)), hello_timeout_s=0.8)
+        RootHelper.start(root_helper_client.helper_argv("nopasswd", str(HELPER_FILE)), hello_timeout_s=0.8)
     assert 0.7 < time.monotonic() - start < 10
 
 
 def test_installed_helper_must_equal_the_repo_file(tmp_path):
     copy = tmp_path / "root_helper.py"
     shutil.copyfile(HELPER_FILE, copy)
-    sysfs.check_installed_helper(str(copy))
+    root_helper_client.check_installed_helper(str(copy))
     copy.write_bytes(HELPER_FILE.read_bytes() + b"# changed\n")
     with pytest.raises(SudoError, match="differs"):
-        sysfs.check_installed_helper(str(copy))
+        root_helper_client.check_installed_helper(str(copy))
     with pytest.raises(SudoError, match="cannot read"):
-        sysfs.check_installed_helper(str(tmp_path / "missing.py"))
+        root_helper_client.check_installed_helper(str(tmp_path / "missing.py"))
 
 
 def test_read_secret_takes_one_line():
-    assert sysfs.read_secret(io.StringIO("abc\r\nrest\n")) == "abc"
+    assert root_helper_client.read_secret(io.StringIO("abc\r\nrest\n")) == "abc"
     with pytest.raises(SudoError, match="no secret line"):
-        sysfs.read_secret(io.StringIO(""))
+        root_helper_client.read_secret(io.StringIO(""))
 
 
 def test_dry_mode_refuses_outside_the_allow_list(tmp_path):
     root = make_dry_root(tmp_path / "root", LEVELS)
-    helper = sysfs.open_root_helper("dry", fake_root=root)
+    helper = root_helper_client.open_root_helper("dry", fake_root=root)
     refused = [
         ("write", ("/etc/passwd", "x")),
         ("write", (f"{DEVFREQ_DIR}/../../../../etc/passwd", "x")),
@@ -213,7 +224,7 @@ def test_non_json_stdin_lines_get_no_reply(tmp_path):
     root = make_dry_root(tmp_path / "root", LEVELS)
     junk = ["not json at all\n", "\n", "[1, 2, 3]\n", '"a string"\n', "42\n", "{broken\n"]
     good = [json.dumps({"op": "read", "path": BOOT_ID}) + "\n", json.dumps({"op": "stop"}) + "\n"]
-    argv = sysfs.helper_argv("dry", fake_root=root)
+    argv = root_helper_client.helper_argv("dry", fake_root=root)
     res = subprocess.run(
         argv, input="".join(junk + good), capture_output=True, text=True, timeout=30, check=False
     )

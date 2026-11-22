@@ -3,14 +3,14 @@
 Python 3.10. Verbatim port of the legacy exp2/model/coexit_pilot.py of build dfb57f0 (:69-71, :88-134, :270-348),
 split out of the module that imports the simulator. The board runs (analysis) and the simulator runner use it.
 
-    request rows --metrics--> {family: block, "all": block} --caller adds the key columns--> reps.csv rows
+    request rows --run_metrics--> {family: block, "all": block} --caller adds the key columns--> reps.csv rows
     reps.csv rows (str cells) --complete_runs--> --summarize--> summary.csv rows
 
 | Metric (one block) | Definition (legacy contracts "Pilot metrics") |
 |---|---|
 | success | outcome complete and t_done_ns <= t_deadline_ns (no deadline: complete) |
 | R | t_done - t_arrival in s; an expired request counts R = t_deadline - t_arrival |
-| p95_R_s, p99_R_s | coexit.core.stats.p_nearest_rank of R; mean_R_s = math.fsum(R) / n |
+| p95_R_s, p99_R_s | coexit.core.intervals.percentile_nearest_rank of R; mean_R_s = math.fsum(R) / n |
 | mean_norm_depth | sum over successes of depth(run type) / depth(arrival type), divided by n |
 | share_floor | admitted requests that ran the floor exit / admitted requests (None if none) |
 
@@ -28,8 +28,8 @@ import math
 from collections.abc import Iterable, Mapping, Sequence
 from typing import Any
 
-from coexit.core.ids import ContractError, depth, parse_type_id, type_id
-from coexit.core.stats import mean_ci, p_nearest_rank, paired_diff_ci
+from coexit.core.intervals import mean_ci, paired_diff_ci, percentile_nearest_rank
+from coexit.core.request_types import ContractError, backbone_depth, parse_type_id, type_id
 
 REPS_COLS = (
     "method", "mix", "arrival", "cv_a", "rho", "rate_per_s", "deadline_scale", "rep", "seed", "family", "deadline_s",
@@ -54,7 +54,7 @@ _NS = 1e9
 Row = Mapping[str, Any]
 
 
-def _empty_block(n: int) -> dict[str, Any]:
+def _empty_group_metrics(n: int) -> dict[str, Any]:
     return {
         "n": n, "n_success": 0, "slo_violation_ratio": None, "p95_R_s": None, "p99_R_s": None, "mean_R_s": None,
         "mean_norm_depth": None, "share_floor": None, "n_admitted": 0, "n_complete_late": 0, "n_truncated": 0,
@@ -62,43 +62,49 @@ def _empty_block(n: int) -> dict[str, Any]:
     }  # fmt: skip
 
 
-def _block(rows: Sequence[Row], floors: Mapping[str, str]) -> dict[str, Any]:
+def _group_metrics(rows: Sequence[Row], shallow_types: Mapping[str, str]) -> dict[str, Any]:
     """Return the pilot metrics of one group of measured request rows (legacy coexit_pilot.py:88-120)."""
-    out = _empty_block(len(rows))
+    out = _empty_group_metrics(len(rows))
     if not rows:
         return out
-    resp, depth_sum, n_floor = [], 0.0, 0
+    response_times_s, depth_sum, n_floor = [], 0.0, 0
     counts = {"expired_in_queue": "n_expired", "truncated": "n_truncated", "miss": "n_miss"}
     for r in rows:
-        oc, dl = r["outcome"], r["t_deadline_ns"]
-        resp.append(((dl if oc == "expired_in_queue" else r["t_done_ns"]) - r["t_arrival_ns"]) / _NS)
-        if oc in counts:
-            out[counts[oc]] += 1
+        outcome, deadline_ns = r["outcome"], r["t_deadline_ns"]
+        response_times_s.append(
+            ((deadline_ns if outcome == "expired_in_queue" else r["t_done_ns"]) - r["t_arrival_ns"]) / _NS
+        )
+        if outcome in counts:
+            out[counts[outcome]] += 1
         run = r["run_type_id"]
         if run is not None:
             out["n_admitted"] += 1
-            n_floor += run == floors[r["family"]]
-        if oc != "complete":
+            n_floor += run == shallow_types[r["family"]]
+        if outcome != "complete":
             continue
-        if dl is None or r["t_done_ns"] <= dl:
+        if deadline_ns is None or r["t_done_ns"] <= deadline_ns:
             out["n_success"] += 1
-            depth_sum += depth(*parse_type_id(run)) / depth(*parse_type_id(r["arrival_type_id"]))
+            depth_sum += backbone_depth(*parse_type_id(run)) / backbone_depth(
+                *parse_type_id(r["arrival_type_id"])
+            )
         else:
             out["n_complete_late"] += 1
     n = len(rows)
-    srt = sorted(resp)
+    srt = sorted(response_times_s)
     out.update(
         slo_violation_ratio=1.0 - out["n_success"] / n,
-        p95_R_s=p_nearest_rank(srt, 0.95),
-        p99_R_s=p_nearest_rank(srt, 0.99),
-        mean_R_s=math.fsum(resp) / n,
+        p95_R_s=percentile_nearest_rank(srt, 0.95),
+        p99_R_s=percentile_nearest_rank(srt, 0.99),
+        mean_R_s=math.fsum(response_times_s) / n,
         mean_norm_depth=depth_sum / n,
         share_floor=n_floor / out["n_admitted"] if out["n_admitted"] else None,
     )
     return out
 
 
-def metrics(rows: Iterable[Row], n_warmup: int, floor_exits: Mapping[str, int]) -> dict[str, dict[str, Any]]:
+def run_metrics(
+    rows: Iterable[Row], n_warmup: int, floor_exits: Mapping[str, int]
+) -> dict[str, dict[str, Any]]:
     """Return {family: block for each family of floor_exits, "all": block} of the request rows of one run.
 
     The first n_warmup rows in arrival order (stable sort on t_arrival_ns) are warm-up and are left out.
@@ -115,10 +121,13 @@ def metrics(rows: Iterable[Row], n_warmup: int, floor_exits: Mapping[str, int]) 
     missing = [r.get("req_id") for r in srt if "run_type_id" not in r]
     if missing:
         raise ContractError(f"{len(missing)} request rows have no run_type_id (first {missing[0]!r})")
-    floors = {fam: type_id(fam, ex) for fam, ex in floor_exits.items()}
-    meas = srt[n_warmup:]
-    out = {fam: _block([r for r in meas if r["family"] == fam], floors) for fam in floors}
-    out["all"] = _block(meas, floors)
+    shallow_types = {fam: type_id(fam, ex) for fam, ex in floor_exits.items()}
+    measured = srt[n_warmup:]
+    out = {
+        fam: _group_metrics([r for r in measured if r["family"] == fam], shallow_types)
+        for fam in shallow_types
+    }
+    out["all"] = _group_metrics(measured, shallow_types)
     return out
 
 
@@ -145,7 +154,7 @@ def _mean(xs: Sequence[float]) -> float | None:
     return math.fsum(xs) / len(xs) if xs else None
 
 
-def _ci(xs: Sequence[float]) -> tuple[float | None, float | None, float | None]:
+def _mean_and_ci(xs: Sequence[float]) -> tuple[float | None, float | None, float | None]:
     return mean_ci(xs) if len(xs) >= 2 else (_mean(xs), None, None)
 
 
@@ -184,10 +193,13 @@ def summarize(rep_rows: Iterable[Row]) -> list[dict[str, Any]]:
     out = []
     for g, rs in groups.items():
         d = _diff_vs_baseline(viol[g], viol.get((BASELINE, *g[1:]), {}))
-        v, dep = _ci(_nums(rs, "slo_violation_ratio")), _ci(_nums(rs, "mean_norm_depth"))
+        viol_ci, depth_ci = (
+            _mean_and_ci(_nums(rs, "slo_violation_ratio")),
+            _mean_and_ci(_nums(rs, "mean_norm_depth")),
+        )
         row = dict(
-            zip(GROUP_COLS, g, strict=True), n_reps=len(rs), viol_mean=v[0], viol_ci_lo=v[1], viol_ci_hi=v[2],
-            depth_mean=dep[0], depth_ci_lo=dep[1], depth_ci_hi=dep[2],
+            zip(GROUP_COLS, g, strict=True), n_reps=len(rs), viol_mean=viol_ci[0], viol_ci_lo=viol_ci[1], viol_ci_hi=viol_ci[2],
+            depth_mean=depth_ci[0], depth_ci_lo=depth_ci[1], depth_ci_hi=depth_ci[2],
             p95_R_s_mean=_mean(_nums(rs, "p95_R_s")), p99_R_s_mean=_mean(_nums(rs, "p99_R_s")),
             share_floor_mean=_mean(_nums(rs, "share_floor")), d_viol_vs_edgeserving_mean=d[0],
             d_viol_vs_edgeserving_lo=d[1], d_viol_vs_edgeserving_hi=d[2],

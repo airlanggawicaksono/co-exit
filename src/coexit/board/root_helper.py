@@ -1,6 +1,6 @@
 """Root helper: a long-lived root process that writes allow-listed board files and runs allow-listed board tools.
 
-coexit.board.sysfs starts it as a script, never with ``-m`` and never from a user directory::
+coexit.board.root_helper_client starts it as a script, never with ``-m`` and never from a user directory::
 
     nopasswd  sudo -n /usr/bin/python3 -I -B <root_helper_path>
     stdin     sudo -S -k -p "" /usr/bin/python3 -I -B <root_helper_path>    (sudo reads the secret line first)
@@ -25,7 +25,7 @@ Allow-list (PLAN_v1 sec. 5.5). Paths and argv must match exactly, before the dry
 |---|---|
 | write | GPU devfreq min_freq and max_freq; EMC mrq_rate_locked, state and rate; bwmgr_halt |
 | read | the write files; devfreq available_frequencies and cur_freq; EMC min_rate and max_rate; boot_id |
-| run | nvpmodel -q; nvpmodel -m 0, 1 or 2; jetson_clocks; jetson_clocks --store or --restore JC_STORE |
+| run | nvpmodel -q; nvpmodel -m 0, 1 or 2; jetson_clocks; jetson_clocks --store or --restore JETSON_CLOCKS_STORE |
 
 Dry mode also emulates the kernel and the NVIDIA tools: devfreq refuses min_freq > max_freq and clamps cur_freq
 into [min_freq, max_freq]; nvpmodel and jetson_clocks act on files under the fake root.
@@ -47,7 +47,7 @@ DEVFREQ_DIR = "/sys/class/devfreq/17000000.gpu"
 EMC_DIR = "/sys/kernel/debug/bpmp/debug/clk/emc"
 BWMGR_HALT = "/sys/kernel/debug/bpmp/debug/bwmgr/bwmgr_halt"
 BOOT_ID = "/proc/sys/kernel/random/boot_id"
-JC_STORE = "/root/coexit_jetson_clocks.store"
+JETSON_CLOCKS_STORE = "/root/coexit_jetson_clocks.store"
 """The one jetson_clocks --store/--restore file: fixed and root-owned, so no caller can name another path."""
 NVPMODEL_STATE = "/etc/nvpmodel_state"
 """Dry mode only: the power mode id of the fake board."""
@@ -67,8 +67,8 @@ RUNNABLE = frozenset(
         ("nvpmodel", "-q"),
         *(("nvpmodel", "-m", str(mode)) for mode in NVPMODEL_MODES),
         ("jetson_clocks",),
-        ("jetson_clocks", "--store", JC_STORE),
-        ("jetson_clocks", "--restore", JC_STORE),
+        ("jetson_clocks", "--store", JETSON_CLOCKS_STORE),
+        ("jetson_clocks", "--restore", JETSON_CLOCKS_STORE),
     }
 )
 
@@ -80,24 +80,24 @@ def _allowed(path: object, allowed: frozenset[str], op: str) -> str:
     return path
 
 
-class Helper:
+class RootOps:
     """The ops on the real board (fake_root None) or on the fake tree under fake_root (dry mode)."""
 
     def __init__(self, fake_root: str | None) -> None:
         self.fake_root = fake_root
 
     # ---- files
-    def _real(self, path: str) -> str:
+    def _real_path(self, path: str) -> str:
         if self.fake_root is None:
             return path
         return os.path.join(self.fake_root, path.lstrip("/"))
 
     def _read(self, path: str) -> str:
-        with open(self._real(path), encoding="utf-8", errors="replace") as fh:
+        with open(self._real_path(path), encoding="utf-8", errors="replace") as fh:
             return fh.read().strip()
 
     def _write(self, path: str, value: str) -> None:
-        real = self._real(path)
+        real = self._real_path(path)
         if self.fake_root is not None:
             os.makedirs(os.path.dirname(real), exist_ok=True)
         with open(real, "w", encoding="utf-8", newline="\n") as fh:
@@ -171,15 +171,16 @@ class Helper:
             self._dry_set_range(top, top)
         elif argv[1] == "--store":
             self._write(
-                JC_STORE, json.dumps({"min_freq": self._read(GPU_MIN), "max_freq": self._read(GPU_MAX)})
+                JETSON_CLOCKS_STORE,
+                json.dumps({"min_freq": self._read(GPU_MIN), "max_freq": self._read(GPU_MAX)}),
             )
         else:
-            state = json.loads(self._read(JC_STORE))
+            state = json.loads(self._read(JETSON_CLOCKS_STORE))
             self._dry_set_range(int(state["min_freq"]), int(state["max_freq"]))
         return 0, ""
 
 
-def serve(helper: Helper, stdin: IO[str], stdout: IO[str]) -> int:
+def serve(helper: RootOps, stdin: IO[str], stdout: IO[str]) -> int:
     """Send the hello, then answer one request per JSON line until stop or EOF; return the exit code 0."""
 
     def emit(obj: dict[str, Any]) -> None:
@@ -220,7 +221,7 @@ def main(argv: list[str] | None = None) -> int:
     args = ap.parse_args(argv)
     sys.stdin.reconfigure(encoding="utf-8", errors="replace")
     sys.stdout.reconfigure(encoding="utf-8", newline="\n")
-    return serve(Helper(args.fake_root), sys.stdin, sys.stdout)
+    return serve(RootOps(args.fake_root), sys.stdin, sys.stdout)
 
 
 if __name__ == "__main__":

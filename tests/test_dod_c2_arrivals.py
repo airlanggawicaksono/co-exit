@@ -1,7 +1,7 @@
 """DoD 7 (c2): the new arrival schedule and family deadlines rebuild every legacy open run in data/raw.
 
 For every open condition (manifest mode "open") of data/raw/legacy_*/, core.arrivals.schedule(workload, n_requests,
-seed) and core.arrivals.deadlines(deadlines_s, ...) of its plan condition must give, for every request row:
+seed) and core.arrivals.queued_requests(deadlines_s, ...) of its plan condition must give, for every request row:
 
     t_arrival - t0,  the arrival type (req_type_id, else type_id; legacy run3.py:53-60),  t_deadline - t_arrival
 
@@ -18,7 +18,7 @@ from pathlib import Path
 
 import pytest
 
-from coexit.core.arrivals import deadlines, schedule
+from coexit.core.arrivals import queued_requests, schedule
 from coexit.core.records import Workload
 from coexit.shared.files import read_jsonl
 from conftest import need
@@ -53,7 +53,7 @@ def _mismatched_rows(cdir: Path, cond: dict) -> int:
     if extra or not sched:
         return extra or len(rows) or 1
     t0 = rows[sched[0].req_id]["t_arrival_ns"] - sched[0].t_arrival_ns
-    queued = deadlines(cond["deadlines_s"], sched, t0)
+    queued = queued_requests(cond["deadlines_s"], sched, t0)
     want = [
         (a.t_arrival_ns, q.type_id, q.t_deadline_ns - q.t_arrival_ns)
         for a, q in zip(sched, queued, strict=True)

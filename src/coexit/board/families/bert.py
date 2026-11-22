@@ -33,7 +33,7 @@ from coexit.board.families import (
     check_index,
     check_inputs,
     code_root,
-    is_int,
+    is_plain_int,
     make_sync,
     mem_stats,
     reset_peak,
@@ -42,7 +42,7 @@ from coexit.board.families import (
 )
 from coexit.board.families.base import LoadConfig
 from coexit.core.config import FamilyConfig
-from coexit.core.ids import InputError, default_checkpoints
+from coexit.core.request_types import InputError, default_checkpoints
 
 log = logging.getLogger(__name__)
 
@@ -306,7 +306,7 @@ class BertAdapter:
 
     def advance(self, state: BertState, ckpt: int) -> None:
         """Run the embeddings (first call) and the encoder layers up to and including layer ckpt."""
-        if not is_int(ckpt) or ckpt not in state.ckpts or ckpt < state.n_done:
+        if not is_plain_int(ckpt) or ckpt not in state.ckpts or ckpt < state.n_done:
             raise ValueError(
                 f"ckpt {ckpt!r} must be a checkpoint of {state.ckpts} after layer {state.n_done - 1}"
             )
@@ -327,7 +327,7 @@ class BertAdapter:
         """Run the head at checkpoint reached (one the request advanced to) and a small D2H; None does nothing."""
         if reached is None:
             return None
-        if not is_int(reached) or reached not in state.hiddens:
+        if not is_plain_int(reached) or reached not in state.hiddens:
             raise ValueError(f"reached {reached!r} is not a checkpoint advanced to: {sorted(state.hiddens)}")
         return self._head(state, reached)
 

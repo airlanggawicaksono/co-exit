@@ -24,6 +24,7 @@ from collections.abc import Sequence
 from typing import Annotated, Any, Literal
 
 from pydantic import (
+    ConfigDict,
     Field,
     NonNegativeFloat,
     NonNegativeInt,
@@ -35,31 +36,31 @@ from pydantic import (
 )
 
 from coexit.core.config import (
-    CondId,
+    DirSafeId,
     Family,
     FamilyConfig,
-    Frozen,
+    FrozenModel,
     Hex64,
     MethodConfig,
     Name,
     SessionConfig,
     TypeId,
     canonical_json,
-    check_family,
+    check_family_config,
     validate,
 )
-from coexit.core.hot import TypeInfo
-from coexit.core.ids import ContractError, completion, default_checkpoints, parse_type_id
+from coexit.core.request_types import ContractError, completion, default_checkpoints, parse_type_id
+from coexit.core.scheduler_types import TypeInfo
 
 Split = Literal["solo", "solo_heldout_level", "train", "heldout"]
-SlowdownName = Literal["M0", "M1", "M2", "M3", "M4lin", "M4"]
+SlowdownModelId = Literal["M0", "M1", "M2", "M3", "M4lin", "M4"]
 Outcome = Literal["complete", "truncated", "miss", "expired_in_queue", "error"]
 Fraction = Annotated[float, Field(ge=0, le=1)]
 _FRAC_TOL = 0.05  # ckpt_frac[target] + head_frac must lie this close to 1 (legacy contracts.py:1333)
 
 
 # ----------------------------------------------------------------------------------------------- types.json
-class TauStats(Frozen):
+class TauStats(FrozenModel):
     """Solo service time of one type at one level, in seconds."""
 
     p50: PositiveFloat
@@ -74,7 +75,7 @@ class TauStats(Frozen):
         return self
 
 
-class TypeSpec(Frozen):
+class TypeSpec(FrozenModel):
     """One request type: solo times per level, checkpoint shares, head share, GPU load and activation memory."""
 
     type_id: TypeId
@@ -107,20 +108,20 @@ class TypeSpec(Frozen):
         return self
 
 
-class FamilyMemory(Frozen):
+class FamilyMemory(FrozenModel):
     """Resident memory of one family server."""
 
     resident_mb: NonNegativeFloat
 
 
-class TypesProvenance(Frozen):
+class TypesProvenance(FrozenModel):
     """The run1 CSV files a TypeTable was built from, with their sha256."""
 
     sources: tuple[str, ...]
     sha256: dict[str, Hex64]
 
 
-class TypeTable(Frozen):
+class TypeTable(FrozenModel):
     """types.json: the measured request types (legacy K1, without alpha, klass and heldout_level_mhz)."""
 
     schema_: Literal["coexit.types/1"] = Field("coexit.types/1", alias="schema")
@@ -184,23 +185,23 @@ class TypeTable(Frozen):
 
 
 # ----------------------------------------------------------------------------------------------- slowdown.json
-class Selection(Frozen):
+class Selection(FrozenModel):
     """Model selection by leave-one-cell-out MdAPE (legacy D32-7)."""
 
     method: Literal["loco"]
-    loco_mdape: dict[SlowdownName, NonNegativeFloat]
-    selected: SlowdownName
+    loco_mdape: dict[SlowdownModelId, NonNegativeFloat]
+    selected: SlowdownModelId
 
 
-class SlowdownFile(Frozen):
+class SlowdownFile(FrozenModel):
     """slowdown.json: one fitted co-run slowdown model. The runtime loader requires name M1."""
 
     schema_: Literal["coexit.slowdown/1"] = Field("coexit.slowdown/1", alias="schema")
-    name: SlowdownName
+    name: SlowdownModelId
     params: dict[str, Any]
     residuals: dict[Annotated[str, StringConstraints(pattern=r"^[a-z]+\|\d+$")], tuple[PositiveFloat, ...]]
     """Residual pools keyed "<family>|<co-run size>"."""
-    heldout_mape: dict[SlowdownName, NonNegativeFloat]
+    heldout_mape: dict[SlowdownModelId, NonNegativeFloat]
     fit_rows_sha256: Hex64
     selection: Selection | None = None
 
@@ -222,7 +223,7 @@ class SlowdownFile(Frozen):
 
 
 # ----------------------------------------------------------------------------------------------- plan.json
-class Workload(Frozen):
+class Workload(FrozenModel):
     """The arrival process of one open condition (legacy K2)."""
 
     name: str
@@ -248,10 +249,10 @@ class Workload(Frozen):
         return sorted({parse_type_id(t)[0] for t in self.types})
 
 
-class OpenCondition(Frozen):
+class OpenCondition(FrozenModel):
     """One open-loop condition: a method on a workload at a pinned GPU level."""
 
-    condition_id: CondId
+    condition_id: DirSafeId
     mode: Literal["open"]
     arm: Literal["pinned"]
     gpu_mhz: PositiveInt
@@ -271,24 +272,27 @@ class OpenCondition(Frozen):
         return self
 
 
-class ClosedCondition(Frozen):
+class ClosedCondition(FrozenModel):
     """One closed-loop profiling condition: a solo or co-run cell for a fixed duration."""
 
-    condition_id: CondId
+    model_config = ConfigDict(validate_by_name=True)
+
+    condition_id: DirSafeId
     mode: Literal["closed"]
     arm: Literal["pinned"]
     gpu_mhz: PositiveInt
-    cell: Annotated[tuple[TypeId, ...], Field(min_length=1)]
+    corun_types: Annotated[tuple[TypeId, ...], Field(min_length=1, alias="cell")]
+    """Request types that run together (one type = solo). Stored key: cell."""
     duration_s: PositiveFloat
     n_warmup: NonNegativeInt
     split: Split
     repeat: NonNegativeInt
 
 
-class IdleCondition(Frozen):
+class IdleCondition(FrozenModel):
     """An idle window at a pinned GPU level."""
 
-    condition_id: CondId
+    condition_id: DirSafeId
     mode: Literal["idle"]
     arm: Literal["pinned"]
     gpu_mhz: PositiveInt
@@ -298,7 +302,7 @@ class IdleCondition(Frozen):
 Condition = Annotated[OpenCondition | ClosedCondition | IdleCondition, Field(discriminator="mode")]
 
 
-class CodeInput(Frozen):
+class CodeInput(FrozenModel):
     """Expected model code and weights of one family; None = not pinned (legacy)."""
 
     revision: str | None = None
@@ -307,7 +311,7 @@ class CodeInput(Frozen):
     weights_sha256: Hex64 | None = None
 
 
-class PlanInputs(Frozen):
+class PlanInputs(FrozenModel):
     """Input files a plan was built for; preflight compares them before the first condition."""
 
     types_sha256: Hex64
@@ -315,7 +319,7 @@ class PlanInputs(Frozen):
     code: dict[Family, CodeInput]
 
 
-class Plan(Frozen):
+class Plan(FrozenModel):
     """plan.json: the ordered conditions of one board run."""
 
     schema_: Literal["coexit.plan/1"] = Field("coexit.plan/1", alias="schema")
@@ -337,7 +341,7 @@ class Plan(Frozen):
         if sorted(self.exits) != sorted(self.families):
             raise ValueError("exits keys must equal families keys")
         for fam, cfg in self.families.items():
-            check_family(fam, cfg)
+            check_family_config(fam, cfg)
         if self.order_seed is not None and self.kind != "open":
             raise ValueError("order_seed is written only by open plans")
         ids = [c.condition_id for c in self.conditions]
@@ -353,7 +357,7 @@ class Plan(Frozen):
         where = f"conditions[{cond.condition_id}]"
         if isinstance(cond, IdleCondition):
             return
-        types = cond.workload.types if isinstance(cond, OpenCondition) else cond.cell
+        types = cond.workload.types if isinstance(cond, OpenCondition) else cond.corun_types
         for tid in types:
             fam, exit = parse_type_id(tid)
             if exit not in self.exits.get(fam, ()):
@@ -362,7 +366,7 @@ class Plan(Frozen):
             if self.kind != "open":
                 raise ValueError(f"{where}: open conditions need plan kind 'open'")
             for fam in cond.workload.families():
-                menu = (self.families[fam].floor_exit, self.families[fam].target_exit)
+                menu = (self.families[fam].shallow_exit, self.families[fam].final_exit)
                 if not set(menu) <= set(self.exits[fam]):
                     raise ValueError(f"{where}: exits.{fam} must load the floor and target exits {menu}")
 
@@ -382,11 +386,13 @@ def seal_plan(data: dict[str, Any]) -> Plan:
 
 
 # ----------------------------------------------------------------------------------------------- run directory
-class Manifest(Frozen):
+class Manifest(FrozenModel):
     """<condition_id>/manifest.json: what one condition ran and whether it is valid."""
 
+    model_config = ConfigDict(validate_by_name=True)
+
     schema_: Literal["coexit.manifest/1"] = Field("coexit.manifest/1", alias="schema")
-    condition_id: CondId
+    condition_id: DirSafeId
     mode: Literal["open", "closed", "idle"]
     arm: Literal["pinned"]
     gpu_mhz: PositiveInt
@@ -406,7 +412,8 @@ class Manifest(Frozen):
     method_config: MethodConfig | None = None
     workload: Workload | None = None
     deadlines_s: dict[Family, PositiveFloat] | None = None
-    cell: tuple[TypeId, ...] | None = None
+    corun_types: Annotated[tuple[TypeId, ...] | None, Field(alias="cell")] = None
+    """Request types of a closed condition. Stored key: cell."""
     split: Split | None = None
 
     @model_validator(mode="after")
@@ -417,7 +424,7 @@ class Manifest(Frozen):
             raise ValueError("invalid_reason must be set exactly when valid is false")
         need = {
             "open": ("n_requests", "n_warmup", "seed", "method", "method_config", "workload", "deadlines_s"),
-            "closed": ("cell", "split"),
+            "closed": ("corun_types", "split"),
             "idle": (),
         }[self.mode]
         missing = [k for k in need if getattr(self, k) is None]
@@ -426,7 +433,7 @@ class Manifest(Frozen):
         return self
 
 
-class GitInfo(Frozen):
+class GitInfo(FrozenModel):
     """Code state of a run; diff_sha256 is set when the tree is dirty."""
 
     commit: str
@@ -435,7 +442,7 @@ class GitInfo(Frozen):
     diff_sha256: Hex64 | None
 
 
-class HostInfo(Frozen):
+class HostInfo(FrozenModel):
     """Interpreter and package versions of a run."""
 
     python: str
@@ -445,7 +452,7 @@ class HostInfo(Frozen):
     boot_id: str | None
 
 
-class BoardInfo(Frozen):
+class BoardInfo(FrozenModel):
     """Board state at the start and end of a run (None in a dry run)."""
 
     nv_tegra_release: str | None
@@ -454,7 +461,7 @@ class BoardInfo(Frozen):
     devfreq_end: dict[str, Any] | None
 
 
-class ServerInfo(Frozen):
+class ServerInfo(FrozenModel):
     """One family server: pid, spawn and ready times, and its ready message."""
 
     pid: NonNegativeInt
@@ -463,7 +470,7 @@ class ServerInfo(Frozen):
     ready: dict[str, Any] | None
 
 
-class IdleWindow(Frozen):
+class IdleWindow(FrozenModel):
     """An idle measurement window."""
 
     t0_ns: int
@@ -477,18 +484,18 @@ class IdleWindow(Frozen):
         return self
 
 
-class IdleInfo(Frozen):
+class IdleInfo(FrozenModel):
     """Idle windows before the first and after the last condition."""
 
     pre: IdleWindow | None
     post: IdleWindow | None
 
 
-class RunManifest(Frozen):
+class RunManifest(FrozenModel):
     """run.json: written at the start of a run and rewritten at its end."""
 
     schema_: Literal["coexit.run/1"] = Field("coexit.run/1", alias="schema")
-    run_id: CondId
+    run_id: DirSafeId
     kind: Literal["open", "closed"]
     config_sha256: Hex64
     plan_sha256: Hex64
@@ -498,7 +505,7 @@ class RunManifest(Frozen):
     sudo_mode: Literal["nopasswd", "stdin", "dry"]
     servers: dict[Family, ServerInfo]
     idle: IdleInfo
-    conditions: tuple[CondId, ...]
+    conditions: tuple[DirSafeId, ...]
     t_wall_start_ns: PositiveInt
     t_wall_end_ns: int | None = None
     exit_code: int | None = None
@@ -516,20 +523,20 @@ class RunManifest(Frozen):
         return self
 
 
-class DoneFile(Frozen):
+class DoneFile(FrozenModel):
     """DONE.json, written last: final status, rows per condition, sha256 per file."""
 
     status: Literal["ok", "failed", "killed"]
     stop_reason: str | None
-    rows: dict[CondId, NonNegativeInt]
+    rows: dict[DirSafeId, NonNegativeInt]
     sha256: dict[str, Hex64]
 
 
 # ----------------------------------------------------------------------------------------------- requests.jsonl
-class RequestRow(Frozen):
+class RequestRow(FrozenModel):
     """One request. Validate with context {"mode": "open" | "closed", "lp": bool} (lp = an LP method)."""
 
-    condition_id: CondId
+    condition_id: DirSafeId
     req_id: Annotated[str, Field(min_length=1)]
     family: Family
     arrival_type_id: TypeId
@@ -561,9 +568,9 @@ class RequestRow(Frozen):
         ctx = info.context or {}
         if ctx.get("mode") not in ("open", "closed") or not isinstance(ctx.get("lp"), bool):
             raise ValueError('validate a RequestRow with context {"mode": "open" | "closed", "lp": bool}')
-        target = _row_types(self)
-        _row_outcome(self, target)
-        _ckpt_pairs(self.ckpt)
+        target = _check_row_types(self)
+        _check_row_outcome(self, target)
+        _check_ckpt_order(self.ckpt)
         if ctx["mode"] == "closed" and (
             self.t_deadline_ns is not None or self.t_admit_ns not in (None, self.t_arrival_ns)
         ):
@@ -571,11 +578,11 @@ class RequestRow(Frozen):
         if (self.pauses is not None) != ctx["lp"]:
             raise ValueError("pauses is present exactly on rows of an LP method")
         if self.pauses:
-            _row_pauses(self, self.pauses, target)
+            _check_row_pauses(self, self.pauses, target)
         return self
 
 
-def _row_types(row: RequestRow) -> int | None:
+def _check_row_types(row: RequestRow) -> int | None:
     """Check the type fields and return the target checkpoint of the run type (None if it never ran)."""
     if parse_type_id(row.arrival_type_id)[0] != row.family:
         raise ValueError(f"arrival_type_id {row.arrival_type_id} is not of family {row.family}")
@@ -591,7 +598,7 @@ def _row_types(row: RequestRow) -> int | None:
     return default_checkpoints(fam, exit)[-1]
 
 
-def _row_outcome(row: RequestRow, target: int | None) -> None:
+def _check_row_outcome(row: RequestRow, target: int | None) -> None:
     if (row.outcome == "error") != (row.err is not None):
         raise ValueError("err must be set exactly when outcome is 'error'")
     if row.outcome == "complete" and (row.reached is None or row.reached != target or row.completion != 1):
@@ -612,13 +619,13 @@ def _row_outcome(row: RequestRow, target: int | None) -> None:
             raise ValueError("expired_in_queue needs t_done_ns == t_deadline_ns")
 
 
-def _ckpt_pairs(ckpt: Sequence[tuple[int, int]]) -> None:
+def _check_ckpt_order(ckpt: Sequence[tuple[int, int]]) -> None:
     for (c0, t0), (c1, t1) in itertools.pairwise(ckpt):
         if c1 <= c0 or t1 < t0:
             raise ValueError("ckpt entries need increasing checkpoints and non-decreasing times")
 
 
-def _row_pauses(
+def _check_row_pauses(
     row: RequestRow, pauses: Sequence[tuple[int, int, int, int | None]], target: int | None
 ) -> None:
     """LP pauses (legacy contracts.py:1427-1457): only llama rows that ran and did not miss pause."""
@@ -641,7 +648,7 @@ def _row_pauses(
 
 
 # ----------------------------------------------------------------------------------------------- data and paper
-class ImportedFile(Frozen):
+class ImportedFile(FrozenModel):
     """One copied legacy file; sha256 is over the uncompressed bytes."""
 
     path: str
@@ -659,18 +666,18 @@ class ImportedFile(Frozen):
         return self
 
 
-class ExcludedGlob(Frozen):
+class ExcludedGlob(FrozenModel):
     """Files of a legacy session that were not copied, with the reason."""
 
     glob: str
     reason: str
 
 
-class LegacyImport(Frozen):
+class LegacyImport(FrozenModel):
     """import.json of one legacy session copied into data/raw."""
 
     schema_: Literal["coexit.legacy_import/1"] = Field("coexit.legacy_import/1", alias="schema")
-    run_id: CondId
+    run_id: DirSafeId
     source_dir: str
     """Session directory relative to the legacy backup root."""
     build_commit: str
@@ -694,7 +701,7 @@ class LegacyImport(Frozen):
         return self
 
 
-class PaperNumber(Frozen):
+class PaperNumber(FrozenModel):
     """One printed number of the paper, as a numbers step computed it."""
 
     key: Annotated[str, StringConstraints(pattern=r"^[a-z0-9_.]+$")]

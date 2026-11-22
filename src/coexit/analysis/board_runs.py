@@ -5,8 +5,8 @@ Port of the legacy exp2/analyze/run3.py of build dfb57f0 (:47-217, :272-310). Th
 analysis_*_nowarm golden files).
 
 ```
-configs/analysis.toml sets.<set>.runs (in order) --load.conditions (sorted id), open only--> runs.csv row
-    kept condition --load.rows--> core.metrics.metrics --> reps.csv rows (workload families, then "all")
+configs/analysis.toml sets.<set>.runs (in order) --raw_runs.conditions (sorted id), open only--> runs.csv row
+    kept condition --raw_runs.rows--> core.metrics.run_metrics --> reps.csv rows (workload families, then "all")
     reps.csv rows as text --core.metrics.summarize--> summary.csv rows
     kept condition whose rows carry pauses (an LP method) --> lp.csv row
 ```
@@ -42,14 +42,14 @@ import statistics
 from collections.abc import Mapping, Sequence
 from typing import Any
 
-from coexit.analysis import load
+from coexit.analysis import raw_runs
+from coexit.analysis.build_steps import DERIVED, BuildContext, StepResult
 from coexit.analysis.ingest import stored_name
-from coexit.analysis.load import RunRef
-from coexit.analysis.steps import DERIVED, BuildContext, StepResult
-from coexit.core.ids import ContractError, parse_type_id
-from coexit.core.metrics import REPS_COLS, SUMMARY_COLS, metrics, summarize
+from coexit.analysis.raw_runs import RunRef
+from coexit.core.intervals import percentile_nearest_rank
+from coexit.core.metrics import REPS_COLS, SUMMARY_COLS, run_metrics, summarize
 from coexit.core.records import Manifest
-from coexit.core.stats import p_nearest_rank
+from coexit.core.request_types import ContractError, parse_type_id
 from coexit.shared.files import fmt_repr, read_csv, write_csv_atomic
 
 log = logging.getLogger(__name__)
@@ -87,7 +87,7 @@ Row = dict[str, Any]
 
 
 # ------------------------------------------------------------------------------------------- screen
-def _cell(text: str | None) -> int | float | None:
+def _parse_csv_value(text: str | None) -> int | float | None:
     if text is None or text == "":
         return None
     try:
@@ -102,7 +102,7 @@ def _read_clocks(ref: RunRef) -> list[Row]:
     if not path.is_file():
         return []
     return [
-        {k: _cell(v) for k, v in row.items() if k in _CLOCK_COLS or k.startswith("temp_")}
+        {k: _parse_csv_value(v) for k, v in row.items() if k in _CLOCK_COLS or k.startswith("temp_")}
         for row in read_csv(path)
     ]
 
@@ -121,7 +121,7 @@ def _max_tj_c(rows: Sequence[Row]) -> float | None:
     return max(vals) / 1000 if vals else None
 
 
-def _screen(clocks: Sequence[Row], t0_ns: int, t1_ns: int, gpu_mhz: int, emc_mhz: float | None) -> Row:
+def _clock_screen(clocks: Sequence[Row], t0_ns: int, t1_ns: int, gpu_mhz: int, emc_mhz: float | None) -> Row:
     """Return the runs.csv screen columns of the clock rows with t0_ns <= t_mono_ns <= t1_ns."""
     rows = [r for r in clocks if t0_ns <= r["t_mono_ns"] <= t1_ns]
     gpu = _lock_frac(rows, "gpu_cur_hz", _MS, gpu_mhz)
@@ -143,7 +143,7 @@ def _ms(xs: Sequence[float], q: float | None = None) -> float | None:
     """Return the nearest-rank quantile q of ns values (q None: the max) in ms; None when xs is empty."""
     if not xs:
         return None
-    return (max(xs) if q is None else p_nearest_rank(xs, q)) / _MS
+    return (max(xs) if q is None else percentile_nearest_rank(xs, q)) / _MS
 
 
 def _first_token_penalties(r: Row) -> list[float]:
@@ -213,7 +213,7 @@ def _pause_times(
     return wait, hand, gap, n_empty
 
 
-def _lp(run: Row, rows: Sequence[Row]) -> Row:
+def _preemption_row(run: Row, rows: Sequence[Row]) -> Row:
     """Return the lp.csv row of one LP condition (run3.py:141-172).
 
     Request values come from the measured rows; admits, dones and n_overlap from every row.
@@ -222,11 +222,11 @@ def _lp(run: Row, rows: Sequence[Row]) -> Row:
     dones = sorted(r["t_done_ns"] for r in rows if r["t_admit_ns"] is not None)
     meas = [r for r in rows if not r["is_warmup"]]
     paused = [r for r in meas if r["pauses"]]
-    per_req, ftp = [], []
+    per_req, first_token_penalties = [], []
     for r in paused:
         closed = [tr - tp for _, _, tp, tr in r["pauses"] if tr is not None]
         per_req += [sum(closed)] if closed else []
-        ftp += _first_token_penalties(r)
+        first_token_penalties += _first_token_penalties(r)
     wait, hand, gap, n_empty = _pause_times(paused, admits, dones)
     return dict(
         {k: run[k] for k in LP_COLS if k in run},
@@ -235,13 +235,13 @@ def _lp(run: Row, rows: Sequence[Row]) -> Row:
         paused_ms_p50=_ms(per_req, 0.5), paused_ms_max=_ms(per_req), boundary_wait_ms_p50=_ms(wait, 0.5),
         boundary_wait_ms_p95=_ms(wait, 0.95), boundary_wait_ms_max=_ms(wait), handoff_ms_p50=_ms(hand, 0.5),
         handoff_ms_p95=_ms(hand, 0.95), resume_gap_ms_p50=_ms(gap, 0.5), resume_gap_ms_p95=_ms(gap, 0.95),
-        first_token_penalty_ms_p50=_ms(ftp, 0.5), first_token_penalty_ms_p95=_ms(ftp, 0.95),
+        first_token_penalty_ms_p50=_ms(first_token_penalties, 0.5), first_token_penalty_ms_p95=_ms(first_token_penalties, 0.95),
         n_overlap=_n_overlap(rows),
     )  # fmt: skip
 
 
 # ------------------------------------------------------------------------------------------- one condition
-def _check(rows: Sequence[Row], man: Manifest) -> None:
+def _check_condition_rows(rows: Sequence[Row], man: Manifest) -> None:
     """Check the arrival types and the warm-up flags of the rows of one kept condition (run3.py:66-73).
 
     Raises:
@@ -276,10 +276,10 @@ def _deadlines(rows: Sequence[Row], families: Sequence[str], cid: str) -> dict[s
 
 def _p99_ms(rows: Sequence[Row], k1: str, k0: str) -> float | None:
     xs = [r[k1] - r[k0] for r in rows if r[k1] is not None and r[k0] is not None]
-    return p_nearest_rank(xs, 0.99) / _MS if xs else None
+    return percentile_nearest_rank(xs, 0.99) / _MS if xs else None
 
 
-def _base(man: Manifest) -> Row:
+def _key_columns(man: Manifest) -> Row:
     wl = man.workload
     return {
         "method": man.method, "mix": wl.name.removeprefix("mix"), "arrival": wl.arrival,
@@ -291,12 +291,12 @@ def _run_row(session_id: str, man: Manifest, clocks: Sequence[Row], reason: str 
     """Return the runs.csv row of one open condition before its rows are read (run3.py:178-187)."""
     t0, t1 = man.t_mono_start_ns, man.t_mono_end_ns
     run = dict(
-        _base(man), session_id=session_id, condition_id=man.condition_id, kept=int(reason is None),
+        _key_columns(man), session_id=session_id, condition_id=man.condition_id, kept=int(reason is None),
         reason=reason, n_rows=None, n_error=None, p99_arrival_lag_ms=None, p99_dispatch_ms=None,
         wall_s=None if t1 is None else (t1 - t0) / _NS, **dict.fromkeys(_SCREEN_COLS),
     )  # fmt: skip
     if t1 is not None:
-        run.update(_screen(clocks, t0 + round(man.settle_s * _NS), t1, man.gpu_mhz, man.emc_mhz))
+        run.update(_clock_screen(clocks, t0 + round(man.settle_s * _NS), t1, man.gpu_mhz, man.emc_mhz))
     return run
 
 
@@ -304,11 +304,11 @@ def _rep_rows(man: Manifest, rows: Sequence[Row], floors: Mapping[str, int], run
     """Return the reps.csv rows of one kept condition; fill the row counts of its runs.csv row (:190-200)."""
     wl = man.workload
     fams = list(dict.fromkeys(parse_type_id(t)[0] for t in wl.types))
-    _check(rows, man)
+    _check_condition_rows(rows, man)
     dls = _deadlines(rows, fams, man.condition_id)
-    blocks = metrics(rows, man.n_warmup, {f: floors[f] for f in fams})
+    blocks = run_metrics(rows, man.n_warmup, {f: floors[f] for f in fams})
     rep = dict(
-        _base(man),
+        _key_columns(man),
         rate_per_s=float(wl.rate_per_s),
         deadline_scale=DEADLINE_SCALE,
         sim_runtime_s=run["wall_s"],
@@ -329,7 +329,7 @@ def _reason(man: Manifest, seen: set[str]) -> str | None:
     return "duplicate" if man.condition_id in seen else None
 
 
-def _floor_exits(ref: RunRef) -> dict[str, int]:
+def _shallow_exits(ref: RunRef) -> dict[str, int]:
     """Return {family: floor exit} of a run from its plan.json (legacy session.exits, else Plan.families)."""
     plan = json.loads((ref.path / "plan.json").read_text(encoding="utf-8"))
     if ref.legacy:
@@ -344,15 +344,15 @@ def analyze(refs: Sequence[RunRef]) -> tuple[list[Row], list[Row], list[Row], in
     Runs come in set order and conditions in condition-id order: the first kept copy of a condition id wins.
 
     Args:
-        refs: The runs of the set, from analysis.load.runs.
+        refs: The runs of the set, from analysis.raw_runs.runs.
 
     Raises:
         ContractError: No open condition, or a kept condition fails a row check.
     """
     runs, reps, lps, seen, n_in = [], [], [], set(), 0
     for ref in refs:
-        clocks, floors = _read_clocks(ref), _floor_exits(ref)
-        for man in load.conditions(ref):
+        clocks, floors = _read_clocks(ref), _shallow_exits(ref)
+        for man in raw_runs.conditions(ref):
             if man.mode != "open":
                 continue
             reason = _reason(man, seen)
@@ -361,11 +361,11 @@ def analyze(refs: Sequence[RunRef]) -> tuple[list[Row], list[Row], list[Row], in
             if reason is not None:
                 continue
             seen.add(man.condition_id)
-            rows = list(load.rows(ref, man.condition_id))
+            rows = list(raw_runs.rows(ref, man.condition_id))
             n_in += len(rows)
             reps += _rep_rows(man, rows, floors, run)
             if any(r["pauses"] is not None for r in rows):
-                lps.append(_lp(run, rows))
+                lps.append(_preemption_row(run, rows))
     if not runs:
         raise ContractError(f"no open condition in the runs {[r.run_id for r in refs]}")
     return runs, reps, lps, n_in
@@ -380,7 +380,7 @@ def run(ctx: BuildContext) -> StepResult:
     Returns:
         rows_in = request rows of the kept conditions, rows_out = rows written over the four files.
     """
-    refs = load.runs(ctx.cfg, ctx.set_name, ctx.root / "data" / "raw")
+    refs = raw_runs.runs(ctx.cfg, ctx.set_name, ctx.root / "data" / "raw")
     runs, reps, lps, n_in = analyze(refs)
     summary = summarize([{c: fmt_repr(r[c]) for c in REPS_COLS} for r in reps])
     out = ctx.root / DERIVED / ctx.set_name

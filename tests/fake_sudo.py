@@ -3,8 +3,8 @@
 Usage:  python fake_sudo.py --log FILE [--fake-root DIR] [--expect-sha256 HEX] [--refuse] [--delay-hello S]
                             -- SUDO_ARGS
 
-SUDO_ARGS are the arguments after "sudo" in coexit.board.sysfs.helper_argv: the sudo flags -n, -S, -k and
--p PROMPT, then the command. The test points sysfs.SUDO_ARGV at this script. Behaviour, like the real sudo:
+SUDO_ARGS are the arguments after "sudo" in coexit.board.root_helper_client.helper_argv: the sudo flags -n, -S, -k and
+-p PROMPT, then the command. The test points root_helper_client.SUDO_ARGV at this script. Behaviour, like the real sudo:
 
 1. -S: read ONE line from stdin byte by byte (the secret); log only its length. --expect-sha256 set and the
    sha256 of the line differs: print "Sorry, try again." and exit 1. -n: read nothing from stdin.

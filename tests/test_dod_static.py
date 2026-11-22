@@ -72,7 +72,7 @@ PY310_SCOPE = (
     "src/coexit/core/",
     "src/coexit/shared/",
     "src/coexit/board/",
-    "src/coexit/simrun.py",
+    "src/coexit/sim_grid.py",
     # The board runs these under its Python 3.10 venv (DoD 14 board command).
     "conftest.py",
     "tests/rig.py",
@@ -274,7 +274,7 @@ BANNED_IMPORTS = (
     # (top-level modules, files the ban applies to, files exempt from it, reason)
     (TORCH_FAMILY, ("",), ("src/coexit/board/families/",), "allowed only in src/coexit/board/families"),
     (frozenset({"pandas", "scipy", "sklearn"}), ("src/",), (), "not used in src (PLAN_v1 D1, sec. 4g)"),
-    (frozenset({"matplotlib"}), (*BOARD_SIDE, "src/coexit/simrun.py"), (), "board side (PLAN_v1 sec. 1.2)"),
+    (frozenset({"matplotlib"}), (*BOARD_SIDE, "src/coexit/sim_grid.py"), (), "board side (PLAN_v1 sec. 1.2)"),
 )
 
 
@@ -322,7 +322,7 @@ def test_imports_no_banned_module():
 KNOB_SCOPE = (
     "src/coexit/core/",
     "src/coexit/board/",
-    "src/coexit/simrun.py",
+    "src/coexit/sim_grid.py",
     "src/coexit/analysis/numbers/",
     "src/coexit/analysis/figures/style.py",  # takes its values from configs/analysis.toml (A6)
 )
@@ -331,7 +331,7 @@ CONFIG_MODULE = "src/coexit/core/config.py"  # knob fields: no default (PLAN_v1 
 
 
 def _module_name(path: str) -> str:
-    """Return the dotted module name of a src file ("src/coexit/core/ids.py" -> "coexit.core.ids")."""
+    """Return the dotted module name of a src file ("src/coexit/core/plan.py" -> "coexit.core.plan")."""
     name = path.removeprefix("src/").removesuffix(".py").replace("/", ".")
     return name.removesuffix(".__init__")
 
@@ -615,23 +615,23 @@ EXPECTED_FILES = frozenset(
         " sim_pilot.toml",
     )
     # src: sec. 1.1
-    + _paths(PKG, "__init__.py __main__.py simrun.py")
+    + _paths(PKG, "__init__.py __main__.py sim_grid.py")
     + _paths(
         f"{PKG}/core",
-        "__init__.py ids.py hot.py config.py records.py arrivals.py slowdown.py cell_slowdown.py admission.py"
-        " exits.py metrics.py stats.py plan.py simulator.py",
+        "__init__.py request_types.py scheduler_types.py config.py records.py arrivals.py linear_slowdown.py"
+        " measured_slowdown.py admission.py policies.py metrics.py intervals.py plan.py simulator.py",
     )
-    + _paths(f"{PKG}/shared", "__init__.py files.py rundir.py manifest.py logs.py")
+    + _paths(f"{PKG}/shared", "__init__.py files.py rundir.py provenance.py logs.py")
     + _paths(
         f"{PKG}/board",
-        "__init__.py __main__.py sysfs.py root_helper.py clocks.py telemetry.py dryroot.py launch.sh wire.py"
-        " dispatcher.py server.py session.py",
+        "__init__.py __main__.py root_helper_client.py root_helper.py clocks.py telemetry.py"
+        " fake_board_tree.py launch.sh protocol.py dispatcher.py server.py session.py",
     )
     + _paths(f"{PKG}/board/families", "__init__.py base.py bert.py llama.py yolo.py fake.py")
     + _paths(
         f"{PKG}/analysis",
-        "__init__.py __main__.py steps.py ingest.py load.py stats.py profiling.py types_build.py"
-        " slowdown_fit.py mlp.py board_runs.py texout.py",
+        "__init__.py __main__.py build_steps.py ingest.py raw_runs.py significance.py profiling.py"
+        " type_table.py slowdown_fit.py mlp.py board_runs.py texout.py",
     )
     + _paths(
         f"{PKG}/analysis/numbers",

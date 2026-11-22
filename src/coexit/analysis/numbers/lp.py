@@ -32,16 +32,15 @@ from typing import Any
 
 import tomllib
 
-from coexit.analysis.stats import ALPHA, holm, paired_a1, summ_a1
-from coexit.analysis.steps import DERIVED, BuildContext
-from coexit.core.config import FamilyConfig, validate
-from coexit.core.ids import FAMILIES, ContractError, depth
+from coexit.analysis.build_steps import DERIVED, BuildContext
+from coexit.analysis.significance import ALPHA, holm, paired_a1, summ_a1
+from coexit.core.config import COEXIT, COEXIT_LP, EDGESERVING, EDGESERVING_LP, FamilyConfig, validate
 from coexit.core.records import PaperNumber
+from coexit.core.request_types import FAMILIES, ContractError, backbone_depth
 from coexit.shared.files import read_csv
 
 MAIN = f"{DERIVED}/main"
 DEFAULTS = "configs/defaults.toml"
-ES, ES_LP, CX, CX_LP = "edgeserving", "edgeserving_lp", "coexit", "coexit_lp"
 MEASURES = {  # a1_stats.py:46-48 MEAS: family, reps.csv column, scale (percentage points for violations)
     "viol": ("all", "slo_violation_ratio", 100.0),
     "depth": ("all", "mean_norm_depth", 1.0),
@@ -61,48 +60,63 @@ _HOLM = "a1_stats.py:389-407 (TAB6, Holm over the printed differences)"
 _THETA = "lp_paired.py:66-102 (q_parts, q_paired)"
 _COSTS = "run3.py:141-172 (_lp)"
 
-Cell = tuple[str, str, float]
+CellKey = tuple[str, str, float]
 """(mix, arrival, rho) of one workload cell."""
 Comparison = tuple[str, str, str]
 """(method a, method b, measure): the paired difference a - b of one MEASURES entry."""
 
 # Ranges "x to y" over the mix B cells: (key template, comparison, fmt, ends). a1_stats.py:385-399 (Q3).
 PAIRED_RANGES: tuple[tuple[str, Comparison, str, tuple[str, ...]], ...] = (
-    ("abstract.lp_depth_gain_{}", (CX, ES_LP, "depth"), "abs:.2f", ("min", "max")),
-    ("abstract.llama_viol_gain_{}_pp", (CX, ES_LP, "llama"), "abs:.0f", ("min", "max")),
-    ("introduction.es_lp_viol_gain_{}_pp", (ES_LP, ES, "viol"), "abs:.0f", ("min", "max")),
-    ("results_lp.es_lp_vs_es_viol_b_{}_pp", (ES_LP, ES, "viol"), "abs:.1f", ("min", "max")),
-    ("results_lp.coexit_vs_es_lp_viol_b_{}_pp", (CX, ES_LP, "viol"), "abs:.1f", ("min", "max")),
-    ("results_lp.es_lp_vs_coexit_depth_b_{}", (CX, ES_LP, "depth"), "abs:.3f", ("min", "max")),
-    ("results_lp.es_lp_vs_es_llama_viol_b_{}_pp", (ES_LP, ES, "llama"), ".1f", ("min", "max")),
-    ("results_lp.coexit_vs_es_lp_llama_viol_b_{}_pp", (CX, ES_LP, "llama"), "abs:.1f", ("min", "max")),
-    ("results_lp.coexit_lp_vs_coexit_depth_b_{}", (CX_LP, CX, "depth"), ".3f", ("min", "max")),
-    ("results_lp.coexit_lp_vs_es_lp_depth_b_{}_gap", (CX_LP, ES_LP, "depth"), "abs:.3f", ("max",)),
+    ("abstract.lp_depth_gain_{}", (COEXIT, EDGESERVING_LP, "depth"), "abs:.2f", ("min", "max")),
+    ("abstract.llama_viol_gain_{}_pp", (COEXIT, EDGESERVING_LP, "llama"), "abs:.0f", ("min", "max")),
+    ("introduction.es_lp_viol_gain_{}_pp", (EDGESERVING_LP, EDGESERVING, "viol"), "abs:.0f", ("min", "max")),
+    ("results_lp.es_lp_vs_es_viol_b_{}_pp", (EDGESERVING_LP, EDGESERVING, "viol"), "abs:.1f", ("min", "max")),
+    ("results_lp.coexit_vs_es_lp_viol_b_{}_pp", (COEXIT, EDGESERVING_LP, "viol"), "abs:.1f", ("min", "max")),
+    ("results_lp.es_lp_vs_coexit_depth_b_{}", (COEXIT, EDGESERVING_LP, "depth"), "abs:.3f", ("min", "max")),
+    (
+        "results_lp.es_lp_vs_es_llama_viol_b_{}_pp",
+        (EDGESERVING_LP, EDGESERVING, "llama"),
+        ".1f",
+        ("min", "max"),
+    ),
+    (
+        "results_lp.coexit_vs_es_lp_llama_viol_b_{}_pp",
+        (COEXIT, EDGESERVING_LP, "llama"),
+        "abs:.1f",
+        ("min", "max"),
+    ),
+    ("results_lp.coexit_lp_vs_coexit_depth_b_{}", (COEXIT_LP, COEXIT, "depth"), ".3f", ("min", "max")),
+    (
+        "results_lp.coexit_lp_vs_es_lp_depth_b_{}_gap",
+        (COEXIT_LP, EDGESERVING_LP, "depth"),
+        "abs:.3f",
+        ("max",),
+    ),
 )
 # Ranges of the mean over repeats in the mix B cells: (key template, (method, family, column), fmt). Q1.
 MEAN_RANGES: tuple[tuple[str, tuple[str, str, str], str], ...] = (
-    ("results_lp.es_lp_shallow_share_b_{}_pct", (ES_LP, "all", "share_floor"), "pct:.0f"),
-    ("results_lp.es_lp_llama_viol_b_{}_pct", (ES_LP, "llama", "slo_violation_ratio"), "pct:.1f"),
-    ("results_lp.coexit_lp_llama_viol_b_{}_pct", (CX_LP, "llama", "slo_violation_ratio"), "pct:.1f"),
-    ("results_lp.coexit_llama_viol_b_{}_pct", (CX, "llama", "slo_violation_ratio"), "pct:.1f"),
+    ("results_lp.es_lp_shallow_share_b_{}_pct", (EDGESERVING_LP, "all", "share_floor"), "pct:.0f"),
+    ("results_lp.es_lp_llama_viol_b_{}_pct", (EDGESERVING_LP, "llama", "slo_violation_ratio"), "pct:.1f"),
+    ("results_lp.coexit_lp_llama_viol_b_{}_pct", (COEXIT_LP, "llama", "slo_violation_ratio"), "pct:.1f"),
+    ("results_lp.coexit_llama_viol_b_{}_pct", (COEXIT, "llama", "slo_violation_ratio"), "pct:.1f"),
 )
 # Equivalence bounds: (key, comparison, mix, fmt). a1_stats.py:438-465 (Q4).
 BOUNDS: tuple[tuple[str, Comparison, str, str], ...] = (
-    ("results_main.mixa_viol_equiv_bound_pp", (CX, ES, "viol"), "A", ".1f"),
-    ("results_main.mixa_depth_equiv_bound", (CX, ES, "depth"), "A", ".3f"),
-    ("results_lp.mixa_es_lp_viol_equiv_bound_pp", (ES_LP, ES, "viol"), "A", ".1f"),
-    ("results_lp.mixa_es_lp_depth_equiv_bound", (ES_LP, ES, "depth"), "A", ".3f"),
-    ("results_lp.coexit_lp_equiv_bound_pp", (CX_LP, ES_LP, "viol"), "B", ".1f"),
+    ("results_main.mixa_viol_equiv_bound_pp", (COEXIT, EDGESERVING, "viol"), "A", ".1f"),
+    ("results_main.mixa_depth_equiv_bound", (COEXIT, EDGESERVING, "depth"), "A", ".3f"),
+    ("results_lp.mixa_es_lp_viol_equiv_bound_pp", (EDGESERVING_LP, EDGESERVING, "viol"), "A", ".1f"),
+    ("results_lp.mixa_es_lp_depth_equiv_bound", (EDGESERVING_LP, EDGESERVING, "depth"), "A", ".3f"),
+    ("results_lp.coexit_lp_equiv_bound_pp", (COEXIT_LP, EDGESERVING_LP, "viol"), "B", ".1f"),
 )
 # The difference columns of tab:results-lp (a1_stats.py:389-391 TAB6): (column key, comparison, fmt).
 TABLE: tuple[tuple[str, Comparison, str], ...] = (
-    ("es_lp_minus_es.viol", (ES_LP, ES, "viol"), "+.1f"),
-    ("es_lp_minus_es.depth", (ES_LP, ES, "depth"), "+.3f"),
-    ("coexit_minus_es_lp.viol", (CX, ES_LP, "viol"), "+.1f"),
-    ("coexit_minus_es_lp.llama_viol", (CX, ES_LP, "llama"), "+.1f"),
-    ("coexit_minus_es_lp.depth", (CX, ES_LP, "depth"), "+.3f"),
+    ("es_lp_minus_es.viol", (EDGESERVING_LP, EDGESERVING, "viol"), "+.1f"),
+    ("es_lp_minus_es.depth", (EDGESERVING_LP, EDGESERVING, "depth"), "+.3f"),
+    ("coexit_minus_es_lp.viol", (COEXIT, EDGESERVING_LP, "viol"), "+.1f"),
+    ("coexit_minus_es_lp.llama_viol", (COEXIT, EDGESERVING_LP, "llama"), "+.1f"),
+    ("coexit_minus_es_lp.depth", (COEXIT, EDGESERVING_LP, "depth"), "+.3f"),
 )
-GAMMA: Comparison = (CX_LP, ES_LP, "viol")
+GAMMA_CELL_COMPARISON: Comparison = (COEXIT_LP, EDGESERVING_LP, "viol")
 """CoExit-LP minus EdgeServing-LP in the Gamma cell, printed as fewer misses (sign flipped)."""
 
 
@@ -114,25 +128,25 @@ def _num(key: str, value: float, fmt: str, source: str, mark: str = "") -> Paper
 
 
 @dataclasses.dataclass(frozen=True)
-class Reps:
+class RepsTable:
     """reps.csv rows at deadline scale 1.0, grouped as a1_stats.py:78-81 IDX: (method, cell, family) -> {seed: row}.
 
     The rows of a group keep the reps.csv order (the pandas group order of a1); the seeds are ints.
     """
 
-    groups: Mapping[tuple[str, Cell, str], Mapping[int, Mapping[str, str]]]
-    cells: tuple[Cell, ...]
+    groups: Mapping[tuple[str, CellKey, str], Mapping[int, Mapping[str, str]]]
+    cells: tuple[CellKey, ...]
     """Cells in the order of their first row."""
 
     @classmethod
-    def load(cls, path: Path) -> Reps:
+    def load(cls, path: Path) -> RepsTable:
         """Read reps.csv and keep the rows at deadline scale 1.0 (a1_stats.py:62-63).
 
         Raises:
             ContractError: Two rows of one (method, cell, family) share a seed (a1_stats.py:80).
         """
-        groups: dict[tuple[str, Cell, str], dict[int, Mapping[str, str]]] = {}
-        cells: list[Cell] = []
+        groups: dict[tuple[str, CellKey, str], dict[int, Mapping[str, str]]] = {}
+        cells: list[CellKey] = []
         for row in read_csv(path):
             if float(row["deadline_scale"]) != 1.0:
                 continue
@@ -148,26 +162,26 @@ class Reps:
             group[seed] = row
         return cls(groups, tuple(cells))
 
-    def mix(self, name: str) -> list[Cell]:
+    def mix(self, name: str) -> list[CellKey]:
         """Return the cells of one mix in reps.csv order."""
         return [c for c in self.cells if c[0] == name]
 
-    def column(self, method: str, cell: Cell, family: str, col: str) -> dict[int, float]:
+    def column(self, method: str, cell: CellKey, family: str, col: str) -> dict[int, float]:
         """Return {seed: value} of one column (a1_stats.py:87-89 get)."""
         return {seed: float(row[col]) for seed, row in self.groups[(method, cell, family)].items()}
 
-    def paired(self, comparison: Comparison, cell: Cell) -> dict[str, Any]:
-        """Return the paired t statistics of scale * (a - b) over the shared seeds (analysis.stats.paired_a1)."""
+    def paired(self, comparison: Comparison, cell: CellKey) -> dict[str, Any]:
+        """Return the paired t statistics of scale * (a - b) over the shared seeds (analysis.significance.paired_a1)."""
         a, b, measure = comparison
         family, col, scale = MEASURES[measure]
         return paired_a1(self.column(a, cell, family, col), self.column(b, cell, family, col), scale)
 
-    def mean(self, method: str, cell: Cell, family: str, col: str) -> float:
-        """Return the mean over the repeats of one column (analysis.stats.summ_a1)."""
+    def mean(self, method: str, cell: CellKey, family: str, col: str) -> float:
+        """Return the mean over the repeats of one column (analysis.significance.summ_a1)."""
         return summ_a1(list(self.column(method, cell, family, col).values()))["mean"]
 
 
-def _label(cell: Cell) -> str:
+def _label(cell: CellKey) -> str:
     """Return the table row key of a cell: b_0.6, b_0.9_gamma (a Poisson cell has no arrival suffix)."""
     mix, arrival, rho = cell
     return f"{mix.lower()}_{rho!r}" + ("" if arrival == "poisson" else f"_{arrival}")
@@ -181,7 +195,7 @@ def _ends(
     return [_num(template.format(end), pick[end], fmt, source) for end in ends]
 
 
-def ranges(reps: Reps) -> list[PaperNumber]:
+def ranges(reps: RepsTable) -> list[PaperNumber]:
     """Return the ranges over the mix B cells of the paired differences and of the means over repeats."""
     cells = reps.mix("B")
     out: list[PaperNumber] = []
@@ -194,7 +208,7 @@ def ranges(reps: Reps) -> list[PaperNumber]:
     return out
 
 
-def bounds(reps: Reps) -> list[PaperNumber]:
+def bounds(reps: RepsTable) -> list[PaperNumber]:
     """Return the equivalence bounds: the maximum over the cells of a mix of max(abs lo95, abs hi95)."""
     out = []
     for key, comparison, mix, fmt in BOUNDS:
@@ -203,8 +217,8 @@ def bounds(reps: Reps) -> list[PaperNumber]:
     return out
 
 
-def gamma(reps: Reps) -> list[PaperNumber]:
-    """Return the mean and the 95 % interval of GAMMA in the one Gamma cell of mix B, as fewer misses.
+def gamma_cell_numbers(reps: RepsTable) -> list[PaperNumber]:
+    """Return the mean and the 95 % interval of GAMMA_CELL_COMPARISON in the one Gamma cell of mix B, as fewer misses.
 
     Raises:
         ContractError: Mix B does not have exactly one Gamma cell.
@@ -212,7 +226,7 @@ def gamma(reps: Reps) -> list[PaperNumber]:
     cells = [c for c in reps.mix("B") if c[1] == "gamma"]
     if len(cells) != 1:
         raise ContractError(f"{MAIN}/reps.csv: expected one Gamma cell in mix B, found {cells}")
-    r = reps.paired(GAMMA, cells[0])
+    r = reps.paired(GAMMA_CELL_COMPARISON, cells[0])
     key = "results_lp.coexit_lp_vs_es_lp_viol_gamma"
     return [
         _num(f"{key}_pp", r["mean"], "neg:.1f", _Q3),
@@ -221,7 +235,7 @@ def gamma(reps: Reps) -> list[PaperNumber]:
     ]
 
 
-def table(reps: Reps, ratios: Mapping[str, float]) -> list[PaperNumber]:
+def lp_table_numbers(reps: RepsTable, ratios: Mapping[str, float]) -> list[PaperNumber]:
     """Return the cells of tab:results-lp (mix B rows) and the size of its Holm family.
 
     Args:
@@ -236,13 +250,13 @@ def table(reps: Reps, ratios: Mapping[str, float]) -> list[PaperNumber]:
         mark = DAGGER if p_holm <= ALPHA else ("" if r["excl0"] else NS)
         out.append(_num(f"results_lp.tab_lp.{_label(c)}.{col}", r["mean"], fmt, f"{_Q3}; {_HOLM}", mark))
     for c in reps.mix("B"):
-        value = theta_star(reps, ratios, (CX, ES_LP), c)
+        value = theta_star(reps, ratios, (COEXIT, EDGESERVING_LP), c)
         out.append(_num(f"results_lp.tab_lp.{_label(c)}.theta_star", value, ".2f", _THETA))
     return out
 
 
 def shallow_ratios(root: Path) -> dict[str, float]:
-    """Return depth(floor exit) / depth(target exit) per family from configs/defaults.toml (lp_paired.py:68 RATIO).
+    """Return backbone_depth(floor exit) / backbone_depth(target exit) per family from configs/defaults.toml (lp_paired.py:68 RATIO).
 
     Raises:
         ContractError: A family table does not validate as FamilyConfig.
@@ -252,12 +266,12 @@ def shallow_ratios(root: Path) -> dict[str, float]:
     out = {}
     for name in FAMILIES:  # bert, llama, yolo: the order of the legacy RATIO dict, which fixes the float sums
         fam = validate(FamilyConfig, families[name], f"{DEFAULTS} families.{name}")
-        out[name] = depth(name, fam.floor_exit) / depth(name, fam.target_exit)
+        out[name] = backbone_depth(name, fam.shallow_exit) / backbone_depth(name, fam.final_exit)
     return out
 
 
 def _q_parts(
-    reps: Reps, ratios: Mapping[str, float], method: str, cell: Cell, seed: int
+    reps: RepsTable, ratios: Mapping[str, float], method: str, cell: CellKey, seed: int
 ) -> tuple[float, float]:
     """Return (n_t / n, n_f / n) of one run, pooled over the family rows (lp_paired.py:71-81)."""
     nt = nf = n = 0.0
@@ -272,7 +286,7 @@ def _q_parts(
     return nt / n, nf / n
 
 
-def theta_star(reps: Reps, ratios: Mapping[str, float], pair: tuple[str, str], cell: Cell) -> float:
+def theta_star(reps: RepsTable, ratios: Mapping[str, float], pair: tuple[str, str], cell: CellKey) -> float:
     """Return theta* = -d0 / (d1 - d0), where the mean Q of the two methods is equal (lp_paired.py:84-102).
 
     d0 and d1 are the statistics.mean over the shared seeds of 100 (Q_a - Q_b) at theta 0 and 1. NaN when d1 == d0.
@@ -289,7 +303,7 @@ def theta_star(reps: Reps, ratios: Mapping[str, float], pair: tuple[str, str], c
     return -m0 / (m1 - m0) if m1 != m0 else math.nan
 
 
-def costs(rows: Sequence[Mapping[str, str]]) -> list[PaperNumber]:
+def preemption_cost_numbers(rows: Sequence[Mapping[str, str]]) -> list[PaperNumber]:
     """Return the LP costs of the mix B preemption runs of lp.csv: per-run extremes and pooled ratios.
 
     Empty cells (runs without a pause) are skipped, as lp_paired.py:121 did.
@@ -322,6 +336,11 @@ def run(ctx: BuildContext) -> list[PaperNumber]:
     Args:
         ctx: Build context; reads outputs/derived/main/{reps,lp}.csv and configs/defaults.toml.
     """
-    reps = Reps.load(ctx.root / MAIN / "reps.csv")
-    out = [*ranges(reps), *bounds(reps), *gamma(reps), *table(reps, shallow_ratios(ctx.root))]
-    return out + costs(read_csv(ctx.root / MAIN / "lp.csv"))
+    reps = RepsTable.load(ctx.root / MAIN / "reps.csv")
+    out = [
+        *ranges(reps),
+        *bounds(reps),
+        *gamma_cell_numbers(reps),
+        *lp_table_numbers(reps, shallow_ratios(ctx.root)),
+    ]
+    return out + preemption_cost_numbers(read_csv(ctx.root / MAIN / "lp.csv"))

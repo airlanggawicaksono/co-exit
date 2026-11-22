@@ -17,11 +17,11 @@ from pathlib import Path
 import pytest
 import tomllib
 
-from coexit.analysis import load
+from coexit.analysis import raw_runs
 from coexit.analysis.ingest import ingest_legacy
 from coexit.core.config import AnalysisConfig, LaptopLocal
 from coexit.core.records import LegacyImport, RequestRow
-from coexit.shared.files import sha256_stream
+from coexit.shared.files import sha256_content
 from conftest import need
 
 pytestmark = pytest.mark.data
@@ -133,11 +133,11 @@ def test_rows_valid():
     cfg = AnalysisConfig.model_validate(tomllib.loads(cfg_path.read_text(encoding="utf-8")))
     valid, invalid, recorded = 0, [], 0
     for set_name in cfg.sets:
-        for run in load.runs(cfg, set_name):
+        for run in raw_runs.runs(cfg, set_name):
             recorded += _import(run.run_id).rows_valid + _import(run.run_id).rows_invalid
-            for m in (m for m in load.conditions(run) if m.mode != "idle"):
-                ctx = {"mode": m.mode, "lp": bool(getattr(m.method_config, "preempt_llama_at_token", False))}
-                for row in load.rows(run, m.condition_id):
+            for m in (m for m in raw_runs.conditions(run) if m.mode != "idle"):
+                ctx = {"mode": m.mode, "lp": bool(getattr(m.method_config, "limited_preemption", False))}
+                for row in raw_runs.rows(run, m.condition_id):
                     try:
                         RequestRow.model_validate(row, context=ctx)
                         valid += 1
@@ -159,7 +159,7 @@ def test_frozen_shas():
     inputs = json.loads(freeze_path.read_text(encoding="utf-8"))["inputs"]
     checked = 0
     for f in sources:
-        assert sha256_stream(FROZEN / f["stored_as"]) == f["sha256"], f["path"]
+        assert sha256_content(FROZEN / f["stored_as"]) == f["sha256"], f["path"]
         if f["check"].startswith("freeze.json inputs."):
             assert inputs[f["check"].removeprefix("freeze.json inputs.")] == f["sha256"], f["path"]
             checked += 1

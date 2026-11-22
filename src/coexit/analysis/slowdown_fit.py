@@ -2,7 +2,7 @@
 
 Port of the legacy exp2/model/slowdown.py of build dfb57f0 (:24-40, :53-66, :90-100, :132-396): the same float
 operations in the same order. The fitted file is written in the new schema coexit.slowdown/1
-(core.records.SlowdownFile); the runtime reads M1 through coexit.core.slowdown.
+(core.records.SlowdownFile); the runtime reads M1 through coexit.core.linear_slowdown.
 
 ```
 profiling/corun.csv (split != heldout = train) + types.json
@@ -17,7 +17,7 @@ predicts 1 for A = {i} and at least 1 otherwise. u_i(f) = types.json u of the le
 | Model | s_i(A, f) for abs(A) > 1 |
 |---|---|
 | M0 | abs(A) / c(f), c(f) = mean of abs(A) / s over the rows at f |
-| M1 | 1 + beta_family(f) (abs(A) - 1), least squares through (1, 1) per family and level (core.slowdown.M1) |
+| M1 | 1 + beta_family(f) (abs(A) - 1), least squares through (1, 1) per family and level (core.linear_slowdown.LinearSlowdownModel) |
 | M2 | (1 - u_i) + u_i max(1, U_A / eta(f)), U_A = sum of u over A, eta on the grid 0.200, 0.201, ..., 1.000 |
 | M3 | M2 max(0.1, 1 + sum over the other tenants of kappa_family(f)), kappa from the pairs |
 | M4lin | ridge (lambda 1) on standardized [type one-hot, f / f_max, U_A, abs(A)], per family and pooled "*" |
@@ -37,26 +37,26 @@ from typing import Any, ClassVar
 
 import numpy as np
 
+from coexit.analysis.build_steps import BuildContext, StepResult
 from coexit.analysis.mlp import MLP
 from coexit.analysis.profiling import OUT, left_sum, read_table
-from coexit.analysis.stats import mape
-from coexit.analysis.steps import BuildContext, StepResult
-from coexit.core import slowdown as runtime
+from coexit.analysis.significance import mape
+from coexit.core import linear_slowdown as runtime
 from coexit.core.config import validate
-from coexit.core.ids import HeldOutError
 from coexit.core.records import SlowdownFile, TypeTable
+from coexit.core.request_types import HeldOutError
 from coexit.shared.files import fmt_repr, write_csv_atomic, write_json_atomic
 
 FitRow = tuple[str, str, tuple[str, ...], int, float]
 """(type_id, family, A, f_mhz, s_p50) of one corun.csv row."""
-ORDER = ("M1", "M2", "M3", "M4lin", "M4")
+SELECTION_ORDER = ("M1", "M2", "M3", "M4lin", "M4")
 """Selection order, simplest first; M0 is the baseline (legacy slowdown.py:24)."""
-NAMES = ("M0", *ORDER)
-TARGET_MAPE = 10.0
+MODEL_IDS = ("M0", *SELECTION_ORDER)
+SELECTION_MDAPE_MAX_PCT = 10.0
 """Selection threshold of the LOCO MdAPE in % (legacy slowdown.py:25, D32-7)."""
 SEED = 0
 """Seed of the M4 initial weights (legacy slowdown.py:404)."""
-LOCO_COLS = ("cell_id", "type_id", "A", "f_mhz", "s_p50", *NAMES)
+LOCO_COLS = ("cell_id", "type_id", "A", "f_mhz", "s_p50", *MODEL_IDS)
 """loco.csv: one row per train row (cells sorted, file order inside), the LOCO prediction of every model."""
 
 
@@ -73,13 +73,15 @@ def _rows(raw: Sequence[Mapping[str, Any]], check: bool = True) -> list[FitRow]:
     return out
 
 
-def _near(d: Mapping[int, float], f: int, default: float | None = None) -> float | None:
+def _nearest_level_value(d: Mapping[int, float], f: int, default: float | None = None) -> float | None:
     if not d:
         return default
     return d[f] if f in d else d[min(d, key=lambda k: abs(k - f))]
 
 
-def _near_fam(d: Mapping[tuple[str, int], float], fam: str, f: int, default: float) -> float:
+def _nearest_family_level_value(
+    d: Mapping[tuple[str, int], float], fam: str, f: int, default: float
+) -> float:
     ks = [k for k in d if k[0] == fam]
     return default if not ks else d[min(ks, key=lambda k: abs(k[1] - f))]
 
@@ -105,11 +107,11 @@ class _Model:
         self.seed = seed
         self.params: dict[str, Any] = {}
 
-    def _ui(self, i: str, f: int) -> float:
-        return _near(self.u[i], f)
+    def _busy_fraction(self, i: str, f: int) -> float:
+        return _nearest_level_value(self.u[i], f)
 
-    def _sum_u(self, group: Sequence[str], f: int) -> float:
-        return left_sum(self._ui(t, f) for t in group)
+    def _sum_busy_fraction(self, group: Sequence[str], f: int) -> float:
+        return left_sum(self._busy_fraction(t, f) for t in group)
 
     def fit(self, rows: Sequence[FitRow]) -> _Model:
         """Fit the parameters on rows; return self."""
@@ -125,12 +127,12 @@ class _Model:
         return max(1.0, float(self._pred(i, tuple(group), int(f_mhz))))
 
 
-class M0(_Model):
+class ConstantThroughputModel(_Model):
     """One capacity c(f) per level."""
 
     name = "M0"
 
-    def fit(self, rows: Sequence[FitRow]) -> M0:
+    def fit(self, rows: Sequence[FitRow]) -> ConstantThroughputModel:
         """Fit c(f) = mean of abs(A) / s; return self."""
         by: dict[int, list[float]] = {}
         for _, _, group, f, s in rows:
@@ -141,15 +143,15 @@ class M0(_Model):
         return self
 
     def _pred(self, i: str, group: tuple[str, ...], f: int) -> float:
-        return len(group) / _near(self.c, f)
+        return len(group) / _nearest_level_value(self.c, f)
 
 
-class M1(_Model):
-    """One interference slope beta per family and level; predictions by coexit.core.slowdown.M1."""
+class LinearSlowdownFit(_Model):
+    """One interference slope beta per family and level; predictions by coexit.core.linear_slowdown.LinearSlowdownModel."""
 
     name = "M1"
 
-    def fit(self, rows: Sequence[FitRow]) -> M1:
+    def fit(self, rows: Sequence[FitRow]) -> LinearSlowdownFit:
         """Fit beta = sum((s - 1)(abs(A) - 1)) / sum((abs(A) - 1) ** 2) per family and level; return self."""
         num: dict[tuple[str, int], float] = {}
         den: dict[tuple[str, int], float] = {}
@@ -159,7 +161,7 @@ class M1(_Model):
                 num[k] = num.get(k, 0.0) + (s - 1.0) * (len(group) - 1)
                 den[k] = den.get(k, 0.0) + (len(group) - 1) ** 2
         beta = {k: num[k] / den[k] for k in num}
-        self.runtime = runtime.M1(beta, {})
+        self.runtime = runtime.LinearSlowdownModel(beta, {})
         self.params = {"beta": _pair_keys(beta)}
         return self
 
@@ -167,22 +169,26 @@ class M1(_Model):
         return self.runtime.predict(i, group, f)
 
 
-class M2(_Model):
+class BusyFractionModel(_Model):
     """Utilization model with one oversubscription level eta(f) per level."""
 
     name = "M2"
     _GRID = np.arange(0.20, 1.0005, 0.001)
 
-    def _m2(self, i: str, group: tuple[str, ...], f: int) -> float:
-        u = self._ui(i, f)
-        return (1.0 - u) + u * max(1.0, self._sum_u(group, f) / _near(self.eta, f, 1.0))
+    def _busy_fraction_prediction(self, i: str, group: tuple[str, ...], f: int) -> float:
+        u = self._busy_fraction(i, f)
+        return (1.0 - u) + u * max(
+            1.0, self._sum_busy_fraction(group, f) / _nearest_level_value(self.eta, f, 1.0)
+        )
 
-    def fit(self, rows: Sequence[FitRow]) -> M2:
+    def fit(self, rows: Sequence[FitRow]) -> BusyFractionModel:
         """Fit eta(f) by grid search on the squared relative error (largest eta on a tie); return self."""
         by: dict[int, list[tuple[float, float, float]]] = {}
         for tid, _, group, f, s in rows:
             if len(group) > 1:
-                by.setdefault(f, []).append((self._ui(tid, f), self._sum_u(group, f), s))
+                by.setdefault(f, []).append(
+                    (self._busy_fraction(tid, f), self._sum_busy_fraction(group, f), s)
+                )
         self.eta = {}
         for f, v in by.items():
             u, big_u, s = (np.array(x) for x in zip(*v, strict=True))
@@ -194,15 +200,15 @@ class M2(_Model):
         return self
 
     def _pred(self, i: str, group: tuple[str, ...], f: int) -> float:
-        return self._m2(i, group, f)
+        return self._busy_fraction_prediction(i, group, f)
 
 
-class M3(M2):
+class BusyFractionCoRunnerModel(BusyFractionModel):
     """M2 times a co-runner factor kappa per family of the other tenant and level."""
 
     name = "M3"
 
-    def fit(self, rows: Sequence[FitRow]) -> M3:
+    def fit(self, rows: Sequence[FitRow]) -> BusyFractionCoRunnerModel:
         """Fit M2, then kappa = mean of s / M2 - 1 over the pairs; return self."""
         super().fit(rows)
         acc: dict[tuple[str, int], list[float]] = {}
@@ -210,7 +216,9 @@ class M3(M2):
             if len(group) == 2:
                 other = list(group)
                 other.remove(tid)
-                acc.setdefault((other[0].split(":")[0], f), []).append(s / self._m2(tid, group, f) - 1.0)
+                acc.setdefault((other[0].split(":")[0], f), []).append(
+                    s / self._busy_fraction_prediction(tid, group, f) - 1.0
+                )
         self.kappa = {k: float(np.mean(v)) for k, v in acc.items()}
         self.params = {"eta": _int_keys(self.eta), "kappa": _pair_keys(self.kappa)}
         return self
@@ -218,24 +226,24 @@ class M3(M2):
     def _pred(self, i: str, group: tuple[str, ...], f: int) -> float:
         others = list(group)
         others.remove(i)
-        k = left_sum(_near_fam(self.kappa, o.split(":")[0], f, 0.0) for o in others)
-        return self._m2(i, group, f) * max(0.1, 1.0 + k)
+        k = left_sum(_nearest_family_level_value(self.kappa, o.split(":")[0], f, 0.0) for o in others)
+        return self._busy_fraction_prediction(i, group, f) * max(0.1, 1.0 + k)
 
 
-class _PerFamily(_Model):
+class _PerDnnRegression(_Model):
     """One regressor per family plus a pooled fallback "*" on [type one-hot, f / f_max, U_A, abs(A)]."""
 
-    def _x(self, i: str, group: tuple[str, ...], f: int) -> np.ndarray:
+    def _features(self, i: str, group: tuple[str, ...], f: int) -> np.ndarray:
         oh = [1.0 if t == i else 0.0 for t in self.type_ids]
-        return np.array([*oh, f / self.f_max, self._sum_u(group, f), float(len(group))])
+        return np.array([*oh, f / self.f_max, self._sum_busy_fraction(group, f), float(len(group))])
 
-    def _reg(self, z: np.ndarray, y: np.ndarray) -> Any: ...
+    def _fit_regressor(self, z: np.ndarray, y: np.ndarray) -> Any: ...
 
-    def _apply(self, reg: Any, z: np.ndarray) -> np.ndarray: ...
+    def _predict_regressor(self, reg: Any, z: np.ndarray) -> np.ndarray: ...
 
-    def _reg_dump(self, reg: Any) -> dict[str, Any]: ...
+    def _regressor_params(self, reg: Any) -> dict[str, Any]: ...
 
-    def fit(self, rows: Sequence[FitRow]) -> _PerFamily:
+    def fit(self, rows: Sequence[FitRow]) -> _PerDnnRegression:
         """Standardize the features and fit one regressor per family and one on all rows; return self."""
         rows = [r for r in rows if len(r[2]) > 1]
         groups = {"*": rows}
@@ -243,13 +251,13 @@ class _PerFamily(_Model):
             groups.setdefault(r[1], []).append(r)
         self.state = {}
         for key, rs in groups.items():
-            x = np.array([self._x(t, group, f) for t, _, group, f, _ in rs])
+            x = np.array([self._features(t, group, f) for t, _, group, f, _ in rs])
             y = np.array([r[4] for r in rs])
             mu, sd = x.mean(axis=0), x.std(axis=0)
             sd[sd == 0.0] = 1.0
-            self.state[key] = {"mu": mu, "sd": sd, "reg": self._reg((x - mu) / sd, y)}
+            self.state[key] = {"mu": mu, "sd": sd, "reg": self._fit_regressor((x - mu) / sd, y)}
         state = {
-            k: {"mu": s["mu"].tolist(), "sd": s["sd"].tolist(), "reg": self._reg_dump(s["reg"])}
+            k: {"mu": s["mu"].tolist(), "sd": s["sd"].tolist(), "reg": self._regressor_params(s["reg"])}
             for k, s in self.state.items()
         }
         self.params = {"type_ids": list(self.type_ids), "f_max": self.f_max, "state": state}
@@ -257,45 +265,55 @@ class _PerFamily(_Model):
 
     def _pred(self, i: str, group: tuple[str, ...], f: int) -> float:
         st = self.state.get(i.split(":")[0]) or self.state["*"]
-        z = ((self._x(i, group, f) - st["mu"]) / st["sd"])[None, :]
-        return float(self._apply(st["reg"], z)[0])
+        z = ((self._features(i, group, f) - st["mu"]) / st["sd"])[None, :]
+        return float(self._predict_regressor(st["reg"], z)[0])
 
 
-class M4lin(_PerFamily):
+class RidgeModel(_PerDnnRegression):
     """Ridge regression per family."""
 
     name = "M4lin"
     LAM = 1.0
 
-    def _reg(self, z: np.ndarray, y: np.ndarray) -> dict[str, Any]:
+    def _fit_regressor(self, z: np.ndarray, y: np.ndarray) -> dict[str, Any]:
         b0 = float(y.mean())
         w = np.linalg.solve(z.T @ z + self.LAM * np.eye(z.shape[1]), z.T @ (y - b0))
         return {"w": w, "b0": b0}
 
-    def _apply(self, reg: dict[str, Any], z: np.ndarray) -> np.ndarray:
+    def _predict_regressor(self, reg: dict[str, Any], z: np.ndarray) -> np.ndarray:
         return z @ reg["w"] + reg["b0"]
 
-    def _reg_dump(self, reg: dict[str, Any]) -> dict[str, Any]:
+    def _regressor_params(self, reg: dict[str, Any]) -> dict[str, Any]:
         return {"w": reg["w"].tolist(), "b0": reg["b0"]}
 
 
-class M4(_PerFamily):
+class MlpModel(_PerDnnRegression):
     """64-32 ReLU MLP per family."""
 
     name = "M4"
 
-    def _reg(self, z: np.ndarray, y: np.ndarray) -> MLP:
+    def _fit_regressor(self, z: np.ndarray, y: np.ndarray) -> MLP:
         hi = max(1.25 * float(y.max()), 1.05)
         return MLP(z.shape[1], (64, 32), l2=1e-4, seed=self.seed, lo=1.0, hi=hi).fit(z, y)
 
-    def _apply(self, reg: MLP, z: np.ndarray) -> np.ndarray:
+    def _predict_regressor(self, reg: MLP, z: np.ndarray) -> np.ndarray:
         return reg.predict(z)
 
-    def _reg_dump(self, reg: MLP) -> dict[str, Any]:
+    def _regressor_params(self, reg: MLP) -> dict[str, Any]:
         return reg.to_dict()
 
 
-MODELS: dict[str, type[_Model]] = {c.name: c for c in (M0, M1, M2, M3, M4lin, M4)}
+MODELS: dict[str, type[_Model]] = {
+    c.name: c
+    for c in (
+        ConstantThroughputModel,
+        LinearSlowdownFit,
+        BusyFractionModel,
+        BusyFractionCoRunnerModel,
+        RidgeModel,
+        MlpModel,
+    )
+}
 
 
 # ------------------------------------------------------------------------------------------- selection
@@ -304,15 +322,15 @@ def _cell_of(r: Mapping[str, Any]) -> str:
 
 
 def _fit_all(rows: Sequence[FitRow], types: TypeTable) -> dict[str, _Model]:
-    return {n: MODELS[n](types, SEED).fit(rows) for n in NAMES}
+    return {n: MODELS[n](types, SEED).fit(rows) for n in MODEL_IDS}
 
 
-def _ape(m: _Model, row: FitRow) -> float:
+def _abs_pct_error(m: _Model, row: FitRow) -> float:
     tid, _, group, f, y = row
     return 100.0 * abs(m.predict(tid, group, f) - y) / y
 
 
-def loco(train: Sequence[Mapping[str, Any]], types: TypeTable) -> list[dict[str, Any]]:
+def leave_one_cell_out(train: Sequence[Mapping[str, Any]], types: TypeTable) -> list[dict[str, Any]]:
     """Return the loco.csv rows: every train row predicted by every model fitted without the row's cell.
 
     Raises:
@@ -331,13 +349,15 @@ def loco(train: Sequence[Mapping[str, Any]], types: TypeTable) -> list[dict[str,
 
 def loco_mdape(rows: Sequence[Mapping[str, Any]]) -> dict[str, float]:
     """Return {model: median APE (%) of the LOCO predictions over all rows} (legacy slowdown.py:353-367)."""
-    return {n: float(np.median([100.0 * abs(r[n] - r["s_p50"]) / r["s_p50"] for r in rows])) for n in NAMES}
+    return {
+        n: float(np.median([100.0 * abs(r[n] - r["s_p50"]) / r["s_p50"] for r in rows])) for n in MODEL_IDS
+    }
 
 
 def select_model(mdape: Mapping[str, float]) -> str:
-    """Return the first of ORDER with MdAPE <= TARGET_MAPE and below M0, else the lowest (D32-7)."""
-    for name in ORDER:
-        if name in mdape and mdape[name] <= TARGET_MAPE and mdape[name] < mdape["M0"]:
+    """Return the first of SELECTION_ORDER with MdAPE <= SELECTION_MDAPE_MAX_PCT and below M0, else the lowest (D32-7)."""
+    for name in SELECTION_ORDER:
+        if name in mdape and mdape[name] <= SELECTION_MDAPE_MAX_PCT and mdape[name] < mdape["M0"]:
             return name
     return min(mdape, key=lambda k: mdape[k])
 
@@ -353,7 +373,7 @@ def _heldout(models: Mapping[str, _Model], held: Sequence[Mapping[str, Any]]) ->
         by.setdefault(_cell_of(raw), []).append(row)
     mapes = {n: mape([m.predict(t, group, f) for t, _, group, f, _ in rows], meas) for n, m in models.items()}
     cells = {
-        n: {c: float(np.median([_ape(m, r) for r in v])) for c, v in sorted(by.items())}
+        n: {c: float(np.median([_abs_pct_error(m, r) for r in v])) for c, v in sorted(by.items())}
         for n, m in models.items()
     }
     return mapes, cells
@@ -372,7 +392,7 @@ def fit_select(corun: Sequence[Mapping[str, Any]], types: TypeTable) -> tuple[Sl
     """
     train = [r for r in corun if r.get("split") != "heldout"]
     held = [r for r in corun if r.get("split") == "heldout"]
-    loco_rows = loco(train, types)
+    loco_rows = leave_one_cell_out(train, types)
     mdape = loco_mdape(loco_rows)
     name = select_model(mdape)
     fit_rows = _rows(train)

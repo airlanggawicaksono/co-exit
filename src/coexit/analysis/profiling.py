@@ -5,7 +5,7 @@ idle power, warm-up, the bootstrap intervals, ess, offsets.csv and screen.csv.
 
 ```
 configs/analysis.toml sets.profiling.runs (in order)
-    --load.conditions + load.rows, closed conditions only--> kept solo and co-run conditions (repeats shifted)
+    --raw_runs.conditions + raw_runs.rows, closed conditions only--> kept solo and co-run conditions (repeats shifted)
     --solo baselines--> outputs/derived/profiling/{solo,solo_samples,corun,corun_samples,ckpt,mem}.csv
 ```
 
@@ -35,13 +35,13 @@ from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
-from coexit.analysis import load
+from coexit.analysis import raw_runs
+from coexit.analysis.build_steps import DERIVED, BuildContext, StepResult
 from coexit.analysis.ingest import stored_name
-from coexit.analysis.load import RunRef
-from coexit.analysis.steps import DERIVED, BuildContext, StepResult
-from coexit.core.ids import parse_type_id
+from coexit.analysis.raw_runs import RunRef
+from coexit.core.intervals import percentile_nearest_rank
 from coexit.core.records import Manifest
-from coexit.core.stats import p_nearest_rank
+from coexit.core.request_types import parse_type_id
 from coexit.shared.files import fmt_12g, read_csv, write_csv_atomic
 
 log = logging.getLogger(__name__)
@@ -90,20 +90,20 @@ def _cell(col: str, text: str) -> str | int | float | None:
 
 
 def _p50(xs: Sequence[float]) -> float:
-    return float(p_nearest_rank(xs, 0.5))
+    return float(percentile_nearest_rank(xs, 0.5))
 
 
 def _tau(rows: Iterable[Row]) -> list[float]:
     return [(r["t_done_ns"] - r["t_admit_ns"]) / 1e9 for r in rows]
 
 
-def _tkey(type_id: str) -> tuple[str, int]:
+def _type_sort_key(type_id: str) -> tuple[str, int]:
     return parse_type_id(type_id)
 
 
 # ------------------------------------------------------------------------------------------- one session
 @dataclasses.dataclass
-class _Corun:
+class _CorunWindow:
     """One kept co-run condition before its solo baselines are known."""
 
     run_id: str
@@ -122,12 +122,12 @@ class _Corun:
 
 
 @dataclasses.dataclass
-class _Acc:
+class _ProfilingTables:
     """What the sessions add up to, in session order."""
 
     solo: list[Row] = dataclasses.field(default_factory=list)
     samples: list[Row] = dataclasses.field(default_factory=list)
-    corun: list[_Corun] = dataclasses.field(default_factory=list)
+    corun: list[_CorunWindow] = dataclasses.field(default_factory=list)
     ckpt: dict[tuple[str, int, int], tuple[list[float], list[float]]] = dataclasses.field(
         default_factory=dict
     )
@@ -144,7 +144,7 @@ def _clock_load(run: RunRef) -> list[tuple[int, float]]:
     return [(int(r["t_mono_ns"]), int(r["gpu_load_permille"]) / 1000) for r in rows]
 
 
-def _u_mean(clocks: Sequence[tuple[int, float]], lo: int, hi: int, where: str) -> float:
+def _mean_busy_fraction(clocks: Sequence[tuple[int, float]], lo: int, hi: int, where: str) -> float:
     load_share = [u for t, u in clocks if lo <= t <= hi]
     if not load_share:
         raise ValueError(f"no clock samples in window [{lo}, {hi}] ns of {where}")
@@ -162,7 +162,7 @@ def _memory(run: RunRef, mem: dict[tuple[str, int], tuple[float, float]]) -> Non
             mem[(fam, ex)] = (max(old[0], ready["mem"]["torch_reserved_mb"]), max(old[1], act))
 
 
-def _few(counts: Mapping[str, int]) -> str | None:
+def _too_few_requests(counts: Mapping[str, int]) -> str | None:
     """AM1 reason for the first tenant in sorted order with too few measured rows, else None."""
     for tid in sorted(counts):
         if counts[tid] < MIN_MEASURED_REQ_PER_TENANT:
@@ -170,7 +170,7 @@ def _few(counts: Mapping[str, int]) -> str | None:
     return None
 
 
-def _invalid(man: Manifest, rows: Sequence[Row]) -> str | None:
+def _invalid_reason(man: Manifest, rows: Sequence[Row]) -> str | None:
     if not man.valid:
         return f"manifest invalid: {man.invalid_reason}"
     bad = [r for r in rows if r["outcome"] != "complete"]
@@ -192,16 +192,18 @@ def _corun_window(per: dict[str, list[Row]]) -> tuple[int | None, int | None, di
     )
 
 
-def _corun(man: Manifest, rows: Sequence[Row], run_id: str, session: int) -> tuple[str | None, _Corun | None]:
+def _corun(
+    man: Manifest, rows: Sequence[Row], run_id: str, session: int
+) -> tuple[str | None, _CorunWindow | None]:
     """Return (skip reason, None) or (None, the kept co-run condition) (closed_loop.py:184-186, :224-231)."""
-    cell = tuple(man.cell)
+    cell = tuple(man.corun_types)
     per = {t: [r for r in rows if r["arrival_type_id"] == t] for t in cell}
     lo, hi, inside = _corun_window(per)
-    why = _few({t: len(v) for t, v in inside.items()})
+    why = _too_few_requests({t: len(v) for t, v in inside.items()})
     if why is not None:
         return why, None
     # AM1 (minimum 10 > 0) already skipped a tenant without rows and an empty window, so lo < hi here.
-    return None, _Corun(
+    return None, _CorunWindow(
         run_id=run_id,
         condition_id=man.condition_id,
         cell_id=man.condition_id.rsplit("_f", 1)[0],
@@ -216,17 +218,19 @@ def _corun(man: Manifest, rows: Sequence[Row], run_id: str, session: int) -> tup
     )
 
 
-def _solo(man: Manifest, rows: Sequence[Row], clocks: Sequence[tuple[int, float]], acc: _Acc) -> list[Row]:
+def _solo(
+    man: Manifest, rows: Sequence[Row], clocks: Sequence[tuple[int, float]], acc: _ProfilingTables
+) -> list[Row]:
     """Return the solo.csv and solo_samples.csv rows of a kept solo condition; add its checkpoint shares."""
-    if man.cell is None or len(man.cell) != 1:
-        raise ValueError(f"{man.condition_id}: solo condition with cell {man.cell}")
-    tid, f, rep = man.cell[0], man.gpu_mhz, man.repeat
+    if man.corun_types is None or len(man.corun_types) != 1:
+        raise ValueError(f"{man.condition_id}: solo condition with cell {man.corun_types}")
+    tid, f, rep = man.corun_types[0], man.gpu_mhz, man.repeat
     tau = _tau(rows)
     lo, hi = rows[0]["t_admit_ns"], max(r["t_done_ns"] for r in rows)
     solo = {
         "type_id": tid, "f_mhz": f, "repeat": rep, "n": len(tau), "tau_p50": _p50(tau),
-        "tau_mean": left_sum(tau) / len(tau), "tau_p95": float(p_nearest_rank(tau, 0.95)),
-        "u": _u_mean(clocks, lo, hi, man.condition_id), "window_s": (hi - lo) / 1e9,
+        "tau_mean": left_sum(tau) / len(tau), "tau_p95": float(percentile_nearest_rank(tau, 0.95)),
+        "u": _mean_busy_fraction(clocks, lo, hi, man.condition_id), "window_s": (hi - lo) / 1e9,
     }  # fmt: skip
     for r in rows:
         span = r["t_end_ns"] - r["t_start_ns"]
@@ -240,7 +244,9 @@ def _solo(man: Manifest, rows: Sequence[Row], clocks: Sequence[tuple[int, float]
     return [solo, *({"type_id": tid, "f_mhz": f, "repeat": rep, "tau_s": t} for t in tau)]
 
 
-def _shift_repeats(solo: list[Row], samples: list[Row], corun: list[_Corun], acc: _Acc, session: int) -> None:
+def _shift_repeats(
+    solo: list[Row], samples: list[Row], corun: list[_CorunWindow], acc: _ProfilingTables, session: int
+) -> None:
     """D4: shift the repeats of this session past those of earlier sessions (closed_loop.py:234-245)."""
     shift = {k: acc.seen_solo.get(k, 0) for k in {(r["type_id"], r["f_mhz"]) for r in solo}}
     for r in solo + samples:
@@ -256,26 +262,28 @@ def _shift_repeats(solo: list[Row], samples: list[Row], corun: list[_Corun], acc
         acc.seen_corun[(c.cell_id, c.f_mhz)] = acc.seen_corun.get((c.cell_id, c.f_mhz), 0) + 1
 
 
-def _session(run: RunRef, session: int, acc: _Acc) -> None:
+def _session(run: RunRef, session: int, acc: _ProfilingTables) -> None:
     """Add the kept closed conditions of one run to acc (legacy closed_loop.py:153-248)."""
     clocks = _clock_load(run)
     _memory(run, acc.mem)
     solo: list[Row] = []
     samples: list[Row] = []
-    corun: list[_Corun] = []
-    for man in load.conditions(run):
+    corun: list[_CorunWindow] = []
+    for man in raw_runs.conditions(run):
         if man.mode == "idle":
             continue
         if man.mode != "closed":
             raise ValueError(f"{man.condition_id}: unexpected mode {man.mode!r} in a closed session")
-        every = list(load.rows(run, man.condition_id))
+        every = list(raw_runs.rows(run, man.condition_id))
         acc.rows_read += len(every)
         rows = sorted((r for r in every if not r["is_warmup"]), key=lambda r: r["t_admit_ns"])
-        why, kept = _invalid(man, rows), None
+        why, kept = _invalid_reason(man, rows), None
         if why is None and man.split in _CORUN_SPLITS:
             why, kept = _corun(man, rows, run.run_id, session)
-        elif why is None and man.cell is not None and len(man.cell) == 1:
-            why = _few({man.cell[0]: sum(1 for r in rows if r["arrival_type_id"] == man.cell[0])})
+        elif why is None and man.corun_types is not None and len(man.corun_types) == 1:
+            why = _too_few_requests(
+                {man.corun_types[0]: sum(1 for r in rows if r["arrival_type_id"] == man.corun_types[0])}
+            )
         if why is not None:
             acc.skipped.append((run.run_id, man.condition_id, why))
         elif kept is not None:
@@ -291,7 +299,9 @@ def _session(run: RunRef, session: int, acc: _Acc) -> None:
 
 
 # ------------------------------------------------------------------------------------------- all sessions
-def _corun_rows(acc: _Acc, solo_p50: Mapping, own_p50: Mapping, u_f: Mapping) -> tuple[list[Row], list[Row]]:
+def _corun_rows(
+    acc: _ProfilingTables, solo_p50: Mapping, own_p50: Mapping, busy_fraction: Mapping
+) -> tuple[list[Row], list[Row]]:
     """Return the corun.csv and corun_samples.csv rows (legacy closed_loop.py:274-296)."""
     corun: list[Row] = []
     samples: list[Row] = []
@@ -300,14 +310,14 @@ def _corun_rows(acc: _Acc, solo_p50: Mapping, own_p50: Mapping, u_f: Mapping) ->
         if miss:
             acc.skipped.append((c.run_id, c.condition_id, f"no_solo_baseline:{miss[0]}@{c.f_mhz}"))
             continue
-        u_a = left_sum(u_f[(t, c.f_mhz)] for t in c.cell)
+        u_a = left_sum(busy_fraction[(t, c.f_mhz)] for t in c.cell)
         for t in c.cell:
             base = own_p50.get((c.session, t, c.f_mhz), solo_p50[(t, c.f_mhz)])
             s = [x / base for x in c.tau[t]]
             corun.append({
                 "cell_id": c.cell_id, "split": c.split, "f_mhz": c.f_mhz, "repeat": c.repeat, "type_id": t,
                 "family": parse_type_id(t)[0], "A": "|".join(c.cell), "n": c.n[t], "n_window": len(s),
-                "s_p50": _p50(s), "s_mean": left_sum(s) / len(s), "s_p95": float(p_nearest_rank(s, 0.95)),
+                "s_p50": _p50(s), "s_mean": left_sum(s) / len(s), "s_p95": float(percentile_nearest_rank(s, 0.95)),
                 "tau_solo_p50": base, "U_A": u_a, "window_s": c.window_s,
             })  # fmt: skip
             samples += [
@@ -316,13 +326,15 @@ def _corun_rows(acc: _Acc, solo_p50: Mapping, own_p50: Mapping, u_f: Mapping) ->
     return corun, samples
 
 
-def _tables(acc: _Acc) -> dict[str, list[Row]]:
+def _tables(acc: _ProfilingTables) -> dict[str, list[Row]]:
     """Return the six tables from the kept conditions of every session (legacy closed_loop.py:250-310)."""
     keys = [(r["type_id"], r["f_mhz"], r["repeat"]) for r in acc.solo]
     if len(set(keys)) != len(keys):
         raise ValueError("duplicate solo (type, f, repeat) across the given sessions")
-    solo = sorted(acc.solo, key=lambda r: (_tkey(r["type_id"]), r["f_mhz"], r["repeat"]))
-    samples = sorted(acc.samples, key=lambda r: (_tkey(r["type_id"]), r["f_mhz"], r["repeat"]))  # stable
+    solo = sorted(acc.solo, key=lambda r: (_type_sort_key(r["type_id"]), r["f_mhz"], r["repeat"]))
+    samples = sorted(
+        acc.samples, key=lambda r: (_type_sort_key(r["type_id"]), r["f_mhz"], r["repeat"])
+    )  # stable
     pooled: dict[tuple[str, int], list[float]] = {}
     own: dict[tuple[int, str, int], list[float]] = {}
     for r in samples:
@@ -331,12 +343,14 @@ def _tables(acc: _Acc) -> dict[str, list[Row]]:
     u_by: dict[tuple[str, int], list[float]] = {}
     for r in solo:
         u_by.setdefault((r["type_id"], r["f_mhz"]), []).append(r["u"])
-    u_f = {k: left_sum(v) / len(v) for k, v in u_by.items()}
+    busy_fraction = {k: left_sum(v) / len(v) for k, v in u_by.items()}
     solo_p50 = {k: _p50(v) for k, v in pooled.items()}
-    corun, corun_samples = _corun_rows(acc, solo_p50, {k: _p50(v) for k, v in own.items()}, u_f)
+    corun, corun_samples = _corun_rows(acc, solo_p50, {k: _p50(v) for k, v in own.items()}, busy_fraction)
     ckpt = [
         {"type_id": tid, "f_mhz": f, "ckpt": c, "frac_p50": _p50(fr), "head_frac_p50": _p50(hd)}
-        for (tid, f, c), (fr, hd) in sorted(acc.ckpt.items(), key=lambda kv: (_tkey(kv[0][0]), *kv[0][1:]))
+        for (tid, f, c), (fr, hd) in sorted(
+            acc.ckpt.items(), key=lambda kv: (_type_sort_key(kv[0][0]), *kv[0][1:])
+        )
     ]
     mem = [
         {"family": fam, "exit": ex, "resident_mb": v[0], "act_mb": v[1]}
@@ -348,14 +362,14 @@ def _tables(acc: _Acc) -> dict[str, list[Row]]:
     }  # fmt: skip
 
 
-def analyze(runs: Sequence[RunRef]) -> tuple[dict[str, list[Row]], _Acc]:
+def analyze(runs: Sequence[RunRef]) -> tuple[dict[str, list[Row]], _ProfilingTables]:
     """Return the six profiling tables of the runs (in set order) and the accumulator (skips, rows read).
 
     Raises:
         ValueError: A condition cannot be computed honestly (solo cell of two types, t_end <= t_start, no
             clock rows in a solo window, duplicate solo repeats, a mode other than closed or idle).
     """
-    acc = _Acc()
+    acc = _ProfilingTables()
     for session, run in enumerate(runs):
         _session(run, session, acc)
     return _tables(acc), acc
@@ -363,7 +377,7 @@ def analyze(runs: Sequence[RunRef]) -> tuple[dict[str, list[Row]], _Acc]:
 
 def run(ctx: BuildContext) -> StepResult:
     """Build step "profiling": write the six CSVs of COLUMNS into outputs/derived/profiling/."""
-    runs = load.runs(ctx.cfg, ctx.set_name, ctx.root / "data" / "raw")
+    runs = raw_runs.runs(ctx.cfg, ctx.set_name, ctx.root / "data" / "raw")
     tables, acc = analyze(runs)
     for run_id, cid, why in acc.skipped:
         log.info("condition_skip", extra={"fields": {"run": run_id, "condition_id": cid, "reason": why}})

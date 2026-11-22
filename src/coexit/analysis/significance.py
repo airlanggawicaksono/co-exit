@@ -15,7 +15,7 @@ paper number. Phase 2 replaces the three p values by one (PLAN_v1 sec. 4h).
 | paired_a1 | a1_stats.py:191-209 | paired t on the shared seeds: mean, sd, se, t, p_two_sided_a1, 95 % and 90 % CI |
 | p_one_sided_dl | idea r1/dl_stats.py:12-44 | betai with log(1 - x), betacf tol 3e-12, 299 iterations, no raise |
 
-The interval helpers (p_nearest_rank, mean_ci, paired_diff_ci, T975) live in coexit.core.stats, because the
+The interval helpers (percentile_nearest_rank, mean_ci, paired_diff_ci, T975) live in coexit.core.intervals, because the
 simulator runner needs them too.
 """
 
@@ -29,7 +29,7 @@ from typing import Any
 
 import numpy as np
 
-from coexit.core.stats import finite_floats
+from coexit.core.intervals import finite_floats
 
 _TINY = 1e-300
 ALPHA = 0.05

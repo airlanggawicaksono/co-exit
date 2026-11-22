@@ -5,7 +5,7 @@
 
 ```
 1 checks  plan.json + config.resolved.json (next to it) validate and agree; sha256 of data/frozen/types.json.gz and
-          slowdown.json == plan.inputs; board paths and model code (not dry); OUT rule (shared.rundir.check_out)
+          slowdown.json == plan.inputs; board paths and model code (not dry); OUT rule (shared.rundir.check_out_dir)
           -> a failure prints one line and exits 2; nothing is written
 2 OUT     plan.json, config.resolved.json (new run), log.jsonl (events, appended), run.json (start)
 3 board   root helper hello first (stdin: one secret line from stdin, written once to sudo, then dropped);
@@ -42,18 +42,23 @@ import time
 from pathlib import Path
 from typing import Any
 
-from coexit.board import families, wire
-from coexit.board.clocks import RUN_TIMEOUT_S, Board
+from coexit.board import families, protocol
+from coexit.board.clocks import RUN_TIMEOUT_S, BoardClocks
 from coexit.board.dispatcher import Dispatcher
-from coexit.board.dryroot import make_dry_root
+from coexit.board.fake_board_tree import make_dry_root
 from coexit.board.families.base import LoadConfig
 from coexit.board.families.fake import FakeSpec, uniform_types
-from coexit.board.sysfs import SudoError, SudoMode, child_env, open_root_helper, read_secret
-from coexit.core.arrivals import deadlines, schedule
+from coexit.board.root_helper_client import (
+    SudoError,
+    SudoMode,
+    env_without_secret,
+    open_root_helper,
+    read_secret,
+)
+from coexit.core.arrivals import queued_requests, schedule
 from coexit.core.config import BoardLocal, Experiment, config_sha256, validate
-from coexit.core.exits import make_policy
-from coexit.core.hot import TypeInfo
-from coexit.core.ids import ClockError, ContractError, InputError, type_id
+from coexit.core.linear_slowdown import LinearSlowdownModel
+from coexit.core.policies import make_policy
 from coexit.core.records import (
     ClosedCondition,
     CodeInput,
@@ -69,11 +74,12 @@ from coexit.core.records import (
     SlowdownFile,
     TypeTable,
 )
-from coexit.core.slowdown import M1
-from coexit.shared.files import sha256_file, sha256_stream, write_json_atomic
+from coexit.core.request_types import ClockError, ContractError, InputError, type_id
+from coexit.core.scheduler_types import TypeInfo
+from coexit.shared.files import sha256_content, sha256_file, write_json_atomic
 from coexit.shared.logs import start_run_logging, stop_run_logging
-from coexit.shared.manifest import board_info, git_info, host_info
-from coexit.shared.rundir import RunDir, check_out, run_id, write_done
+from coexit.shared.provenance import board_info, git_info, host_info
+from coexit.shared.rundir import RunDir, check_out_dir, run_id, write_done
 
 log = logging.getLogger(__name__)
 
@@ -85,7 +91,7 @@ RECV_READY_S = 30.0  # wait for the ready message after connecting (legacy :50)
 STOP_WAIT_S = 15.0  # wait for a server or the sampler to exit before kill (legacy :49)
 NO_CONN_WAIT_S = 0.1  # a server that never connected gets this long before kill (legacy :214)
 EXIT_OK, EXIT_FAILED, EXIT_REFUSED = 0, 1, 2
-_COND_KEYS = {
+_MANIFEST_KEYS_FROM_PLAN = {
     "open": ("repeat", "n_warmup", "seed", "method", "method_config", "workload", "deadlines_s"),
     "closed": ("repeat", "n_warmup", "cell", "split"),
     "idle": (),
@@ -102,13 +108,13 @@ class _KilledError(BaseException):
 
 
 @dataclasses.dataclass(frozen=True)
-class Inputs:
+class RunInputs:
     """The validated files of one run."""
 
     plan: Plan
     cfg: Experiment
     types: TypeTable
-    m1: M1 | None
+    slowdown_model: LinearSlowdownModel | None
     plan_path: Path
     config_path: Path
 
@@ -119,12 +125,12 @@ def _read_json(path: Path) -> Any:
 
 
 def _check_sha(path: Path, want: str) -> None:
-    got = sha256_stream(path)
+    got = sha256_content(path)
     if got != want:
         raise InputError(f"sha256({path.name}) {got} != plan.inputs {want}")
 
 
-def load_inputs(plan_path: Path) -> Inputs:
+def load_inputs(plan_path: Path) -> RunInputs:
     """Validate plan.json and the config.resolved.json next to it, then load the frozen model files.
 
     Raises:
@@ -143,11 +149,11 @@ def load_inputs(plan_path: Path) -> Inputs:
     _check_sha(TYPES_FILE, plan.inputs.types_sha256)
     with gzip.open(TYPES_FILE, "rt", encoding="utf-8") as fh:
         types = TypeTable.from_legacy(json.load(fh))
-    m1 = None
+    slowdown_model = None
     if plan.inputs.slowdown_sha256 is not None:
         _check_sha(SLOWDOWN_FILE, plan.inputs.slowdown_sha256)
-        m1 = M1.from_file(SlowdownFile.from_legacy(_read_json(SLOWDOWN_FILE)))
-    return Inputs(plan, cfg, types, m1, plan_path, config_path)
+        slowdown_model = LinearSlowdownModel.from_file(SlowdownFile.from_legacy(_read_json(SLOWDOWN_FILE)))
+    return RunInputs(plan, cfg, types, slowdown_model, plan_path, config_path)
 
 
 def load_local(path: Path) -> BoardLocal:
@@ -181,12 +187,14 @@ def check_board(plan: Plan, local: BoardLocal) -> None:
         families.check_code(fam, _load_config(plan, fam, local), plan.inputs.code.get(fam, CodeInput()))
 
 
-def _checked(plan_path: Path, out: Path, local_path: Path | None) -> tuple[Inputs, BoardLocal | None, str]:
+def _load_and_check(
+    plan_path: Path, out: Path, local_path: Path | None
+) -> tuple[RunInputs, BoardLocal | None, str]:
     inp = load_inputs(plan_path)
     local = None if local_path is None else load_local(local_path)
     if local is not None:
         check_board(inp.plan, local)
-    return inp, local, check_out(Path(out), inp.plan.sha256)
+    return inp, local, check_out_dir(Path(out), inp.plan.sha256)
 
 
 def preflight(plan_path: Path, out: Path, local_path: Path, mode: SudoMode) -> int:
@@ -196,7 +204,7 @@ def preflight(plan_path: Path, out: Path, local_path: Path, mode: SudoMode) -> i
         0 when the run may start, 2 otherwise (one "preflight refused" line on stderr).
     """
     try:
-        inp, local, state = _checked(plan_path, out, local_path)
+        inp, local, state = _load_and_check(plan_path, out, local_path)
         assert local is not None
         secret = read_secret(sys.stdin) if mode == "stdin" else None
         open_root_helper(mode, helper_path=local.root_helper_path, secret=secret).close()
@@ -215,7 +223,7 @@ def run(plan_path: Path, out: Path, local_path: Path | None, mode: SudoMode) -> 
 
     Args:
         plan_path: plan.json of the laptop CLI; config.resolved.json must lie next to it.
-        out: The run directory (OUT rule of shared.rundir.check_out).
+        out: The run directory (OUT rule of shared.rundir.check_out_dir).
         local_path: configs/board_local.json; None in a dry run.
         mode: nopasswd, stdin or dry.
 
@@ -223,7 +231,7 @@ def run(plan_path: Path, out: Path, local_path: Path | None, mode: SudoMode) -> 
         0 when DONE.json says ok, 1 when it says failed or killed, 2 when the checks refused the run.
     """
     try:
-        inp, local, state = _checked(plan_path, out, local_path)
+        inp, local, state = _load_and_check(plan_path, out, local_path)
     except (OSError, ValueError, InputError) as exc:
         print(f"run refused: {type(exc).__name__}: {exc}", file=sys.stderr)
         return EXIT_REFUSED
@@ -237,12 +245,13 @@ def run(plan_path: Path, out: Path, local_path: Path | None, mode: SudoMode) -> 
         "run_start", extra={"fields": {"out": str(rd.root), "resume": state == "resume", "pid": os.getpid()}}
     )
     sess = Session(inp, rd, mode, local_path, local)
-    status, reason = _guarded(sess)
+    status, reason = _run_catching_failures(sess)
     sess.write_run_json(EXIT_OK if status == "ok" else EXIT_FAILED)
     log.info("run_end", extra={"fields": {"status": status, "stop_reason": reason}})
     stop_run_logging(listener)
     write_done(
-        rd, DoneFile(status=status, stop_reason=reason, rows=_row_counts(rd, inp.plan), sha256=_shas(rd))
+        rd,
+        DoneFile(status=status, stop_reason=reason, rows=_row_counts(rd, inp.plan), sha256=_file_sha256s(rd)),
     )
     return EXIT_OK if status == "ok" else EXIT_FAILED
 
@@ -251,7 +260,7 @@ def _on_sigterm(signum: int, frame: object) -> None:
     raise _KilledError(signum)
 
 
-def _guarded(sess: Session) -> tuple[str, str | None]:
+def _run_catching_failures(sess: Session) -> tuple[str, str | None]:
     """Run the session; turn SIGTERM and every failure into (DONE status, stop_reason) plus one error event."""
     prev = signal.signal(signal.SIGTERM, _on_sigterm)
     try:
@@ -273,7 +282,7 @@ def _guarded(sess: Session) -> tuple[str, str | None]:
         signal.signal(signal.SIGTERM, prev)
 
 
-def _done(rd: RunDir, cid: str) -> bool:
+def _is_condition_done(rd: RunDir, cid: str) -> bool:
     """True when <cid>/manifest.json is a valid Manifest with valid true (legacy plan_run3.py:102-109)."""
     try:
         m = validate(Manifest, _read_json(rd.manifest(cid)), str(rd.manifest(cid)))
@@ -292,15 +301,15 @@ def _row_counts(rd: RunDir, plan: Plan) -> dict[str, int]:
     return out
 
 
-def _shas(rd: RunDir) -> dict[str, str]:
+def _file_sha256s(rd: RunDir) -> dict[str, str]:
     """sha256 of every file of the run directory except DONE.json itself."""
     files = sorted(p for p in rd.root.rglob("*") if p.is_file() and p != rd.done)
     return {p.relative_to(rd.root).as_posix(): sha256_file(p) for p in files}
 
 
-def _child_env() -> dict[str, str]:
-    """child_env() with ROOT/src first on PYTHONPATH, so `python -m coexit.board.*` imports this checkout."""
-    env = child_env()
+def _child_env_with_src() -> dict[str, str]:
+    """env_without_secret() with ROOT/src first on PYTHONPATH, so `python -m coexit.board.*` imports this checkout."""
+    env = env_without_secret()
     env["PYTHONPATH"] = os.pathsep.join(p for p in (str(ROOT / "src"), env.get("PYTHONPATH")) if p)
     return env
 
@@ -317,7 +326,7 @@ class Session:
     """The board side of one run: helper, telemetry, servers, conditions. Call run() once."""
 
     def __init__(
-        self, inp: Inputs, rd: RunDir, mode: SudoMode, local_path: Path | None, local: BoardLocal | None
+        self, inp: RunInputs, rd: RunDir, mode: SudoMode, local_path: Path | None, local: BoardLocal | None
     ) -> None:
         self.inp, self.plan, self.cfg, self.rd = inp, inp.plan, inp.cfg, rd
         self.mode, self.local_path, self.local = mode, local_path, local
@@ -326,7 +335,7 @@ class Session:
         self.run_id = self._run_id()
         self.t_wall_start = time.time_ns()
         self.git, self.host = git_info(ROOT, rd.git_diff), host_info()
-        self.board: Board | None = None
+        self.board: BoardClocks | None = None
         self.fake_root: Path | None = None
         self.stored = False
         self.nvpmodel: str | None = None
@@ -380,11 +389,13 @@ class Session:
             self._shutdown()
         if self.restore_error is not None:
             return "failed", f"board: {self.restore_error}"
-        bad = [c.condition_id for c in self.plan.conditions if not _done(self.rd, c.condition_id)]
+        bad = [
+            c.condition_id for c in self.plan.conditions if not _is_condition_done(self.rd, c.condition_id)
+        ]
         return ("ok", None) if not bad else ("failed", f"{len(bad)} invalid condition(s), first {bad[0]}")
 
     def _skip(self, cond: Condition) -> bool:
-        if not _done(self.rd, cond.condition_id):
+        if not _is_condition_done(self.rd, cond.condition_id):
             return False
         log.info("condition_skip", extra={"fields": {"condition_id": cond.condition_id}})
         return True
@@ -397,7 +408,7 @@ class Session:
         helper_path = None if self.local is None else self.local.root_helper_path
         helper = open_root_helper(self.mode, helper_path=helper_path, fake_root=self.fake_root, secret=secret)
         del secret
-        self.board = Board(helper)
+        self.board = BoardClocks(helper)
         self.board.ensure_power_mode(self.cfg.device.power_mode_id)
         if self.mode != "dry":
             self.nvpmodel = helper.run(["nvpmodel", "-q"], RUN_TIMEOUT_S)[1].strip()
@@ -441,7 +452,9 @@ class Session:
         cmd += ["--clocks-hz", str(s.clocks_hz)] + ([] if s.power_hz is None else ["--hz", str(s.power_hz)])
         if self.fake_root is not None:
             cmd += ["--sysfs-root", str(self.fake_root), "--no-tegrastats"]
-        self.telemetry = subprocess.Popen(cmd, stdin=subprocess.PIPE, cwd=str(ROOT), env=_child_env())
+        self.telemetry = subprocess.Popen(
+            cmd, stdin=subprocess.PIPE, cwd=str(ROOT), env=_child_env_with_src()
+        )
 
     def _idle_window(self, name: str) -> IdleWindow | None:
         """Pin the highest level of the plan, settle, then time an idle window (None when idle_window_s is 0)."""
@@ -496,13 +509,15 @@ class Session:
                 stdout=fh,
                 stderr=subprocess.STDOUT,
                 cwd=str(ROOT),
-                env=_child_env(),
+                env=_child_env_with_src(),
             )
         self.procs[fam] = proc
         try:
-            port = wire.wait_port_file(port_file, READY_TIMEOUT_S, proc)
-            self.conns[fam] = wire.connect(port)
-            ready = wire.check(wire.ReadyMsg, wire.recv(self.conns[fam], timeout_s=RECV_READY_S))
+            port = protocol.wait_port_file(port_file, READY_TIMEOUT_S, proc)
+            self.conns[fam] = protocol.connect(port)
+            ready = protocol.validate_message(
+                protocol.ReadyMsg, protocol.recv(self.conns[fam], timeout_s=RECV_READY_S)
+            )
         except (TimeoutError, RuntimeError, EOFError, OSError, ContractError) as exc:
             raise ServerNotReadyError(f"server {fam} not ready: {type(exc).__name__}: {exc}") from exc
         t_ready = time.monotonic_ns()
@@ -513,7 +528,7 @@ class Session:
     def _stop_servers(self) -> None:
         for conn in self.conns.values():
             with contextlib.suppress(OSError, ValueError):
-                wire.send(conn, {"op": "stop"})
+                protocol.send(conn, {"op": "stop"})
         for fam, proc in self.procs.items():
             _stop(proc, STOP_WAIT_S if fam in self.conns else NO_CONN_WAIT_S)
         for conn in self.conns.values():
@@ -556,10 +571,12 @@ class Session:
             return None
         if isinstance(cond, ClosedCondition):
             return disp.run_closed(
-                cond.condition_id, cond.cell, out, duration_s=cond.duration_s, n_warmup=cond.n_warmup
+                cond.condition_id, cond.corun_types, out, duration_s=cond.duration_s, n_warmup=cond.n_warmup
             )
-        items = deadlines(cond.deadlines_s, schedule(cond.workload, cond.n_requests, cond.seed), 0)
-        policy = make_policy(cond.method, cond.method_config, self.infos, self.inp.m1, self.plan.families)
+        items = queued_requests(cond.deadlines_s, schedule(cond.workload, cond.n_requests, cond.seed), 0)
+        policy = make_policy(
+            cond.method, cond.method_config, self.infos, self.inp.slowdown_model, self.plan.families
+        )
         return disp.run_open(
             cond.condition_id, items, policy, out, f_mhz=cond.gpu_mhz, n_warmup=cond.n_warmup
         )
@@ -580,7 +597,7 @@ class Session:
             "settle_s": self.plan.session.settle_s, "valid": reason is None, "invalid_reason": reason,
             "board_readback": readback,
         }  # fmt: skip
-        out.update((k, data[k]) for k in _COND_KEYS[cond.mode])
+        out.update((k, data[k]) for k in _MANIFEST_KEYS_FROM_PLAN[cond.mode])
         if cond.mode != "idle":
             out["n_requests"] = summary["n_requests"] if summary is not None else data.get("n_requests")
         return validate(Manifest, out, f"manifest {cond.condition_id}")

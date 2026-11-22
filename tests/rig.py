@@ -23,14 +23,13 @@ import threading
 from collections.abc import Callable, Mapping
 from typing import Any
 
-from coexit.board import wire
+from coexit.board import protocol
 from coexit.board.dispatcher import Dispatcher
 from coexit.board.families.base import LoadConfig
 from coexit.board.families.fake import FakeAdapter, FakeSpec, uniform_types
 from coexit.board.server import ExitServer
 from coexit.core.config import FamilyConfig, SessionConfig
-from coexit.core.hot import TypeInfo
-from coexit.core.ids import (
+from coexit.core.request_types import (
     FAMILIES,
     LLAMA_TOKENS,
     completion,
@@ -38,6 +37,7 @@ from coexit.core.ids import (
     parse_type_id,
     truncation_outcome,
 )
+from coexit.core.scheduler_types import TypeInfo
 
 MS = 1_000_000
 NS = 1_000_000_000
@@ -207,7 +207,7 @@ def load_config(family: str, n_inputs: int) -> LoadConfig:
     """LoadConfig of the server rig (legacy CFG of test_serve_server_lp.py:20-21: per_request, seed 0, event)."""
     llama = family == "llama"
     fam = FamilyConfig(
-        floor_exit=0, target_exit=1, deadline_s=1.0, model_id="fake", compile="off",
+        shallow_exit=0, final_exit=1, deadline_s=1.0, model_id="fake", compile="off",
         tokens=LLAMA_TOKENS if llama else None, prompt_tokens=None,
     )  # fmt: skip
     session = SessionConfig(
@@ -308,7 +308,7 @@ class VirtualDispatcher(Dispatcher):
             for m in msgs[self._scanned[f] :]:
                 if m["op"] != "run":
                     continue
-                wire.check(wire.RunMsg, m)
+                protocol.validate_message(protocol.RunMsg, m)
                 self.runs.append(m)
                 done, t_end = emulate_done(m, m["t_admit_ns"], self.service_ns(m["type_id"]), self._truncate)
                 heapq.heappush(self._heap, (max(t_end, m["t_admit_ns"]), self._seq, f, done))
@@ -368,7 +368,7 @@ class VirtualLPDispatcher(VirtualDispatcher):
     def _llama_msg(self, m: dict[str, Any], now: int) -> None:
         job = self._job
         if m["op"] == "run":
-            wire.check(wire.RunMsg, m)
+            protocol.validate_message(protocol.RunMsg, m)
             assert job is None, "a second llama run while one is in service"
             self.runs.append(m)
             self._job = {

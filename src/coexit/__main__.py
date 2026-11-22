@@ -28,7 +28,7 @@ import tomllib
 from coexit.core.config import Experiment, parse_set, resolve
 from coexit.core.plan import build_plan
 from coexit.core.records import Plan, TypeTable
-from coexit.shared.files import sha256_stream, write_json_atomic
+from coexit.shared.files import sha256_content, write_json_atomic
 
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULTS = ROOT / "configs" / "defaults.toml"
@@ -67,14 +67,14 @@ def _resolve(experiment: Path, sets: Sequence[str]) -> Experiment:
     return resolve([*layers, *(parse_set(s) for s in sets)])
 
 
-def _plan(cfg: Experiment) -> Plan:
+def _build_plan(cfg: Experiment) -> Plan:
     """Build the plan against the frozen types; plan.inputs records the sha256 of both frozen model files."""
     with gzip.open(TYPES, "rt", encoding="utf-8") as fh:
         types = TypeTable.from_legacy(json.load(fh))
-    return build_plan(cfg, types, sha256_stream(TYPES), sha256_stream(SLOWDOWN))
+    return build_plan(cfg, types, sha256_content(TYPES), sha256_content(SLOWDOWN))
 
 
-def _write(experiment: Path, sets: Sequence[str], out: Path) -> list[str]:
+def _write_run_files(experiment: Path, sets: Sequence[str], out: Path) -> list[str]:
     """Write the files of one experiment into out; return one summary line per file."""
     cfg = _resolve(experiment, sets)
     write_json_atomic(out / "config.resolved.json", cfg.model_dump(mode="json"))
@@ -83,7 +83,7 @@ def _write(experiment: Path, sets: Sequence[str], out: Path) -> list[str]:
     ]
     if cfg.experiment.kind == "sim":
         return lines
-    plan = _plan(cfg)
+    plan = _build_plan(cfg)
     write_json_atomic(out / "plan.json", plan.model_dump(mode="json"))
     n = len(plan.conditions)
     lines.append(f"wrote {out / 'plan.json'}: {n} conditions, estimated_wall_s {plan.estimated_wall_s}")
@@ -94,7 +94,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     """Run the CLI; return the exit code (0 ok, 2 unreadable file or contract violation)."""
     args = _parser().parse_args(argv)
     try:
-        lines = _write(args.experiment, args.sets, args.out)
+        lines = _write_run_files(args.experiment, args.sets, args.out)
     except (OSError, ValueError) as exc:  # ValueError covers ContractError and TOMLDecodeError
         print(f"coexit {args.command}: {exc}", file=sys.stderr)
         return 2

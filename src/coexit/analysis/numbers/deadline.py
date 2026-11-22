@@ -4,7 +4,7 @@
 outputs/derived/dl201/reps.csv --H5, H7 paired by seed--+--Holm over H5, H6, H7--> effect, CI, p keys
 outputs/derived/dl670/reps.csv --H6 paired by seed------+
 dl201 + dl670 reps.csv --mean LLaMA violation over the repeats, x100--> dl*_llama_viol_*_pct
-dl201/runs.csv kept runs --load.rows (data/raw, set dl201)--> CoExit-LP misses and pauses, the LP case request
+dl201/runs.csv kept runs --raw_runs.rows (data/raw, set dl201)--> CoExit-LP misses and pauses, the LP case request
 ```
 
 | Keys | Legacy source | Rule |
@@ -30,12 +30,12 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from coexit.analysis import load
-from coexit.analysis.stats import holm, p_one_sided_dl
-from coexit.analysis.steps import DERIVED, BuildContext
-from coexit.core.ids import ContractError
+from coexit.analysis import raw_runs
+from coexit.analysis.build_steps import DERIVED, BuildContext
+from coexit.analysis.significance import holm, p_one_sided_dl
+from coexit.core.intervals import T975
 from coexit.core.records import PaperNumber
-from coexit.core.stats import T975
+from coexit.core.request_types import ContractError
 from coexit.shared.files import read_csv
 
 log = logging.getLogger(__name__)
@@ -163,16 +163,16 @@ def _mean_numbers(sets: Mapping[str, BySeed], src: str) -> list[PaperNumber]:
 
 def _llama_rows(ctx: BuildContext, method: str) -> dict[int, list[Row]]:
     """Return {repeat: LLaMA request rows} of the kept runs of a method at 2.01 s (kept in dl201/runs.csv)."""
-    refs = {ref.session_id: ref for ref in load.runs(ctx.cfg, SHORT, ctx.root / "data" / "raw")}
+    refs = {ref.session_id: ref for ref in raw_runs.runs(ctx.cfg, SHORT, ctx.root / "data" / "raw")}
     out: dict[int, list[Row]] = {}
     for run in read_csv(ctx.root / DERIVED / SHORT / "runs.csv"):
         if run["method"] == method and int(run["kept"]):
-            rows = load.rows(refs[run["session_id"]], run["condition_id"])
+            rows = raw_runs.rows(refs[run["session_id"]], run["condition_id"])
             out.setdefault(int(run["rep"]), []).extend(r for r in rows if r["family"] == "llama")
     return out
 
 
-def _met(row: Row) -> bool:
+def _met_deadline(row: Row) -> bool:
     """Return True when the request completed by its deadline (success rule of coexit.core.metrics)."""
     dl = row["t_deadline_ns"]
     return row["outcome"] == "complete" and (dl is None or row["t_done_ns"] <= dl)
@@ -198,9 +198,9 @@ def pause_ms(row: Row) -> float:
 def _pause_numbers(by_rep: Mapping[int, Sequence[Row]], src: str) -> list[PaperNumber]:
     """Return the CoExit-LP miss and pause keys over the measured LLaMA rows of every repeat (sec. 4e)."""
     rows = [r for reps in by_rep.values() for r in reps if not r["is_warmup"]]
-    missed = [r for r in rows if not _met(r)]
+    missed = [r for r in rows if not _met_deadline(r)]
     paused_missed = [r for r in missed if r["pauses"]]
-    paused_met = [r for r in rows if r["pauses"] and _met(r)]
+    paused_met = [r for r in rows if r["pauses"] and _met_deadline(r)]
     counts = {
         "n": len(rows),
         "missed": len(missed),

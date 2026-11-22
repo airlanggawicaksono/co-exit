@@ -32,6 +32,7 @@ from matplotlib.gridspec import GridSpec
 from matplotlib.lines import Line2D
 from matplotlib.ticker import MultipleLocator
 
+from coexit.analysis.build_steps import DERIVED, BuildContext, StepResult
 from coexit.analysis.figures.capacity import (
     CAPACITY_LINES,
     LEVEL_COLOR,
@@ -41,7 +42,6 @@ from coexit.analysis.figures.capacity import (
     set_heatmap,
 )
 from coexit.analysis.figures.style import FAMILY_NAME, apply_style, save
-from coexit.analysis.steps import DERIVED, BuildContext, StepResult
 from coexit.core.config import FigureStyle
 from coexit.shared.files import read_csv
 
@@ -77,7 +77,7 @@ SET_SIZE_COLOR = {2: "#0072B2", 3: "#CC79A7"}  # figures.py:468: colour = set si
 SET_SIZE_LABEL = {2: "2 requests together", 3: "3 requests together"}  # figures.py:469
 SLOWDOWN_LABEL = "Slowdown (running alone = 1)"  # figures.py:552 and :610
 
-Row = Mapping[str, str]
+CsvRow = Mapping[str, str]
 FitRow = tuple[str, str, tuple[str, ...], int, float]
 """(type_id, family, members of A, f, s_p50) of one corun.csv row (legacy figures.py:414-416)."""
 Loco = tuple[str, str, int, float, float, float]
@@ -103,7 +103,7 @@ def _family(tid: str) -> str:
     return tid.split(":")[0]
 
 
-def _mhz(row: Row) -> int:
+def _mhz(row: CsvRow) -> int:
     return int(float(row["f_mhz"]))
 
 
@@ -120,7 +120,7 @@ def _beta_fit(rows: Sequence[FitRow]) -> dict[tuple[str, int], float]:
     return {k: num[k] / den[k] for k in num}
 
 
-def _fit_rows(rows: Iterable[Row]) -> list[FitRow]:
+def _fit_rows(rows: Iterable[CsvRow]) -> list[FitRow]:
     return [
         (r["type_id"], _family(r["type_id"]), tuple(r["A"].split("|")), _mhz(r), float(r["s_p50"]))
         for r in rows
@@ -149,7 +149,7 @@ def _predict(cell: str, fit: Sequence[FitRow], held: Sequence[FitRow]) -> list[L
     return out
 
 
-def _loco_predictions(corun: Sequence[Row]) -> list[Loco]:
+def _loco_predictions(corun: Sequence[CsvRow]) -> list[Loco]:
     """Leave-one-cell-out predictions of M0 and M1 over the cells of split != heldout (legacy figures.py:409-433)."""
     train = [r for r in corun if r.get("split") != "heldout"]
     out: list[Loco] = []
@@ -171,7 +171,7 @@ def _throughput_bound(us: Sequence[float]) -> float:
     return c
 
 
-def _bound_points(corun: Sequence[Row], u: Mapping[tuple[str, int], float]) -> list[Bound]:
+def _bound_points(corun: Sequence[CsvRow], u: Mapping[tuple[str, int], float]) -> list[Bound]:
     """One point per (set, f) of capacity_table, sorted (legacy figures.py:454-459)."""
     return [
         (a, f, c, _throughput_bound([u[(t, f)] for t in a.split("|")]))
@@ -179,7 +179,7 @@ def _bound_points(corun: Sequence[Row], u: Mapping[tuple[str, int], float]) -> l
     ]
 
 
-def _requests(corun: Sequence[Row], samples: Iterable[Row]) -> Iterator[tuple[str, str, float]]:
+def _requests(corun: Sequence[CsvRow], samples: Iterable[CsvRow]) -> Iterator[tuple[str, str, float]]:
     """(set A, family, s) of every co-run request at SLOWDOWN_F; A from corun.csv on (cell_id, f_mhz, repeat).
 
     Legacy figures.py:472-495. The corun.csv column n counts samples, so the set size comes from A.
@@ -191,7 +191,7 @@ def _requests(corun: Sequence[Row], samples: Iterable[Row]) -> Iterator[tuple[st
             yield sets[key], _family(r["type_id"]), float(r["s"])
 
 
-def _slowdown_samples(corun: Sequence[Row], samples: Iterable[Row]) -> Samples:
+def _slowdown_samples(corun: Sequence[CsvRow], samples: Iterable[CsvRow]) -> Samples:
     """{(family, n): [s]}, both exits of a family pooled (legacy figures.py:472-482)."""
     out: Samples = collections.defaultdict(list)
     for a, fam, s in _requests(corun, samples):
@@ -200,7 +200,7 @@ def _slowdown_samples(corun: Sequence[Row], samples: Iterable[Row]) -> Samples:
 
 
 def _slowdown_by_set(
-    corun: Sequence[Row], samples: Iterable[Row]
+    corun: Sequence[CsvRow], samples: Iterable[CsvRow]
 ) -> dict[tuple[str, str], tuple[int, float]]:
     """{(A, family): (requests, median s)}, repeats and cells of A pooled (legacy figures.py:485-495)."""
     by: dict[tuple[str, str], list[float]] = collections.defaultdict(list)
@@ -360,7 +360,7 @@ def _fit_figdata(
     return out
 
 
-def _fit(ctx: BuildContext, corun: Sequence[Row], sample_rows: Sequence[Row]) -> int:
+def _fit(ctx: BuildContext, corun: Sequence[CsvRow], sample_rows: Sequence[CsvRow]) -> int:
     """Draw and save fig_slowdown_fit; return the figdata row count."""
     samples = _slowdown_samples(corun, sample_rows)
     if not samples:
@@ -375,7 +375,7 @@ def _fit(ctx: BuildContext, corun: Sequence[Row], sample_rows: Sequence[Row]) ->
 
 
 # ------------------------------------------------------------------------------------------- fig_slowdown_sets
-def _sets(ctx: BuildContext, corun: Sequence[Row], sample_rows: Sequence[Row]) -> int:
+def _sets(ctx: BuildContext, corun: Sequence[CsvRow], sample_rows: Sequence[CsvRow]) -> int:
     """Draw and save fig_slowdown_sets, the median slowdown per (set, DNN) (legacy figures.py:593-611)."""
     sd = _slowdown_by_set(corun, sample_rows)
     cells = {k: med for k, (_n, med) in sd.items()}

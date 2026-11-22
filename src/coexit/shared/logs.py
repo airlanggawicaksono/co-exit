@@ -27,7 +27,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from coexit.core.ids import ContractError
+from coexit.core.request_types import ContractError
 
 ROOT_LOGGER = "coexit"
 LEVELS = ("DEBUG", "INFO", "WARNING", "ERROR")

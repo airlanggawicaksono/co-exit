@@ -30,14 +30,14 @@ from coexit.board.families import (
     check_index,
     check_inputs,
     code_root,
-    is_int,
+    is_plain_int,
     make_sync,
     mem_stats,
     reset_peak,
     setup_compile,
 )
 from coexit.board.families.base import LoadConfig
-from coexit.core.ids import EXIT_RANGE, YOLO_EXIT_MAX_DEPTH, InputError, default_checkpoints
+from coexit.core.request_types import EXIT_RANGE, YOLO_EXIT_MAX_DEPTH, InputError, default_checkpoints
 
 IMG_SIZE = 640  # letterbox size of every legacy YOLO row (fam_yolo.py:31)
 HEAD_OFFSET = YOLO_EXIT_MAX_DEPTH[EXIT_RANGE["yolo"][1]] + 1  # exit head 0 follows backbone/FPN modules 0..21
@@ -235,7 +235,7 @@ class YoloAdapter:
         """
         import torch
 
-        if not is_int(ckpt) or not state.ckpt < ckpt <= state.exit:
+        if not is_plain_int(ckpt) or not state.ckpt < ckpt <= state.exit:
             raise ValueError(f"ckpt {ckpt!r} must be an int in ({state.ckpt}, {state.exit}]")
         self._require_loaded()
         model, max_d = self._model, YOLO_EXIT_MAX_DEPTH[ckpt]
@@ -264,7 +264,7 @@ class YoloAdapter:
 
         if reached is None:
             return None
-        if not is_int(reached) or not 0 <= reached <= state.ckpt:
+        if not is_plain_int(reached) or not 0 <= reached <= state.ckpt:
             raise ValueError(f"reached {reached!r} outside 0..{state.ckpt}")
         self._require_loaded()
         head = self._model.model[HEAD_OFFSET + reached]

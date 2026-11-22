@@ -5,12 +5,12 @@ Python 3.10, standard library and numpy. Verbatim port of the legacy exp2/stats.
 
 | Function | Legacy | Rule |
 |---|---|---|
-| p_nearest_rank | stats.py:38-49 | sorted(xs)[ceil(q * n - 1e-9) - 1]; the 1e-9 absorbs float noise (0.07 * 100) |
+| percentile_nearest_rank | stats.py:38-49 | sorted(xs)[ceil(q * n - 1e-9) - 1]; the 1e-9 absorbs float noise (0.07 * 100) |
 | mean_ci | stats.py:176-183 | numpy mean, std ddof 1, T975[n - 2] (df floored); needs n >= 2 |
 | paired_diff_ci | stats.py:201-208 | mean_ci of the numpy differences a - b |
 
 Anything that cannot be computed honestly raises ValueError (empty input, NaN, n < 2 for an interval).
-The p values and the other tests live in coexit.analysis.stats.
+The p values and the other tests live in coexit.analysis.significance.
 """
 
 from __future__ import annotations
@@ -50,7 +50,7 @@ def _t975(df: float) -> float:
     return T975[d - 1] if d <= len(T975) else Z975
 
 
-def p_nearest_rank(xs: Iterable[float], q: float) -> float:
+def percentile_nearest_rank(xs: Iterable[float], q: float) -> float:
     """Return the nearest-rank quantile sorted(xs)[ceil(q * n) - 1], an element of xs (q 0 gives the minimum).
 
     Args:
@@ -63,11 +63,11 @@ def p_nearest_rank(xs: Iterable[float], q: float) -> float:
     vals = list(xs)
     n = len(vals)
     if n == 0:
-        raise ValueError("p_nearest_rank: empty input")
+        raise ValueError("percentile_nearest_rank: empty input")
     if not 0.0 <= q <= 1.0:
-        raise ValueError(f"p_nearest_rank: q must be in [0, 1], got {q!r}")
+        raise ValueError(f"percentile_nearest_rank: q must be in [0, 1], got {q!r}")
     if any(math.isnan(v) for v in vals):
-        raise ValueError("p_nearest_rank: input contains NaN")
+        raise ValueError("percentile_nearest_rank: input contains NaN")
     rank = math.ceil(q * n - 1e-9)  # the 1e-9 absorbs float noise such as 0.07 * 100 == 7.000000000000001
     return sorted(vals)[min(max(rank, 1), n) - 1]
 

@@ -26,10 +26,10 @@ from matplotlib.colors import Normalize, TwoSlopeNorm
 from matplotlib.figure import Figure
 from matplotlib.transforms import offset_copy
 
+from coexit.analysis.build_steps import DERIVED, BuildContext, StepResult
 from coexit.analysis.figures.style import FAMILY_NAME, apply_style, save
-from coexit.analysis.steps import DERIVED, BuildContext, StepResult
 from coexit.core.config import FigureStyle
-from coexit.core.ids import EXIT_RANGE, depth, parse_type_id
+from coexit.core.request_types import EXIT_RANGE, backbone_depth, parse_type_id
 from coexit.shared.files import read_csv
 
 NAME = "fig_capacity"
@@ -112,7 +112,7 @@ def _depth_text(family: str, exit_idx: int) -> str:
 
     The normalized depth is the depth of the exit over the depth of the last exit of the family.
     """
-    ratio = depth(family, exit_idx) / depth(family, EXIT_RANGE[family][1])
+    ratio = backbone_depth(family, exit_idx) / backbone_depth(family, EXIT_RANGE[family][1])
     return f"{ratio:.2f}".rstrip("0").rstrip(".")
 
 

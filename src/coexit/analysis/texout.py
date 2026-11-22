@@ -29,10 +29,10 @@ from pathlib import Path
 
 import tomllib
 
-from coexit.analysis.steps import DERIVED, BuildContext, BuildError, StepResult
+from coexit.analysis.build_steps import DERIVED, BuildContext, BuildError, StepResult
 from coexit.core.config import validate
-from coexit.core.ids import ContractError
 from coexit.core.records import PaperNumber
+from coexit.core.request_types import ContractError
 from coexit.shared.files import sha256_file
 
 NUMBERS = f"{DERIVED}/numbers"

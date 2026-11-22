@@ -98,7 +98,7 @@ def _read_int(path: Path) -> int | None:
         return None
 
 
-def _natural(p: Path) -> tuple[int, str]:
+def _natural_sort_key(p: Path) -> tuple[int, str]:
     return (len(p.name), p.name)
 
 
@@ -107,12 +107,12 @@ def _board_path(root: Path, path: Path) -> str:
     return "/" + Path(path).relative_to(root).as_posix()
 
 
-def _num(x: float | None) -> float | int | None:
+def _json_number(x: float | None) -> float | int | None:
     """20.0 -> 20, so the JSON reads like the legacy meta.json."""
     return x if x is None else (int(x) if float(x).is_integer() else x)
 
 
-class Rail:
+class PowerRail:
     """One INA3221 channel: its mV and mA files and the hwmon settings."""
 
     def __init__(self, root: Path, hwmon_dir: Path, channel: int) -> None:
@@ -135,21 +135,21 @@ class Rail:
         }
 
 
-def find_vdd_in(root: Path) -> Rail:
+def find_vdd_in(root: Path) -> PowerRail:
     """Locate the INA3221 channel labelled VDD_IN.
 
     Raises:
         TelemetryError: No such channel exists.
     """
     root = Path(root)
-    hwmons = sorted((root / "sys/class/hwmon").glob("hwmon*"), key=_natural)
+    hwmons = sorted((root / "sys/class/hwmon").glob("hwmon*"), key=_natural_sort_key)
     candidates = [d for d in hwmons if _read_text(d / "name") == "ina3221"]
-    candidates += sorted((root / "sys/bus/i2c/drivers/ina3221").glob("*/hwmon/*"), key=_natural)
+    candidates += sorted((root / "sys/bus/i2c/drivers/ina3221").glob("*/hwmon/*"), key=_natural_sort_key)
     for d in candidates:
-        for label_file in sorted(d.glob("in*_label"), key=_natural):
+        for label_file in sorted(d.glob("in*_label"), key=_natural_sort_key):
             m = re.fullmatch(r"in(\d+)_label", label_file.name)
             if m and _read_text(label_file) == RAIL_LABEL:
-                rail = Rail(root, d, int(m.group(1)))
+                rail = PowerRail(root, d, int(m.group(1)))
                 if rail.mv_path.is_file() and rail.ma_path.is_file():
                     return rail
     raise TelemetryError(
@@ -161,7 +161,7 @@ def find_vdd_in(root: Path) -> Rail:
 def _find_zones(root: Path) -> list[tuple[str, str, Path]]:
     """Return [(column, zone type, temp path)] sorted by column; a duplicate type gets the zone index."""
     zones = []
-    for d in sorted((Path(root) / "sys/class/thermal").glob("thermal_zone*"), key=_natural):
+    for d in sorted((Path(root) / "sys/class/thermal").glob("thermal_zone*"), key=_natural_sort_key):
         ztype = _read_text(d / "type")
         if ztype:
             stem = re.sub(r"[^a-z0-9_]", "_", ztype.lower())
@@ -177,7 +177,7 @@ def _find_zones(root: Path) -> list[tuple[str, str, Path]]:
 
 
 def _find_gpu(root: Path) -> tuple[Path | None, Path | None]:
-    for d in sorted((Path(root) / "sys/class/devfreq").glob("*"), key=_natural):
+    for d in sorted((Path(root) / "sys/class/devfreq").glob("*"), key=_natural_sort_key):
         if _GPU_DEVFREQ.search(d.name):
             load = next((p for p in (d / "device/load", d / "load") if p.is_file()), None)
             return d, load
@@ -381,9 +381,9 @@ class Telemetry:
             "attempt": len(self._prior),
             "first_row": self._first_row,
             "vdd_in": None if self.rail is None else self.rail.meta(),
-            "target_hz": _num(self.hz),
+            "target_hz": _json_number(self.hz),
             "achieved_hz": achieved,
-            "clocks_target_hz": _num(self.clocks_hz),
+            "clocks_target_hz": _json_number(self.clocks_hz),
             "devfreq": _board_path(self.root, self.gpu_dir) if self.gpu_dir else None,
             "emc_source": "tegrastats" if self._emc_seen else None,
             "thermal_zones": [ztype for _, ztype, _ in self.zones],

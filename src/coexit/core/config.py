@@ -34,13 +34,24 @@ from pydantic import (
     model_validator,
 )
 
-from coexit.core.ids import EXIT_RANGE, LLAMA_PROMPT_TOKENS, LLAMA_TOKENS, ContractError, parse_type_id
+from coexit.core.request_types import (
+    EXIT_RANGE,
+    LLAMA_PROMPT_TOKENS,
+    LLAMA_TOKENS,
+    ContractError,
+    parse_type_id,
+)
 
-EMC_LOCKABLE_MHZ = (204.0, 665.6, 2133.0, 3199.0)  # Orin Nano EMC rates that lock (legacy contracts.py:365)
-M = TypeVar("M", bound=BaseModel)
+ORIN_NANO_EMC_LOCKABLE_MHZ = (
+    204.0,
+    665.6,
+    2133.0,
+    3199.0,
+)  # Orin Nano EMC rates that lock (legacy contracts.py:365)
+ModelT = TypeVar("ModelT", bound=BaseModel)
 
 
-class Frozen(BaseModel):
+class FrozenModel(BaseModel):
     """Base of every config and record model: immutable, unknown keys refused, attribute docstrings kept."""
 
     model_config = ConfigDict(
@@ -58,7 +69,9 @@ TauStat = Literal["p50", "mean", "p95"]
 LogLevel = Literal["DEBUG", "INFO", "WARNING", "ERROR"]
 Name = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9_]*$")]
 MixName = Annotated[str, StringConstraints(pattern=r"^[A-Za-z][A-Za-z0-9_]*$")]  # legacy mixes "A", "B"
-CondId = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_][A-Za-z0-9_.-]*$")]  # also a directory name
+DirSafeId = Annotated[
+    str, StringConstraints(pattern=r"^[A-Za-z0-9_][A-Za-z0-9_.-]*$")
+]  # also a directory name
 Hex64 = Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{64}$")]
 TypeId = Annotated[str, AfterValidator(_type_id)]
 
@@ -76,14 +89,14 @@ Mix = Annotated[dict[TypeId, NonNegativeFloat], AfterValidator(_check_mix)]
 """{type_id: probability}. The key order is the order of the arrival draw (legacy coexit_pilot.py:66-67)."""
 
 
-class DeviceConfig(Frozen):
+class DeviceConfig(FrozenModel):
     """Layer 2: the board and its power mode."""
 
     name: str
     power_mode_id: int
     power_mode_name: Literal["MAXN_SUPER"]
     emc_mhz: float
-    """EMC rate locked for every condition; one of EMC_LOCKABLE_MHZ."""
+    """EMC rate locked for every condition; one of ORIN_NANO_EMC_LOCKABLE_MHZ."""
     gpu_levels_mhz: Annotated[tuple[PositiveInt, ...], Field(min_length=1)]
     """GPU levels the board offers, strictly ascending."""
     memory_gb: PositiveInt
@@ -93,20 +106,22 @@ class DeviceConfig(Frozen):
 
     @model_validator(mode="after")
     def _check(self) -> DeviceConfig:
-        if self.emc_mhz not in EMC_LOCKABLE_MHZ:
-            raise ValueError(f"emc_mhz {self.emc_mhz} not in {EMC_LOCKABLE_MHZ}")
+        if self.emc_mhz not in ORIN_NANO_EMC_LOCKABLE_MHZ:
+            raise ValueError(f"emc_mhz {self.emc_mhz} not in {ORIN_NANO_EMC_LOCKABLE_MHZ}")
         if list(self.gpu_levels_mhz) != sorted(set(self.gpu_levels_mhz)):
             raise ValueError(f"gpu_levels_mhz must be strictly ascending, got {list(self.gpu_levels_mhz)}")
         return self
 
 
-class FamilyConfig(Frozen):
+class FamilyConfig(FrozenModel):
     """One model family: its exit menu, its deadline and the model it loads."""
 
-    floor_exit: int
-    """Exit of the floor (early) type, the cheapest exit a method may choose."""
-    target_exit: int
-    """Exit of the target (final) type, the arrival type of every request."""
+    model_config = ConfigDict(validate_by_name=True)
+
+    shallow_exit: Annotated[int, Field(alias="floor_exit")]
+    """Exit of the shallow (early) type, the cheapest exit a method may choose. Stored key: floor_exit."""
+    final_exit: Annotated[int, Field(alias="target_exit")]
+    """Exit of the final type, the arrival type of every request. Stored key: target_exit."""
     deadline_s: PositiveFloat
     """Relative deadline of every request of this family (scale 1.0)."""
     model_id: str
@@ -120,14 +135,14 @@ class FamilyConfig(Frozen):
     """Prompt length in tokens (llama only)."""
 
 
-def check_family(name: str, fam: FamilyConfig) -> None:
+def check_family_config(name: str, fam: FamilyConfig) -> None:
     """Check the rules of one family that need its name.
 
     Raises:
         ContractError: floor and target outside EXIT_RANGE or not floor < target, or tokens on a wrong family.
     """
     lo, hi = EXIT_RANGE[name]
-    if not lo <= fam.floor_exit < fam.target_exit <= hi:
+    if not lo <= fam.shallow_exit < fam.final_exit <= hi:
         raise ContractError(f"families.{name}: need {lo} <= floor_exit < target_exit <= {hi}")
     llama = name == "llama"
     if (fam.tokens is not None) != llama or (fam.prompt_tokens is not None) != llama:
@@ -138,7 +153,7 @@ def check_family(name: str, fam: FamilyConfig) -> None:
         raise ContractError(f"families.llama: prompt_tokens must be {LLAMA_PROMPT_TOKENS} (the legacy rows)")
 
 
-class SessionConfig(Frozen):
+class SessionConfig(FrozenModel):
     """Session knobs that every condition of a run shares (legacy plan_run2.py:32, launch.sh:9, server.py:340-345)."""
 
     settle_s: NonNegativeFloat
@@ -159,7 +174,7 @@ class SessionConfig(Frozen):
     """Power sampler rate; None = no power sampler."""
 
 
-class CellConfig(Frozen):
+class CellConfig(FrozenModel):
     """One workload cell: a mix, an arrival process and an offered load."""
 
     mix: MixName
@@ -176,52 +191,66 @@ class CellConfig(Frozen):
         return self
 
 
-class TargetRule(Frozen):
-    """Every request runs its target exit."""
+class FinalExitRule(FrozenModel):
+    """All-Final: every request runs its final exit (rule id "target")."""
 
     rule: Literal["target"]
 
 
-class FloorRule(Frozen):
-    """Every request runs its floor exit."""
+class ShallowExitRule(FrozenModel):
+    """All-Early: every request runs its shallow exit (rule id "floor")."""
 
     rule: Literal["floor"]
 
 
-class EdgeServingRule(Frozen):
+class EdgeServingRule(FrozenModel):
     """EdgeServing: one job at a time, the head with the smallest urgency score S, deepest on-time exit."""
+
+    model_config = ConfigDict(validate_by_name=True)
 
     rule: Literal["edgeserving"]
     C: Annotated[float, Field(gt=1)]
     """Cap of each urgency term exp(.) in S."""
     tau_stat: TauStat
-    preempt_llama_at_token: bool
-    """EdgeServing-LP: pause a running LLaMA request at a token boundary when a short request waits."""
+    limited_preemption: Annotated[bool, Field(alias="preempt_llama_at_token")]
+    """EdgeServing-LP: pause a running LLaMA request at a token boundary when a short request waits.
+    Stored key: preempt_llama_at_token."""
 
 
-class GreedyRule(Frozen):
+class DeadlineGreedyRule(FrozenModel):
     """Deadline-Greedy: target exit if the predicted co-run finish is on time, else the floor exit."""
 
     rule: Literal["greedy"]
     tau_stat: TauStat
 
 
-class CoExitRule(Frozen):
+class CoExitRule(FrozenModel):
     """CoExit: capacity gate, then the option with the fewest predicted-late requests in a look-ahead."""
+
+    model_config = ConfigDict(validate_by_name=True)
 
     rule: Literal["coexit"]
     tau_stat: TauStat
-    cap_margin: Annotated[float, Field(ge=-1)]
-    """The gate admits a co-run only when the predicted capacity is >= 1 + cap_margin; -1 removes the gate."""
-    preempt_llama_at_token: bool
+    margin_delta: Annotated[float, Field(ge=-1, alias="cap_margin")]
+    """The gate admits a co-run only when the predicted capacity is >= 1 + margin_delta; -1 removes the gate.
+    Stored key: cap_margin."""
+    limited_preemption: Annotated[bool, Field(alias="preempt_llama_at_token")]
+    """Pause a running LLaMA request at a token boundary (CoExit-LP). Stored key: preempt_llama_at_token."""
 
 
 MethodConfig = Annotated[
-    TargetRule | FloorRule | EdgeServingRule | GreedyRule | CoExitRule, Field(discriminator="rule")
+    FinalExitRule | ShallowExitRule | EdgeServingRule | DeadlineGreedyRule | CoExitRule,
+    Field(discriminator="rule"),
 ]
 
+# Method ids of configs/defaults.toml [methods.*] (stored ids, kept as they are). The paper names of the ids are in
+# analysis/figures/style.py METHOD_NAME; coexit_nogate is CoExit-Unrestricted, greedy is Deadline-Greedy.
+COEXIT, COEXIT_LP, COEXIT_UNRESTRICTED = "coexit", "coexit_lp", "coexit_nogate"
+EDGESERVING, EDGESERVING_LP = "edgeserving", "edgeserving_lp"
+ALL_EARLY, ALL_FINAL, DEADLINE_GREEDY = "all_early", "all_final", "greedy"
 
-class OpenExperiment(Frozen):
+
+class OpenExperiment(FrozenModel):
     """Board run with Poisson or Gamma arrivals: cells x methods x repeats (legacy plan_run3.py:72-100)."""
 
     kind: Literal["open"]
@@ -253,7 +282,7 @@ class OpenExperiment(Frozen):
         return self
 
 
-class ProfileExperiment(Frozen):
+class ProfileExperiment(FrozenModel):
     """Closed-loop profiling run: solo and co-run cells (legacy plan_run1.py:122-154)."""
 
     kind: Literal["profile"]
@@ -269,7 +298,7 @@ class ProfileExperiment(Frozen):
     heldout_level_mhz: PositiveInt | None = None
 
 
-class SimExperiment(Frozen):
+class SimExperiment(FrozenModel):
     """Simulator grid (legacy coexit_pilot_20261022_v2/meta.json)."""
 
     kind: Literal["sim"]
@@ -318,7 +347,7 @@ def _check_levels(levels: Sequence[int], device: DeviceConfig, where: str) -> No
         )
 
 
-class Experiment(Frozen):
+class Experiment(FrozenModel):
     """The resolved experiment configuration (config.resolved.json)."""
 
     log_level: LogLevel
@@ -334,7 +363,7 @@ class Experiment(Frozen):
     @model_validator(mode="after")
     def _check(self) -> Experiment:
         for name, fam in self.families.items():
-            check_family(name, fam)
+            check_family_config(name, fam)
         if len(set(self.method_order)) != len(self.method_order):
             raise ContractError("method_order: duplicate method")
         outside = [m for m in self.methods if m not in self.method_order]
@@ -370,7 +399,7 @@ class Experiment(Frozen):
             for tid in mix:
                 fam, exit = parse_type_id(tid)
                 cfg = self.families.get(fam)
-                if cfg is None or exit not in (cfg.floor_exit, cfg.target_exit):
+                if cfg is None or exit not in (cfg.shallow_exit, cfg.final_exit):
                     raise ContractError(f"mixes.{name}: {tid} is not the floor or target type of a family")
 
     def _check_profile(self, exp: ProfileExperiment) -> None:
@@ -384,20 +413,20 @@ class Experiment(Frozen):
             raise ContractError("experiment.heldout_level_mhz must not be a solo or co-run level")
 
 
-class RunSet(Frozen):
+class AnalysisSet(FrozenModel):
     """One analysis set: its kind and its run ids. Order matters (the first kept condition id wins)."""
 
     kind: Literal["profiling", "board"]
-    runs: Annotated[tuple[CondId, ...], Field(min_length=1)]
+    runs: Annotated[tuple[DirSafeId, ...], Field(min_length=1)]
 
     @model_validator(mode="after")
-    def _check(self) -> RunSet:
+    def _check(self) -> AnalysisSet:
         if len(set(self.runs)) != len(self.runs):
             raise ValueError("run ids must be unique within a set")
         return self
 
 
-class FigureStyle(Frozen):
+class FigureStyle(FrozenModel):
     """Figure style (configs/analysis.toml [figure])."""
 
     font_size_pt: PositiveFloat
@@ -409,16 +438,16 @@ class FigureStyle(Frozen):
     """Heatmap cells darker than this luminance get white text."""
 
 
-class AnalysisConfig(Frozen):
+class AnalysisConfig(FrozenModel):
     """configs/analysis.toml: the only run selector of the analysis build."""
 
     log_level: LogLevel
     theta_step: PositiveFloat
-    sets: dict[Name, RunSet]
+    sets: dict[Name, AnalysisSet]
     figure: FigureStyle
 
 
-class LaptopLocal(Frozen):
+class LaptopLocal(FrozenModel):
     """configs/laptop_local.toml: paths of this laptop (gitignored)."""
 
     legacy_repo: Path
@@ -426,7 +455,7 @@ class LaptopLocal(Frozen):
     legacy_code: Path
 
 
-class BoardLocal(Frozen):
+class BoardLocal(FrozenModel):
     """configs/board_local.json: paths of the board (gitignored). Preflight checks that they exist."""
 
     code_dirs: dict[Family, str]
@@ -440,7 +469,7 @@ def _at(loc: Sequence[int | str]) -> str:
     return ".".join(str(p) for p in loc) + ": " if loc else ""
 
 
-def explain(err: ValidationError) -> str:
+def explain_validation_error(err: ValidationError) -> str:
     """Return one line per problem; an unknown key next to a missing one becomes one 'did you mean' line."""
     errors = err.errors(include_url=False)
     missing = {tuple(e["loc"]) for e in errors if e["type"] == "missing"}
@@ -462,12 +491,12 @@ def explain(err: ValidationError) -> str:
     return "\n  ".join(lines)
 
 
-def validate(model: type[M], data: object, source: str, context: dict[str, Any] | None = None) -> M:
+def validate(model: type[ModelT], data: object, source: str, context: dict[str, Any] | None = None) -> ModelT:
     """Validate ``data`` into ``model``; a ValidationError becomes one ContractError naming ``source``."""
     try:
         return model.model_validate(data, context=context)
     except ValidationError as err:
-        raise ContractError(f"{source}:\n  {explain(err)}") from err
+        raise ContractError(f"{source}:\n  {explain_validation_error(err)}") from err
 
 
 def deep_merge(base: Mapping[str, Any], over: Mapping[str, Any]) -> dict[str, Any]:

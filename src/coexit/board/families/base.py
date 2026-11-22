@@ -29,7 +29,7 @@ class LoadConfig:
 
 
 class FamilyAdapter(Protocol):
-    """One model family behind the exit server. Exits and checkpoints follow coexit.core.ids."""
+    """One model family behind the exit server. Exits and checkpoints follow coexit.core.request_types."""
 
     family: str
 
@@ -40,7 +40,7 @@ class FamilyAdapter(Protocol):
         """Prepare n inputs chosen with seed; mode "per_request" keeps them on the host, "preload" on the GPU."""
 
     def checkpoints(self, exit: int) -> list[int]:
-        """Return the checkpoints of an exit; equals coexit.core.ids.default_checkpoints(family, exit)."""
+        """Return the checkpoints of an exit; equals coexit.core.request_types.default_checkpoints(family, exit)."""
 
     def begin(self, input_idx: int, exit: int) -> object:
         """Start one request on input input_idx; per-request host preprocessing happens here."""

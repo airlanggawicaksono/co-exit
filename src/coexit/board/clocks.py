@@ -4,13 +4,13 @@ Every state change is read back. ValueError means the request itself is wrong (r
 ClockError means the board did not do what was asked (never swallowed here). Only the arm ``pinned`` exists:
 417 of 417 legacy plan conditions pin the GPU (PLAN_v1 sec. 1.3). The session calls, in this order::
 
-    board = Board(open_root_helper(...))
+    board = BoardClocks(open_root_helper(...))
     board.ensure_power_mode(device.power_mode_id); board.snapshot(); board.store_jetson_clocks()
     board.pin(cond.gpu_mhz, device.emc_mhz)            # once per idle window and per condition
     board.restore_jetson_clocks(); board.snapshot(); board.close()
 
-The jetson_clocks store is one fixed root-owned file (root_helper.JC_STORE). Restore needs a store by the same
-Board, so a run never restores a file that another run wrote. Ported from the legacy exp2/board/clocks.py of
+The jetson_clocks store is one fixed root-owned file (root_helper.JETSON_CLOCKS_STORE). Restore needs a store by
+the same BoardClocks, so a run never restores a file that another run wrote. Ported from the legacy exp2/board/clocks.py of
 build 7cd1616 (:30-203) without the governor and stock arms, the boot_id file and the CLI.
 """
 
@@ -20,10 +20,10 @@ import logging
 import time
 from typing import Any
 
-from coexit.board.root_helper import BOOT_ID, BWMGR_HALT, DEVFREQ_DIR, EMC_DIR, JC_STORE
-from coexit.board.sysfs import RootHelper
-from coexit.core.config import EMC_LOCKABLE_MHZ
-from coexit.core.ids import ClockError
+from coexit.board.root_helper import BOOT_ID, BWMGR_HALT, DEVFREQ_DIR, EMC_DIR, JETSON_CLOCKS_STORE
+from coexit.board.root_helper_client import RootHelper
+from coexit.core.config import ORIN_NANO_EMC_LOCKABLE_MHZ
+from coexit.core.request_types import ClockError
 
 log = logging.getLogger(__name__)
 
@@ -57,7 +57,7 @@ def parse_power_mode(text: str) -> tuple[str, int]:
     raise ClockError(f"cannot parse `nvpmodel -q` output: {text!r}")
 
 
-class Board:
+class BoardClocks:
     """Board control on top of a started RootHelper."""
 
     def __init__(self, helper: RootHelper) -> None:
@@ -97,18 +97,18 @@ class Board:
     # ---- jetson_clocks
     def store_jetson_clocks(self) -> None:
         """Save the clock state of the board to the fixed root-owned store file."""
-        self._run_ok(["jetson_clocks", "--store", JC_STORE])
+        self._run_ok(["jetson_clocks", "--store", JETSON_CLOCKS_STORE])
         self._stored = True
 
     def restore_jetson_clocks(self) -> None:
-        """Restore the clock state that store_jetson_clocks of this Board saved.
+        """Restore the clock state that store_jetson_clocks of this BoardClocks saved.
 
         Raises:
-            ClockError: This Board stored nothing, or jetson_clocks failed.
+            ClockError: This BoardClocks stored nothing, or jetson_clocks failed.
         """
         if not self._stored:
-            raise ClockError(f"refusing to restore {JC_STORE}: this run did not store it")
-        self._run_ok(["jetson_clocks", "--restore", JC_STORE])
+            raise ClockError(f"refusing to restore {JETSON_CLOCKS_STORE}: this run did not store it")
+        self._run_ok(["jetson_clocks", "--restore", JETSON_CLOCKS_STORE])
 
     # ---- GPU
     def _gpu_levels_hz(self) -> list[int]:
@@ -143,8 +143,8 @@ class Board:
 
     # ---- EMC
     def _check_emc(self, mhz: float) -> int:
-        if float(mhz) not in EMC_LOCKABLE_MHZ:
-            raise ValueError(f"EMC {mhz} MHz is not lockable; use one of {EMC_LOCKABLE_MHZ}")
+        if float(mhz) not in ORIN_NANO_EMC_LOCKABLE_MHZ:
+            raise ValueError(f"EMC {mhz} MHz is not lockable; use one of {ORIN_NANO_EMC_LOCKABLE_MHZ}")
         hz = round(float(mhz) * HZ_PER_MHZ)
         lo, hi = self._read_int(EMC + "min_rate"), self._read_int(EMC + "max_rate")
         if not lo <= hz <= hi:

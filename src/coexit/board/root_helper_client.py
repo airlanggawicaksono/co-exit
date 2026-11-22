@@ -10,10 +10,10 @@ Start order (`open_root_helper`, PLAN_v1 sec. 5.5 and v1.1 minor 14)::
 
     nopasswd, stdin: sha256(<root_helper_path>) == sha256(repo root_helper.py), else SudoError
     stdin:           launch.sh pipes the secret into the daemon; read_secret(sys.stdin) takes that one line
-    all:             Popen(argv, env=child_env()) -> secret line (stdin only) -> wait for the hello -> requests
+    all:             Popen(argv, env=env_without_secret()) -> secret line (stdin only) -> wait for the hello -> requests
 
 The client sends no request before the hello, because sudo may read more than one line from the pipe. The secret
-is never written to a file, argv, log or env. Every child gets `child_env`, which drops the legacy secret
+is never written to a file, argv, log or env. Every child gets `env_without_secret`, which drops the legacy secret
 variable. A start failure raises SudoError (a ClockError): the session then writes DONE.json status "failed" with
 stop_reason "sudo". A later failure (refused, helper died, timed out, ok false) raises ClockError.
 Ported from the legacy exp2/board/sysfs.py of build 7cd1616 (:1-185) without the env secret (:35-40).
@@ -33,7 +33,7 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import IO, Any, Literal
 
-from coexit.core.ids import ClockError
+from coexit.core.request_types import ClockError
 from coexit.shared.files import sha256_file
 
 log = logging.getLogger(__name__)
@@ -62,7 +62,7 @@ def helper_argv(
     Args:
         mode: nopasswd, stdin or dry.
         helper_path: Installed root-owned helper (BoardLocal.root_helper_path); nopasswd and stdin.
-        fake_root: Fake board tree (coexit.board.dryroot.make_dry_root); dry.
+        fake_root: Fake board tree (coexit.board.fake_board_tree.make_dry_root); dry.
 
     Raises:
         ValueError: An unknown mode, or the path that the mode needs is missing.
@@ -104,7 +104,7 @@ def read_secret(stream: IO[str]) -> str:
     return line
 
 
-def child_env() -> dict[str, str]:
+def env_without_secret() -> dict[str, str]:
     """Return a copy of this process env without the legacy secret variable; give it to every child process."""
     return {k: v for k, v in os.environ.items() if k != LEGACY_SECRET_ENV}
 
@@ -194,7 +194,7 @@ class RootHelper:
                 stdout=subprocess.PIPE,
                 text=True,
                 encoding="utf-8",
-                env=child_env(),
+                env=env_without_secret(),
             )
         except OSError as exc:
             raise SudoError(f"cannot start {argv[0]}: {exc}") from exc
@@ -283,7 +283,7 @@ def open_root_helper(
     Args:
         mode: nopasswd, stdin or dry (RunManifest.sudo_mode).
         helper_path: Installed root-owned helper (BoardLocal.root_helper_path); nopasswd and stdin.
-        fake_root: Fake board tree (coexit.board.dryroot.make_dry_root); dry.
+        fake_root: Fake board tree (coexit.board.fake_board_tree.make_dry_root); dry.
         secret: The line that read_secret returned; stdin only.
 
     Raises:

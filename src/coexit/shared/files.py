@@ -19,7 +19,7 @@ from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from pathlib import Path
 from typing import IO, Any
 
-from coexit.core.ids import ContractError
+from coexit.core.request_types import ContractError
 
 PathLike = str | os.PathLike[str]
 _CHUNK = 1 << 20
@@ -128,7 +128,7 @@ def sha256_file(path: PathLike) -> str:
         return _sha256_of(fh)
 
 
-def sha256_stream(path: PathLike) -> str:
+def sha256_content(path: PathLike) -> str:
     """Return the sha256 of the content: the uncompressed bytes of a .gz file, else the file bytes."""
     p = Path(path)
     if not _is_gz(p):

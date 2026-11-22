@@ -16,10 +16,10 @@ from typing import TypeVar
 import tomllib
 from pydantic import BaseModel
 
+from coexit.analysis.build_steps import STEPS, BuildError, build
 from coexit.analysis.ingest import ingest_legacy, ingest_run
-from coexit.analysis.steps import STEPS, BuildError, build
 from coexit.core.config import AnalysisConfig, LaptopLocal, validate
-from coexit.core.ids import ContractError
+from coexit.core.request_types import ContractError
 
 ROOT = Path(__file__).resolve().parents[3]
 ANALYSIS_TOML = "configs/analysis.toml"

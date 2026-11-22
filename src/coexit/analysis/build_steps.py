@@ -6,7 +6,7 @@ the tier-A test reads. Steps run in the order of ``STEPS``. A selection (``build
 steps and never their upstream steps: a missing input fails with the command that makes it.
 
 The stamp outputs/derived/stamps/<step>.json holds the sha256 of every input, of the code (the step's ``code``
-files, core/, shared/, analysis/{load,stats,ingest,steps}.py and configs/) and of every output. A build skips a step
+files, core/, shared/, analysis/{raw_runs,significance,ingest,build_steps}.py and configs/) and of every output. A build skips a step
 whose stamp still matches; ``force`` ignores the stamps.
 
 Events go to outputs/derived/build.log.jsonl, overwritten per build: build_start, step_start, step_skip, step_end
@@ -43,10 +43,10 @@ _COMMON = (
     "configs",
     "src/coexit/core",
     "src/coexit/shared",
-    "src/coexit/analysis/load.py",
-    "src/coexit/analysis/stats.py",
+    "src/coexit/analysis/raw_runs.py",
+    "src/coexit/analysis/significance.py",
     "src/coexit/analysis/ingest.py",
-    "src/coexit/analysis/steps.py",
+    "src/coexit/analysis/build_steps.py",
 )
 
 
@@ -60,7 +60,7 @@ class Step:
 
     Attributes:
         name: Name for ``build --step``.
-        target: "module:function" of the step function.
+        entry_point: "module:function" of the step function.
         inputs: "set:<name>" (the data/raw/<run> folders of an analysis set, in set order) or a repo path. A folder
             input must exist; its stamp covers every file under it.
         outputs: Repo paths of the files the step writes. Each must exist after the step.
@@ -68,15 +68,15 @@ class Step:
     """
 
     name: str
-    target: str
+    entry_point: str
     inputs: tuple[str, ...]
     outputs: tuple[str, ...]
     code: tuple[str, ...]
 
     @property
     def module(self) -> str:
-        """Dotted module name of the target."""
-        return self.target.partition(":")[0]
+        """Dotted module name of the entry_point."""
+        return self.entry_point.partition(":")[0]
 
     @property
     def sets(self) -> tuple[str, ...]:
@@ -176,7 +176,7 @@ _FIGURES_HELPERS = {"slowdown": ("src/coexit/analysis/figures/capacity.py",)}
 
 STEPS: tuple[Step, ...] = (
     _step("profiling", "profiling", ["set:profiling"], _PROF_CSV),
-    _step("types", "types_build", _PROF_CSV, [_TYPES]),
+    _step("types", "type_table", _PROF_CSV, [_TYPES]),
     _step(
         "slowdown",
         "slowdown_fit",
@@ -241,9 +241,9 @@ def _resolve(steps: Sequence[Step]) -> list[tuple[Step, Callable[[BuildContext],
         raise BuildError(f"step module not built yet: {listing}")
     plan = []
     for s in steps:
-        fn = getattr(importlib.import_module(s.module), s.target.partition(":")[2], None)
+        fn = getattr(importlib.import_module(s.module), s.entry_point.partition(":")[2], None)
         if not callable(fn):
-            raise BuildError(f"step {s.name}: {s.target} is not a function")
+            raise BuildError(f"step {s.name}: {s.entry_point} is not a function")
         plan.append((s, fn))
     return plan
 
@@ -311,7 +311,7 @@ def _stale(
 
 def _write_numbers(root: Path, step: Step, out: object) -> StepResult:
     if not isinstance(out, list) or not all(isinstance(n, PaperNumber) for n in out):
-        raise BuildError(f"step {step.name}: {step.target} must return list[PaperNumber]")
+        raise BuildError(f"step {step.name}: {step.entry_point} must return list[PaperNumber]")
     dup = sorted(k for k, c in Counter(n.key for n in out).items() if c > 1)
     if dup:
         raise BuildError(f"step {step.name}: duplicate keys {dup}")
@@ -331,7 +331,9 @@ def _call(root: Path, cfg: AnalysisConfig, step: Step, fn: Callable[[BuildContex
     if step.module.startswith("coexit.analysis.numbers."):
         return _write_numbers(root, step, out)
     if not isinstance(out, StepResult):
-        raise BuildError(f"step {step.name}: {step.target} returned {type(out).__name__}, not StepResult")
+        raise BuildError(
+            f"step {step.name}: {step.entry_point} returned {type(out).__name__}, not StepResult"
+        )
     return out
 
 

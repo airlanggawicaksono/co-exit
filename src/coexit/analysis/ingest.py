@@ -32,7 +32,6 @@ from pathlib import Path
 from typing import Any
 
 from coexit.core.config import LaptopLocal, validate
-from coexit.core.ids import ContractError
 from coexit.core.records import (
     ExcludedGlob,
     ImportedFile,
@@ -41,7 +40,8 @@ from coexit.core.records import (
     RequestRow,
     RunManifest,
 )
-from coexit.shared.files import sha256_stream, write_json_atomic
+from coexit.core.request_types import ContractError
+from coexit.shared.files import sha256_content, write_json_atomic
 from coexit.shared.rundir import RunDir, read_done
 
 log = logging.getLogger(__name__)
@@ -225,7 +225,7 @@ def check_rows(
 
     The first error of the file is logged as one "invalid_rows" warning (never one event per row).
     """
-    lp = bool(getattr(manifest.method_config, "preempt_llama_at_token", False))
+    lp = bool(getattr(manifest.method_config, "limited_preemption", False))
     ctx = {"mode": manifest.mode, "lp": lp}
     counts, first = [0, 0], None
     for n, line in enumerate(lines, start=1):
@@ -294,7 +294,7 @@ def _verified(key: str, sha: str, refs: Refs, prefer: tuple[str, ...]) -> tuple[
 def _write_once(path: Path, data: bytes, gz: bool) -> None:
     """Write data (gzip when gz) unless the file exists; an existing file must hold the same content."""
     if path.exists():
-        if sha256_stream(path) != hashlib.sha256(data).hexdigest():
+        if sha256_content(path) != hashlib.sha256(data).hexdigest():
             raise ContractError(f"{path} exists with other content; it is never rewritten")
         return
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -506,7 +506,7 @@ def verify_session(dest: Path, refs: Refs) -> list[str]:
     out += [
         f"{dest}/{stored_name(r)}: content != {SUMS}"
         for r, sha in sums.items()
-        if sha256_stream(dest / stored_name(r)) != sha
+        if sha256_content(dest / stored_name(r)) != sha
     ]
     stored = {p.relative_to(dest).as_posix() for p in dest.rglob("*") if p.is_file()}
     extra = sorted(stored - {stored_name(r) for r in sums} - {SUMS, IMPORT})

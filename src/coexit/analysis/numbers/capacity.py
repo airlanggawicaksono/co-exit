@@ -16,7 +16,7 @@ configs/ defaults + device + experiments/main.toml --> main-run clock, LLaMA exi
 | c(A, f) | Median over repeats of sum over the members of 1 / s_p50; Run 1d rows (cell_id d_) replace |
 |         | the other rows of the same (A, f) (exp2/analyze/figures.py:137-158 capacity_table) |
 | c_bar(A, f) | max sum r_t, sum u_t r_t <= 1, 0 <= r_t <= 1, lowest u first (figures.py:217-228) |
-| c_hat(A, f) | Sum over the members of 1 / s_hat, s_hat of core.slowdown.M1 (r1/a3_profiling.py:144-152) |
+| c_hat(A, f) | Sum over the members of 1 / s_hat, s_hat of core.linear_slowdown.LinearSlowdownModel (r1/a3_profiling.py:144-152) |
 | Rank correlation | Spearman with average ranks (a3_profiling.py:93-109, Q4d :706-714) |
 | Rejects above one | Points with c >= 1 and c_hat < 1 + cap_margin, the gate rejects them (a3 :745-760) |
 | Repeat spread | max - min over the repeats; the point with the largest spread is the exception (a3 :171-175) |
@@ -39,12 +39,12 @@ from pathlib import Path
 
 import tomllib
 
-from coexit.analysis.stats import spearman
-from coexit.analysis.steps import DERIVED, BuildContext
-from coexit.core.config import CoExitRule, Experiment, OpenExperiment, resolve, validate
-from coexit.core.ids import ContractError, type_id
+from coexit.analysis.build_steps import DERIVED, BuildContext
+from coexit.analysis.significance import spearman
+from coexit.core.config import COEXIT, CoExitRule, Experiment, OpenExperiment, resolve, validate
+from coexit.core.linear_slowdown import LinearSlowdownModel
 from coexit.core.records import PaperNumber, SlowdownFile, TypeTable
-from coexit.core.slowdown import M1
+from coexit.core.request_types import ContractError, type_id
 from coexit.shared.files import read_csv
 
 log = logging.getLogger(__name__)
@@ -58,10 +58,9 @@ CONFIG_LAYERS = (
     "configs/experiments/main.toml",
 )
 """The layers of the main board run, in merge order: its gpu_mhz is the main-run clock."""
-GATED_METHOD = "coexit"
-"""The method whose cap_margin defines the co-running decision of the paper (method.tex Eq. gate)."""
+# COEXIT: the method whose cap_margin defines the co-running decision of the paper (method.tex Eq. gate).
 LLAMA = "llama"
-RUN1D_PREFIX = "d_"
+REMEASURED_CELL_PREFIX = "d_"
 """cell_id prefix of the Run 1d rows (legacy figures.py:70-75)."""
 _FIG = "exp2/analyze/figures.py"
 _A3 = "idea/exp2_queue_or_run/r1/a3_profiling.py"
@@ -69,7 +68,7 @@ _CAP1020 = "cap1020.py (idea/exp2_queue_or_run/notes/provenance/RESULTS_RUN3_PRO
 
 
 @dataclass(frozen=True)
-class Point:
+class SetClockPoint:
     """One profiled (set, clock): measured system throughput, its repeats, the bound and the M1 prediction."""
 
     members: tuple[str, ...]
@@ -99,7 +98,7 @@ def capacity_reps(rows: Iterable[Mapping[str, str]]) -> dict[tuple[str, int], li
     """
     inv: dict[tuple[str, int, str, str], list[float]] = defaultdict(list)
     for r in rows:
-        src = "d" if r["cell_id"].startswith(RUN1D_PREFIX) else "c"
+        src = "d" if r["cell_id"].startswith(REMEASURED_CELL_PREFIX) else "c"
         inv[(r["A"], int(float(r["f_mhz"])), src, r["repeat"])].append(1.0 / float(r["s_p50"]))
     by_src: dict[tuple[str, int], dict[str, list[float]]] = defaultdict(dict)
     for (a, f, src, _rep), xs in inv.items():
@@ -123,20 +122,22 @@ def throughput_bound(us: Sequence[float]) -> float:
     return c
 
 
-def points(rows: Iterable[Mapping[str, str]], u: Mapping[tuple[str, int], float], m1: M1) -> list[Point]:
-    """Return one Point per (set, clock) of corun.csv, sorted by (set, clock) as legacy figures.py:231-236.
+def points(
+    rows: Iterable[Mapping[str, str]], u: Mapping[tuple[str, int], float], slowdown_model: LinearSlowdownModel
+) -> list[SetClockPoint]:
+    """Return one SetClockPoint per (set, clock) of corun.csv, sorted by (set, clock) as legacy figures.py:231-236.
 
     Args:
         rows: corun.csv rows as strings.
         u: Solo GPU busy fraction per (type_id, clock), types.json u.
-        m1: The runtime slowdown model; c_hat = sum over the members of 1 / s_hat.
+        slowdown_model: The runtime slowdown model; c_hat = sum over the members of 1 / s_hat.
     """
     out = []
     for (a, f), reps in sorted(capacity_reps(rows).items()):
         members = tuple(a.split("|"))
         c_bar = throughput_bound([u[(t, f)] for t in members])
-        c_hat = sum(1.0 / m1.predict(t, members, f) for t in members)
-        out.append(Point(members, f, statistics.median(reps), tuple(reps), c_bar, c_hat))
+        c_hat = sum(1.0 / slowdown_model.predict(t, members, f) for t in members)
+        out.append(SetClockPoint(members, f, statistics.median(reps), tuple(reps), c_bar, c_hat))
     return out
 
 
@@ -154,11 +155,11 @@ def _main_clock(cfg: Experiment) -> int:
     return cfg.experiment.gpu_mhz
 
 
-def _cap_margin(cfg: Experiment) -> float:
-    method = cfg.methods.get(GATED_METHOD)
+def _margin_delta(cfg: Experiment) -> float:
+    method = cfg.methods.get(COEXIT)
     if not isinstance(method, CoExitRule):
-        raise ContractError(f"configs/defaults.toml: methods.{GATED_METHOD} must be a coexit rule")
-    return method.cap_margin
+        raise ContractError(f"configs/defaults.toml: methods.{COEXIT} must be a coexit rule")
+    return method.margin_delta
 
 
 def _num(key: str, value: float, fmt: str, source: str) -> PaperNumber:
@@ -179,7 +180,7 @@ def _rank_corr(score: Sequence[float], c: Sequence[float]) -> float:
     return rho
 
 
-def _capacity(pts: Sequence[Point], f_main: int, final: str, shallow: str) -> list[PaperNumber]:
+def _capacity(pts: Sequence[SetClockPoint], f_main: int, final: str, shallow: str) -> list[PaperNumber]:
     """Return the point count and the throughput ranges of the three set groups at the main-run clock."""
     key, src = "results_profiling.capacity_1020", f"{_FIG}:153-156 capacity_table; {_CAP1020}"
     at = [p for p in pts if p.f_mhz == f_main]
@@ -192,7 +193,7 @@ def _capacity(pts: Sequence[Point], f_main: int, final: str, shallow: str) -> li
     ]
 
 
-def _spread(pts: Sequence[Point]) -> list[PaperNumber]:
+def _spread(pts: Sequence[SetClockPoint]) -> list[PaperNumber]:
     """Return the largest repeat spread outside the exception and the repeat range of the exception."""
     exc = max(pts, key=lambda p: p.spread)
     log.info(
@@ -207,7 +208,7 @@ def _spread(pts: Sequence[Point]) -> list[PaperNumber]:
     ]
 
 
-def _bound(pts: Sequence[Point], margin: float) -> list[PaperNumber]:
+def _bound(pts: Sequence[SetClockPoint], margin: float) -> list[PaperNumber]:
     """Return the bound ratio range, both rank correlations and the gate rejects above one."""
     c = [p.c for p in pts]
     src = f"{_A3}:706-714 Q4d"
@@ -220,7 +221,7 @@ def _bound(pts: Sequence[Point], margin: float) -> list[PaperNumber]:
     ]
 
 
-def _low_clock(pts: Sequence[Point], f_low: int, final: str) -> list[PaperNumber]:
+def _low_clock(pts: Sequence[SetClockPoint], f_low: int, final: str) -> list[PaperNumber]:
     """Return the throughput and bound ranges of the LLaMA-final sets at the low clock."""
     sel = [p for p in pts if p.f_mhz == f_low and final in p.members]
     key = "discussion_conclusions"
@@ -260,14 +261,18 @@ def run(ctx: BuildContext) -> list[PaperNumber]:
     types = validate(TypeTable, json.loads(types_path.read_text(encoding="utf-8")), str(types_path))
     frozen = json.loads((root / FROZEN_SLOWDOWN).read_text(encoding="utf-8"))
     u = {(t.type_id, f): float(v) for t in types.types for f, v in t.u.items()}
-    pts = points(read_csv(root / PROF / "corun.csv"), u, M1.from_file(SlowdownFile.from_legacy(frozen)))
+    pts = points(
+        read_csv(root / PROF / "corun.csv"),
+        u,
+        LinearSlowdownModel.from_file(SlowdownFile.from_legacy(frozen)),
+    )
     llama = cfg.families[LLAMA]
-    final, shallow = type_id(LLAMA, llama.target_exit), type_id(LLAMA, llama.floor_exit)
+    final, shallow = type_id(LLAMA, llama.final_exit), type_id(LLAMA, llama.shallow_exit)
     f_main = _main_clock(cfg)
     return [
         *_capacity(pts, f_main, final, shallow),
         *_spread(pts),
-        *_bound(pts, _cap_margin(cfg)),
+        *_bound(pts, _margin_delta(cfg)),
         *_low_clock(pts, types.corun_levels_mhz[0], final),
         *_busy(types, f_main),
     ]

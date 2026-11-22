@@ -12,7 +12,7 @@ is "<mix>_<rho>", plus "_gamma" for Gamma arrivals (a_0.6, b_0.9_gamma).
 | h4_* | CoExit - Deadline-Greedy | a1_stats.py :345-374; res6.py [D2] |
 | abl_*, tab_ablation.* | Unrestricted - CoExit, Greedy - Unrestricted | res6.py [C], [C2], [D3], [D4] (provenance :366-385) |
 
-Every paired difference goes through analysis.stats.paired_a1 (numpy mean, std ddof 1, a1 t table, a1 p). A "gain" is
+Every paired difference goes through analysis.significance.paired_a1 (numpy mean, std ddof 1, a1 t table, a1 p). A "gain" is
 the other method minus CoExit, so it is minus the paired mean of CoExit minus the other method. Violation differences
 are in percentage points (scale 100), depth differences in depth units. A zero half-width (zero spread of the values)
 gets the dagger mark of the paper. Every printed string is formatted from the raw value, never from a rounded one.
@@ -23,22 +23,22 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Any
 
-from coexit.analysis.stats import holm, paired_a1
-from coexit.analysis.steps import BuildContext
+from coexit.analysis.build_steps import BuildContext
+from coexit.analysis.significance import holm, paired_a1
 from coexit.core.records import PaperNumber
 from coexit.shared.files import read_csv
 
-Cell = tuple[str, str, str]
+CellText = tuple[str, str, str]
 """(mix, arrival, rho), the strings of the CSV files."""
-Reps = dict[tuple[str, Cell], dict[int, dict[str, str]]]
+Reps = dict[tuple[str, CellText], dict[int, dict[str, str]]]
 """reps.csv rows by (method, cell), then by seed."""
 
 STEP = "numbers_main_table"
 TABLE_METHODS = ("all_final", "all_early", "edgeserving", "greedy", "coexit")
 """Columns of tab:results-main, in table order (tabs6.py METH)."""
-PP = 100.0
+PERCENT_POINTS = 100.0
 """Scale of a violation difference: percentage points (a1_stats.py MEAS viol)."""
-DEPTH = 1.0
+DEPTH_SCALE = 1.0
 """Scale of a depth difference (a1_stats.py MEAS depth)."""
 VIOL_COL, DEPTH_COL = "slo_violation_ratio", "mean_norm_depth"
 DAGGER_MAIN = "^\\dagger"
@@ -57,11 +57,11 @@ _SRC_H4 = "reps.csv; a1_stats.py:191-209 paired, :345-374 hyp_table H4; res6.py 
 _SRC_ABL = "reps.csv; provenance :366-385 res6.py paired [C], [C2], [D3], [D4]"
 
 
-def _cell(row: dict[str, str]) -> Cell:
+def _cell(row: dict[str, str]) -> CellText:
     return row["mix"], row["arrival"], row["rho"]
 
 
-def _cell_id(cell: Cell) -> str:
+def _cell_id(cell: CellText) -> str:
     """Return the key id of a cell: "a_0.6", "b_0.9_gamma"."""
     mix, arrival, rho = cell
     return f"{mix.lower()}_{rho}" + ("_gamma" if arrival == "gamma" else "")
@@ -71,7 +71,7 @@ def _num(key: str, value: float, fmt: str, source: str) -> PaperNumber:
     return PaperNumber(key=key, value=value, fmt=fmt, printed=fmt % value, source=f"{STEP}: {source}")
 
 
-def _load(ctx: BuildContext) -> tuple[dict[tuple[str, Cell], dict[str, str]], Reps, list[Cell]]:
+def _load(ctx: BuildContext) -> tuple[dict[tuple[str, CellText], dict[str, str]], Reps, list[CellText]]:
     """Return summary rows by (method, cell), reps rows by (method, cell) and seed, and the cells in file order."""
     folder = ctx.root / ctx.step.inputs[0]
 
@@ -87,18 +87,20 @@ def _load(ctx: BuildContext) -> tuple[dict[tuple[str, Cell], dict[str, str]], Re
     return summary, reps, cells
 
 
-def _paired(reps: Reps, a: str, b: str, cell: Cell, col: str, scale: float) -> dict[str, Any]:
+def _paired(reps: Reps, a: str, b: str, cell: CellText, col: str, scale: float) -> dict[str, Any]:
     """Return paired_a1 of scale * (a - b) over the seeds both methods share in the cell."""
     sa = {s: float(r[col]) for s, r in reps[(a, cell)].items()}
     sb = {s: float(r[col]) for s, r in reps[(b, cell)].items()}
     return paired_a1(sa, sb, scale)
 
 
-def _by_id(cells: Sequence[Cell], ident: str) -> Cell:
+def _by_id(cells: Sequence[CellText], ident: str) -> CellText:
     return next(c for c in cells if _cell_id(c) == ident)
 
 
-def _tab_main(summary: dict[tuple[str, Cell], dict[str, str]], cells: Sequence[Cell]) -> list[PaperNumber]:
+def _tab_main(
+    summary: dict[tuple[str, CellText], dict[str, str]], cells: Sequence[CellText]
+) -> list[PaperNumber]:
     """Return panels (a) to (d) of tab:results-main: 5 methods x 7 cells."""
     out = []
     for cell in cells:
@@ -124,10 +126,10 @@ def _gain_ci(prefix: str, r: dict[str, Any], src: str) -> list[PaperNumber]:
     ]
 
 
-def _h2(reps: Reps, cells: Sequence[Cell]) -> list[PaperNumber]:
+def _h2(reps: Reps, cells: Sequence[CellText]) -> list[PaperNumber]:
     """Return row H2 (and H3) of tab:results-hyp and the upper end of the abstract range."""
-    viol = {c: _paired(reps, "coexit", "edgeserving", c, VIOL_COL, PP) for c in cells}
-    depth = {c: _paired(reps, "coexit", "edgeserving", c, DEPTH_COL, DEPTH) for c in cells}
+    viol = {c: _paired(reps, "coexit", "edgeserving", c, VIOL_COL, PERCENT_POINTS) for c in cells}
+    depth = {c: _paired(reps, "coexit", "edgeserving", c, DEPTH_COL, DEPTH_SCALE) for c in cells}
     p_holm = dict(zip(cells, holm([viol[c]["p"] for c in cells]), strict=True))
     mix_a, mix_b = [c for c in cells if c[0] == "A"], [c for c in cells if c[0] == "B"]
     gain_a, gain_b = [-viol[c]["mean"] for c in mix_a], [-viol[c]["mean"] for c in mix_b]
@@ -147,10 +149,10 @@ def _h2(reps: Reps, cells: Sequence[Cell]) -> list[PaperNumber]:
     ]
 
 
-def _h4(reps: Reps, cells: Sequence[Cell]) -> list[PaperNumber]:
+def _h4(reps: Reps, cells: Sequence[CellText]) -> list[PaperNumber]:
     """Return row H4 of tab:results-hyp: CoExit against Deadline-Greedy over the 7 cells."""
-    viol = [_paired(reps, "coexit", "greedy", c, VIOL_COL, PP) for c in cells]
-    depth = [_paired(reps, "coexit", "greedy", c, DEPTH_COL, DEPTH) for c in cells]
+    viol = [_paired(reps, "coexit", "greedy", c, VIOL_COL, PERCENT_POINTS) for c in cells]
+    depth = [_paired(reps, "coexit", "greedy", c, DEPTH_COL, DEPTH_SCALE) for c in cells]
     by_id = {_cell_id(c): r for c, r in zip(cells, viol, strict=True)}
     gain = [-r["mean"] for r in viol]
     k = "results_main.h4_"
@@ -168,10 +170,10 @@ def _h4(reps: Reps, cells: Sequence[Cell]) -> list[PaperNumber]:
     ]
 
 
-def _ablation(reps: Reps, cells: Sequence[Cell]) -> list[PaperNumber]:
+def _ablation(reps: Reps, cells: Sequence[CellText]) -> list[PaperNumber]:
     """Return tab:results-ablation: per row, mix and metric the lowest, highest and CI-excludes-0 count."""
     by_mix = {mix: [c for c in cells if c[0] == mix] for mix in ("A", "B")}
-    metrics = (("depth", DEPTH_COL, DEPTH, "%+.3f"), ("viol", VIOL_COL, PP, "%+.1f"))
+    metrics = (("depth", DEPTH_COL, DEPTH_SCALE, "%+.3f"), ("viol", VIOL_COL, PERCENT_POINTS, "%+.1f"))
     out, zero_hw = [], {}
     for name, row, a, b in ABLATION:
         for mix, group in by_mix.items():

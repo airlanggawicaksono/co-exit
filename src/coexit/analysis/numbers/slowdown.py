@@ -36,14 +36,14 @@ from typing import Any
 import numpy as np
 import tomllib
 
-from coexit.analysis import load
+from coexit.analysis import raw_runs
+from coexit.analysis.build_steps import BuildContext
 from coexit.analysis.profiling import OUT, analyze, read_table
-from coexit.analysis.slowdown_fit import TARGET_MAPE
-from coexit.analysis.steps import BuildContext
-from coexit.core.config import Experiment, resolve, validate
-from coexit.core.ids import parse_type_id, type_id
+from coexit.analysis.slowdown_fit import SELECTION_MDAPE_MAX_PCT
+from coexit.core.config import COEXIT, Experiment, resolve, validate
+from coexit.core.linear_slowdown import LinearSlowdownModel
 from coexit.core.records import PaperNumber, SlowdownFile, TypeTable
-from coexit.core.slowdown import M1
+from coexit.core.request_types import parse_type_id, type_id
 
 STEP = "numbers_slowdown"
 CONFIG_LAYERS = (
@@ -58,8 +58,7 @@ REFIT = f"{OUT}/slowdown.json"
 SLOWDOWN_BIN = 0.05
 """Bin width of the slowdown histograms of fig_slowdown_fit (legacy figures.py:467 SLOWDOWN_BIN)."""
 LLAMA = "llama"
-METHOD = "coexit"
-RUN1D_PREFIX = "d_"
+REMEASURED_CELL_PREFIX = "d_"
 """Cell ids of Run 1d, which re-measured some sets with longer windows (legacy a3_profiling.py:156)."""
 _KEY = ("cell_id", "f_mhz", "repeat", "type_id")
 _CORUN_SPLITS = ("train", "heldout")
@@ -68,7 +67,7 @@ Row = dict[str, Any]
 
 
 @dataclasses.dataclass(frozen=True)
-class _Inputs:
+class _SlowdownInputs:
     """What every group of numbers reads."""
 
     f: int
@@ -78,7 +77,7 @@ class _Inputs:
     exits: dict[str, tuple[int, int]]
     """Family -> (floor exit, target exit)."""
     types: TypeTable
-    m1: M1
+    slowdown_model: LinearSlowdownModel
     """The frozen run-time model."""
     refit: SlowdownFile
     corun: list[Row]
@@ -111,17 +110,17 @@ def _join(corun: Sequence[Row], samples: Sequence[Row]) -> list[Row]:
     return out
 
 
-def _inputs(root: Path) -> _Inputs:
+def _inputs(root: Path) -> _SlowdownInputs:
     cfg = _config(root)
     with gzip.open(root / FROZEN_TYPES, "rt", encoding="utf-8") as fh:
         types = TypeTable.from_legacy(json.load(fh))
     corun = read_table(root / OUT / "corun.csv")
-    return _Inputs(
+    return _SlowdownInputs(
         f=cfg.experiment.gpu_mhz,
-        delta=cfg.methods[METHOD].cap_margin,
-        exits={fam: (c.floor_exit, c.target_exit) for fam, c in cfg.families.items()},
+        delta=cfg.methods[COEXIT].margin_delta,
+        exits={fam: (c.shallow_exit, c.final_exit) for fam, c in cfg.families.items()},
         types=types,
-        m1=M1.from_file(SlowdownFile.from_legacy(_json(root / FROZEN_SLOWDOWN))),
+        slowdown_model=LinearSlowdownModel.from_file(SlowdownFile.from_legacy(_json(root / FROZEN_SLOWDOWN))),
         refit=validate(SlowdownFile, _json(root / REFIT), REFIT),
         corun=corun,
         samples=_join(corun, read_table(root / OUT / "corun_samples.csv")),
@@ -149,7 +148,7 @@ def _only(values: Iterable[float], what: str) -> float:
     return distinct.pop()
 
 
-def _members(a: str) -> tuple[str, ...]:
+def _set_members(a: str) -> tuple[str, ...]:
     return tuple(a.split("|"))
 
 
@@ -157,35 +156,37 @@ def _family(tid: str) -> str:
     return parse_type_id(tid)[0]
 
 
-def _has(a: str, family: str) -> bool:
-    return any(_family(t) == family for t in _members(a))
+def _set_has_dnn(a: str, family: str) -> bool:
+    return any(_family(t) == family for t in _set_members(a))
 
 
-def _tid(inp: _Inputs, family: str, final: bool) -> str:
+def _type_of(inp: _SlowdownInputs, family: str, final: bool) -> str:
     floor, target = inp.exits[family]
     return type_id(family, target if final else floor)
 
 
-def _c_hat(m1: M1, a: str, f: int) -> float:
+def _predicted_system_throughput(slowdown_model: LinearSlowdownModel, a: str, f: int) -> float:
     """M1 predicted system throughput sum over A of 1 / s_hat (legacy a3_profiling.py:149-151)."""
-    group = _members(a)
-    return sum(1.0 / m1.predict(t, group, f) for t in group)
+    group = _set_members(a)
+    return sum(1.0 / slowdown_model.predict(t, group, f) for t in group)
 
 
-def _prefer_d(rows: Sequence[Row]) -> list[Row]:
+def _prefer_remeasured(rows: Sequence[Row]) -> list[Row]:
     """Run 1d rows replace the Run 1 rows of the same set and clock (legacy a3_profiling.py:161-167)."""
-    d = {(r["A"], r["f_mhz"]) for r in rows if r["cell_id"].startswith(RUN1D_PREFIX)}
-    return [r for r in rows if r["cell_id"].startswith(RUN1D_PREFIX) or (r["A"], r["f_mhz"]) not in d]
+    d = {(r["A"], r["f_mhz"]) for r in rows if r["cell_id"].startswith(REMEASURED_CELL_PREFIX)}
+    return [
+        r for r in rows if r["cell_id"].startswith(REMEASURED_CELL_PREFIX) or (r["A"], r["f_mhz"]) not in d
+    ]
 
 
 # ------------------------------------------------------------------------------------------- groups
-def _fit_numbers(inp: _Inputs) -> list[PaperNumber]:
+def _fit_numbers(inp: _SlowdownInputs) -> list[PaperNumber]:
     """Stored fit errors of the refit, the selection threshold and the held-out MAPE of M1 at f alone."""
     sel = inp.refit.selection
     if sel is None:
         raise ValueError(f"{REFIT} has no selection block")
     held = [r for r in inp.corun if r["split"] == "heldout" and r["f_mhz"] == inp.f]
-    pred = [inp.m1.predict(r["type_id"], _members(r["A"]), inp.f) for r in held]
+    pred = [inp.slowdown_model.predict(r["type_id"], _set_members(r["A"]), inp.f) for r in held]
     ape = [100 * abs(p - r["s_p50"]) / r["s_p50"] for p, r in zip(pred, held, strict=True)]
     mape = inp.refit.heldout_mape
     return [
@@ -202,27 +203,30 @@ def _fit_numbers(inp: _Inputs) -> list[PaperNumber]:
         ),
         _num(
             "method.loco_mdape_target_pct",
-            TARGET_MAPE,
+            SELECTION_MDAPE_MAX_PCT,
             ".0f",
             "analysis.slowdown_fit.TARGET_MAPE (legacy slowdown.py:25)",
         ),
     ]
 
 
-def _gate_numbers(inp: _Inputs) -> list[PaperNumber]:
+def _corun_decision_numbers(inp: _SlowdownInputs) -> list[PaperNumber]:
     """M1 c_hat of the profiled sets at f and the margins that keep the decisions of delta (res6 K)."""
-    c = {a: _c_hat(inp.m1, a, inp.f) for a in sorted({r["A"] for r in inp.corun if r["f_mhz"] == inp.f})}
-    with_llama = [v for a, v in c.items() if _has(a, LLAMA)]
+    c = {
+        a: _predicted_system_throughput(inp.slowdown_model, a, inp.f)
+        for a in sorted({r["A"] for r in inp.corun if r["f_mhz"] == inp.f})
+    }
+    with_llama = [v for a, v in c.items() if _set_has_dnn(a, LLAMA)]
     allowed = [v - 1 for v in c.values() if v >= 1 + inp.delta]
     blocked = [v - 1 for v in c.values() if v < 1 + inp.delta]
     src = "frozen M1 c_hat of the corun.csv sets at f (provenance :480-490)"
     return [
         _num(
-            "method.gate_margin_delta", inp.delta, ".3f", f"configs/defaults.toml methods.{METHOD}.cap_margin"
+            "method.gate_margin_delta", inp.delta, ".3f", f"configs/defaults.toml methods.{COEXIT}.cap_margin"
         ),
         _num(
             "method.chat_bert_yolo",
-            _only((v for a, v in c.items() if not _has(a, LLAMA)), "c_hat of the sets without LLaMA"),
+            _only((v for a, v in c.items() if not _set_has_dnn(a, LLAMA)), "c_hat of the sets without LLaMA"),
             ".3f",
             src,
         ),
@@ -239,7 +243,7 @@ def _gate_numbers(inp: _Inputs) -> list[PaperNumber]:
     ]
 
 
-def _cells(inp: _Inputs) -> dict[tuple[str, str], list[float]]:
+def _cells(inp: _SlowdownInputs) -> dict[tuple[str, str], list[float]]:
     """{(set A, family): slowdown s of every request at f}, Run 1 and Run 1d pooled (legacy figures.py:485-495)."""
     by: dict[tuple[str, str], list[float]] = {}
     for r in inp.samples:
@@ -248,20 +252,20 @@ def _cells(inp: _Inputs) -> dict[tuple[str, str], list[float]]:
     return by
 
 
-def _set_numbers(inp: _Inputs) -> list[PaperNumber]:
+def _set_numbers(inp: _SlowdownInputs) -> list[PaperNumber]:
     """Cells of fig_slowdown_sets: median slowdown and request count per (set, DNN) at f (figures.py:601)."""
     cells = _cells(inp)
     med = {k: statistics.median(v) for k, v in cells.items()}
-    shallow, final = _tid(inp, LLAMA, final=False), _tid(inp, LLAMA, final=True)
+    shallow, final = _type_of(inp, LLAMA, final=False), _type_of(inp, LLAMA, final=True)
 
     def pick(pair: bool, llama_cell: bool, member: str | None = None) -> list[float]:
         """Medians of the cells of two-member (pair) or three-member sets, of LLaMA or of BERT and YOLO."""
         return [
             m
             for (a, fam), m in med.items()
-            if (len(_members(a)) == 2) == pair
+            if (len(_set_members(a)) == 2) == pair
             and (fam == LLAMA) == llama_cell
-            and (member is None or member in _members(a))
+            and (member is None or member in _set_members(a))
         ]
 
     src, s = (
@@ -281,15 +285,15 @@ def _set_numbers(inp: _Inputs) -> list[PaperNumber]:
     ]  # fmt: skip
 
 
-def _measured_latency(inp: _Inputs) -> dict[str, list[float]]:
+def _measured_latency(inp: _SlowdownInputs) -> dict[str, list[float]]:
     """{type: [median latency in ms per profiled set with LLaMA at f]} of the BERT and YOLO types.
 
     Latency of a request = s x tau_solo_p50 of its corun.csv row, Run 1d rows first, repeats pooled (legacy
     a3_profiling.py:312-335).
     """
     by: dict[tuple[str, str], list[float]] = {}
-    for r in _prefer_d(inp.samples):
-        if r["f_mhz"] == inp.f and _has(r["A"], LLAMA) and _family(r["type_id"]) != LLAMA:
+    for r in _prefer_remeasured(inp.samples):
+        if r["f_mhz"] == inp.f and _set_has_dnn(r["A"], LLAMA) and _family(r["type_id"]) != LLAMA:
             by.setdefault((r["type_id"], r["A"]), []).append(r["s"] * r["tau_solo_p50"])
     out: dict[str, list[float]] = {}
     for (tid, _a), lat in sorted(by.items()):
@@ -297,18 +301,21 @@ def _measured_latency(inp: _Inputs) -> dict[str, list[float]]:
     return out
 
 
-def _latency_numbers(inp: _Inputs) -> list[PaperNumber]:
+def _latency_numbers(inp: _SlowdownInputs) -> list[PaperNumber]:
     """Solo P95, predicted latency with one LLaMA co-runner and measured latency next to LLaMA at f (Q2)."""
     tau = {t.type_id: t.tau_s[inp.f].p95 for t in inp.types.types}
-    co = _tid(inp, LLAMA, final=True)
-    pairs = [a for a in {r["A"] for r in inp.corun if r["f_mhz"] == inp.f} if len(_members(a)) == 2]
+    co = _type_of(inp, LLAMA, final=True)
+    pairs = [a for a in {r["A"] for r in inp.corun if r["f_mhz"] == inp.f} if len(_set_members(a)) == 2]
     llama_pred = (
-        inp.m1.predict(t, _members(a), inp.f) for a in pairs for t in _members(a) if _family(t) == LLAMA
+        inp.slowdown_model.predict(t, _set_members(a), inp.f)
+        for a in pairs
+        for t in _set_members(a)
+        if _family(t) == LLAMA
     )
     lat = _measured_latency(inp)
     p95 = "data/frozen/types.json.gz tau_s[f].p95"
     out = [
-        _num("introduction.bert_final_solo_p95_ms", 1e3 * tau[_tid(inp, "bert", final=True)], ".0f", p95),
+        _num("introduction.bert_final_solo_p95_ms", 1e3 * tau[_type_of(inp, "bert", final=True)], ".0f", p95),
         _num(
             "results_profiling.slowdown_pred_pair_llama",
             _only(llama_pred, "M1 prediction of LLaMA with one co-runner"),
@@ -318,20 +325,23 @@ def _latency_numbers(inp: _Inputs) -> list[PaperNumber]:
     ]
     for fam in sorted(f for f in inp.exits if f != LLAMA):
         for final, kind in ((True, "final"), (False, "shallow")):
-            tid = _tid(inp, fam, final)
-            pred = 1e3 * inp.m1.predict(tid, (tid, co), inp.f) * tau[tid]
+            tid = _type_of(inp, fam, final)
+            pred = 1e3 * inp.slowdown_model.predict(tid, (tid, co), inp.f) * tau[tid]
             src = f"frozen M1 s_hat with {co} x {p95} (a3_profiling.py:286-303)"
             out.append(_num(f"results_profiling.pred_latency_pair_{fam}_{kind}_ms", pred, ".1f", src))
         src = "corun_samples.csv s x tau_solo_p50, median per set with LLaMA (a3_profiling.py:306-353)"
         stem = f"results_profiling.median_latency_llama_sets_{fam}_final"
-        out += _range(stem, lat[_tid(inp, fam, final=True)], ".0f", src, unit="_ms")
+        out += _range(stem, lat[_type_of(inp, fam, final=True)], ".0f", src, unit="_ms")
     return out
 
 
-def _share_number(inp: _Inputs) -> PaperNumber:
+def _share_number(inp: _SlowdownInputs) -> PaperNumber:
     """Share of the co-run requests at f whose slowdown exceeds (1 + delta) times the M1 prediction (Q3d)."""
     rows = [r for r in inp.samples if r["f_mhz"] == inp.f]
-    over = sum(r["s"] / inp.m1.predict(r["type_id"], _members(r["A"]), inp.f) > 1 + inp.delta for r in rows)
+    over = sum(
+        r["s"] / inp.slowdown_model.predict(r["type_id"], _set_members(r["A"]), inp.f) > 1 + inp.delta
+        for r in rows
+    )
     return _num(
         "results_profiling.underpredicted_share_1020_pct",
         100 * over / len(rows),
@@ -341,7 +351,7 @@ def _share_number(inp: _Inputs) -> PaperNumber:
 
 
 def _spans(
-    runs: Sequence[load.RunRef], skipped: set[tuple[str, str]]
+    runs: Sequence[raw_runs.RunRef], skipped: set[tuple[str, str]]
 ) -> tuple[dict[tuple[str, int, int], float], dict[tuple[str, int], list[float]]]:
     """Return the condition spans in s of the kept co-run and solo conditions (legacy a3_profiling.py:606-639).
 
@@ -351,34 +361,34 @@ def _spans(
     corun: dict[tuple[str, int, int], float] = {}
     solo: dict[tuple[str, int], list[float]] = {}
     for run in runs:
-        for man in load.conditions(run):
+        for man in raw_runs.conditions(run):
             if man.mode != "closed" or (run.run_id, man.condition_id) in skipped:
                 continue
             span = (man.t_mono_end_ns - man.t_mono_start_ns) / 1e9
             if man.split in _CORUN_SPLITS:
                 corun[(man.condition_id.rsplit("_f", 1)[0], man.gpu_mhz, man.repeat)] = span
             elif man.split in _SOLO_SPLITS:
-                solo.setdefault(("|".join(man.cell), man.gpu_mhz), []).append(span)
+                solo.setdefault(("|".join(man.corun_types), man.gpu_mhz), []).append(span)
     return corun, solo
 
 
-def _cost_numbers(ctx: BuildContext, inp: _Inputs) -> list[PaperNumber]:
+def _cost_numbers(ctx: BuildContext, inp: _SlowdownInputs) -> list[PaperNumber]:
     """Profiling time per clock of the design "8 triples, 1 repeat" (legacy a3_profiling.py:908-940).
 
     Per clock: the spans of the three-member sets at repeat 0 (Run 1d rows first) plus, per repeat, the median solo
     span of every request type. Kept conditions are those the profiling step does not skip.
     """
-    runs = load.runs(ctx.cfg, ctx.set_name, ctx.root / "data" / "raw")
+    runs = raw_runs.runs(ctx.cfg, ctx.set_name, ctx.root / "data" / "raw")
     skipped = {(run_id, cid) for run_id, cid, _why in analyze(runs)[1].skipped}
     spans, solo = _spans(runs, skipped)
-    pref = _prefer_d(inp.corun)
+    pref = _prefer_remeasured(inp.corun)
     cost = []
     for f in sorted({r["f_mhz"] for r in inp.corun}):
         keys = sorted(
             {
                 (r["cell_id"], r["repeat"])
                 for r in pref
-                if r["f_mhz"] == f and len(_members(r["A"])) > 2 and r["repeat"] == 0
+                if r["f_mhz"] == f and len(_set_members(r["A"])) > 2 and r["repeat"] == 0
             }
         )
         solo_s = sum(float(np.median(solo[(t.type_id, f)])) for t in inp.types.types)
@@ -399,7 +409,7 @@ def run(ctx: BuildContext) -> list[PaperNumber]:
     inp = _inputs(ctx.root)
     return [
         *_fit_numbers(inp),
-        *_gate_numbers(inp),
+        *_corun_decision_numbers(inp),
         *_set_numbers(inp),
         *_latency_numbers(inp),
         _share_number(inp),

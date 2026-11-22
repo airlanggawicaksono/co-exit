@@ -3,7 +3,7 @@
 | Test | Side | Checks |
 |---|---|---|
 | test_e2e_board_run | board (Python 3.10; DoD 14 runs -k board_run) | DONE.json ok and its sha256; manifests and rows valid; log.jsonl run_start .. run_end, level from config, no per-request line; resume skips every condition; another plan on the same OUT and a board without model code are refused |
-| test_e2e_ingest_summarize | laptop | analysis.ingest.ingest_run of the run, then core.metrics.metrics and summarize |
+| test_e2e_ingest_summarize | laptop | analysis.ingest.ingest_run of the run, then core.metrics.run_metrics and summarize |
 
 tests/fixtures/e2e/{plan.json, config.resolved.json} were written once by the laptop CLI (S11, 2026-11-17):
 
@@ -84,7 +84,7 @@ def _check_run(run: Path, plan: Plan) -> None:
             Manifest, json.loads((run / cond.condition_id / "manifest.json").read_bytes()), "manifest"
         )
         assert m.valid and m.n_requests == cond.n_requests
-        ctx = {"mode": "open", "lp": bool(getattr(cond.method_config, "preempt_llama_at_token", False))}
+        ctx = {"mode": "open", "lp": bool(getattr(cond.method_config, "limited_preemption", False))}
         for row in read_jsonl(run / cond.condition_id / "requests.jsonl"):
             RequestRow.model_validate(row, context=ctx)
     meta = validate(RunManifest, json.loads((run / "run.json").read_bytes()), "run.json")
@@ -164,13 +164,13 @@ def test_e2e_board_run_closed(tmp_path: Path) -> None:
         assert got and len(got) == done.rows[cond.condition_id] == m.n_requests
         for row in got:
             RequestRow.model_validate(row, context={"mode": "closed", "lp": False})
-        assert {r["arrival_type_id"] for r in got} == set(cond.cell)
+        assert {r["arrival_type_id"] for r in got} == set(cond.corun_types)
 
 
 def test_e2e_ingest_summarize(run_dir: Path, tmp_path: Path) -> None:
     from coexit.analysis.ingest import ingest_run
-    from coexit.analysis.load import RunRef, conditions, rows
-    from coexit.core.metrics import REPS_COLS, metrics, summarize
+    from coexit.analysis.raw_runs import RunRef, conditions, rows
+    from coexit.core.metrics import REPS_COLS, run_metrics, summarize
     from coexit.shared.files import fmt_repr
 
     assert ingest_run(run_dir, tmp_path) == 0
@@ -180,13 +180,13 @@ def test_e2e_ingest_summarize(run_dir: Path, tmp_path: Path) -> None:
     reps = []
     for m in conditions(ref):
         assert m.workload is not None and m.deadlines_s is not None
-        floors = {f: plan.families[f].floor_exit for f in m.workload.families()}
+        floors = {f: plan.families[f].shallow_exit for f in m.workload.families()}
         key = {
             "method": m.method, "mix": m.workload.name, "arrival": m.workload.arrival, "cv_a": m.workload.cv_a,
             "rho": m.workload.rho, "rate_per_s": m.workload.rate_per_s, "deadline_scale": 1.0, "rep": m.repeat,
             "seed": m.seed, "sim_runtime_s": (m.t_mono_end_ns - m.t_mono_start_ns) / 1e9,
         }  # fmt: skip
-        for fam, block in metrics(list(rows(ref, m.condition_id)), m.n_warmup, floors).items():
+        for fam, block in run_metrics(list(rows(ref, m.condition_id)), m.n_warmup, floors).items():
             row = {**key, **block, "family": fam, "deadline_s": m.deadlines_s.get(fam)}
             row["sim_runtime_s"] = key["sim_runtime_s"] if fam == "all" else None
             reps.append({c: fmt_repr(row[c]) for c in REPS_COLS})

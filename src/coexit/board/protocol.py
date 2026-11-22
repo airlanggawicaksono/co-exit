@@ -19,7 +19,7 @@ Connection.send_bytes. Only send_bytes, recv_bytes and poll are used, so a test 
 | paused | llama server -> dispatcher | PausedMsg | req_id, type_id, tokens_done, t_pause_ns |
 | ping / pong, stop | both | (none) | pong carries t_ns |
 
-`check(model, msg)` validates one received message and returns it unchanged (ContractError otherwise).
+`validate_message(model, msg)` validates one received message and returns it unchanged (ContractError otherwise).
 Ported from the legacy exp2/wire.py (:1-89, unchanged) and the message validators of exp2/contracts.py
 (:1533-1636 validate_ready, validate_run, validate_done, validate_paused) of build 7cd1616.
 """
@@ -36,14 +36,14 @@ from typing import Annotated, Any, Literal, TypeVar
 
 from pydantic import Field, NonNegativeFloat, NonNegativeInt, model_validator
 
-from coexit.core.config import Family, Frozen, TypeId, validate
-from coexit.core.ids import ContractError, completion, default_checkpoints, parse_type_id
+from coexit.core.config import Family, FrozenModel, TypeId, validate
 from coexit.core.records import Fraction
+from coexit.core.request_types import ContractError, completion, default_checkpoints, parse_type_id
 
 HOST = "127.0.0.1"
-POLL_S = 0.02  # port file poll interval (legacy wire.py:23)
+PORT_FILE_POLL_S = 0.02  # port file poll interval (legacy wire.py:23)
 _REPLACE_TRIES, _REPLACE_WAIT_S = 50, 0.01  # Windows: a reader may hold the port file for a moment
-M = TypeVar("M", bound=Frozen)
+MessageT = TypeVar("MessageT", bound=FrozenModel)
 ReqId = Annotated[str, Field(min_length=1)]
 
 
@@ -99,7 +99,7 @@ def wait_port_file(
             raise RuntimeError(f"server process exited with code {proc.returncode} before writing {path}")
         if time.monotonic() >= deadline:
             raise TimeoutError(f"no port file {path} after {timeout_s} s")
-        time.sleep(POLL_S)
+        time.sleep(PORT_FILE_POLL_S)
 
 
 def connect(port: int) -> Connection:
@@ -129,14 +129,14 @@ def recv(conn: Any, timeout_s: float | None = None) -> dict[str, Any]:
     return obj
 
 
-def check(model: type[M], msg: dict[str, Any]) -> dict[str, Any]:
+def validate_message(model: type[MessageT], msg: dict[str, Any]) -> dict[str, Any]:
     """Validate one message against its model and return the same dict; ContractError when it is invalid."""
     validate(model, msg, f"{model.__name__} message")
     return msg
 
 
 # ----------------------------------------------------------------------------------------------- messages
-class RunMsg(Frozen):
+class RunMsg(FrozenModel):
     """run: serve one request at its run type (legacy validate_run)."""
 
     op: Literal["run"]
@@ -154,7 +154,7 @@ class RunMsg(Frozen):
         return self
 
 
-class PausedMsg(Frozen):
+class PausedMsg(FrozenModel):
     """paused: the llama request stopped after token tokens_done (1 .. target - 1) (legacy validate_paused)."""
 
     op: Literal["paused"]
@@ -173,7 +173,7 @@ class PausedMsg(Frozen):
         return self
 
 
-class DoneMsg(Frozen):
+class DoneMsg(FrozenModel):
     """done: the result of one run (legacy validate_done). pauses is absent when the request never paused."""
 
     op: Literal["done"]
@@ -237,7 +237,7 @@ class DoneMsg(Frozen):
             prev = (tok, t_resume)
 
 
-class Warmup(Frozen):
+class Warmup(FrozenModel):
     """ready.warmup: load time and the warm-up of every exit (keys of the per-exit dicts: the exit as text)."""
 
     load_s: NonNegativeFloat
@@ -248,7 +248,7 @@ class Warmup(Frozen):
     inductor_cache_files_at_start: NonNegativeInt
 
 
-class Versions(Frozen):
+class Versions(FrozenModel):
     """ready.versions: interpreter and the already loaded packages (None when not loaded)."""
 
     python: str
@@ -258,14 +258,14 @@ class Versions(Frozen):
     compile: Literal["on", "eager_fallback", "off"]
 
 
-class ReadyMem(Frozen):
+class ReadyMem(FrozenModel):
     """ready.mem: memory of the server after the warm-up, in MiB."""
 
     torch_reserved_mb: NonNegativeFloat
     rss_mb: NonNegativeFloat
 
 
-class ReadyMsg(Frozen):
+class ReadyMsg(FrozenModel):
     """ready: the server loaded and warmed every exit (legacy validate_ready)."""
 
     op: Literal["ready"]

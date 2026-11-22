@@ -21,8 +21,8 @@ from pathlib import Path
 from typing import Literal
 
 from coexit.core.config import validate
-from coexit.core.ids import ContractError
 from coexit.core.records import DoneFile
+from coexit.core.request_types import ContractError
 from coexit.shared.files import write_json_atomic
 
 
@@ -99,7 +99,7 @@ def read_done(run: RunDir) -> DoneFile | None:
     return validate(DoneFile, json.loads(run.done.read_text(encoding="utf-8")), str(run.done))
 
 
-def check_out(out: Path, plan_sha256: str) -> Literal["new", "resume"]:
+def check_out_dir(out: Path, plan_sha256: str) -> Literal["new", "resume"]:
     """Apply the OUT rule: "new" for an absent or empty OUT, "resume" for OUT with the same plan sha256.
 
     Raises:

@@ -21,8 +21,8 @@ from typing import Any
 
 from coexit.analysis.ingest import IMPORT, RAW_DIR, manifest_from_legacy, map_legacy_row, stored_name
 from coexit.core.config import AnalysisConfig, validate
-from coexit.core.ids import ContractError
 from coexit.core.records import LegacyImport, Manifest
+from coexit.core.request_types import ContractError
 from coexit.shared.files import read_jsonl
 
 

@@ -22,12 +22,12 @@ import pytest
 from pydantic import TypeAdapter
 
 from coexit.analysis.ingest import map_legacy_row
-from coexit.core.arrivals import Arrival, deadlines
+from coexit.core.arrivals import Arrival, queued_requests
 from coexit.core.config import FamilyConfig, MethodConfig
-from coexit.core.exits import ExitPolicy, make_policy
-from coexit.core.hot import QueuedReq, TypeInfo
+from coexit.core.linear_slowdown import LinearSlowdownModel
+from coexit.core.policies import ExitPolicy, make_policy
 from coexit.core.records import RequestRow, SlowdownFile
-from coexit.core.slowdown import M1
+from coexit.core.scheduler_types import QueuedReq, TypeInfo
 from coexit.shared.files import read_jsonl
 from tests import rig
 
@@ -63,18 +63,18 @@ def _drop_pauses(done: dict[str, Any]) -> dict[str, Any]:
 
 
 @pytest.fixture(scope="module")
-def m1() -> M1:
+def slowdown_model() -> LinearSlowdownModel:
     with open(ROOT / "data" / "frozen" / "slowdown.json", encoding="utf-8") as fh:
-        return M1.from_file(SlowdownFile.from_legacy(json.load(fh)))
+        return LinearSlowdownModel.from_file(SlowdownFile.from_legacy(json.load(fh)))
 
 
-def _policy(method: str, types: dict[str, TypeInfo], m1: M1) -> ExitPolicy:
+def _policy(method: str, types: dict[str, TypeInfo], slowdown_model: LinearSlowdownModel) -> ExitPolicy:
     families = {
-        fam: FamilyConfig(floor_exit=lo, target_exit=hi, deadline_s=1.0, model_id=fam, compile="off")
+        fam: FamilyConfig(shallow_exit=lo, final_exit=hi, deadline_s=1.0, model_id=fam, compile="off")
         for fam, (lo, hi) in MENU.items()
     }
     return make_policy(
-        method, TypeAdapter(MethodConfig).validate_python(METHODS[method]), types, m1, families
+        method, TypeAdapter(MethodConfig).validate_python(METHODS[method]), types, slowdown_model, families
     )
 
 
@@ -82,7 +82,7 @@ def _items(schedule: list[dict[str, Any]], deadlines_s: dict[str, float] | None)
     """Legacy schedule items -> QueuedReq (times after t0); a missing deadline gets the family deadline."""
     assert all(it["k_override"] is None for it in schedule)
     arrivals = [Arrival(it["req_id"], it["type_id"], it["t_arrival_ns"]) for it in schedule]
-    filled = deadlines(deadlines_s, arrivals, 0) if deadlines_s else [None] * len(arrivals)
+    filled = queued_requests(deadlines_s, arrivals, 0) if deadlines_s else [None] * len(arrivals)
     out = []
     for it, f in zip(schedule, filled, strict=True):
         dl = it["t_deadline_ns"] if it["t_deadline_ns"] is not None or f is None else f.t_deadline_ns
@@ -92,20 +92,22 @@ def _items(schedule: list[dict[str, Any]], deadlines_s: dict[str, float] | None)
     return out
 
 
-def _serve(line: dict[str, Any], types: dict[str, TypeInfo], m1: M1, out: Path) -> dict[str, Any]:
+def _serve(
+    line: dict[str, Any], types: dict[str, TypeInfo], slowdown_model: LinearSlowdownModel, out: Path
+) -> dict[str, Any]:
     """Run one dispatcher scenario on the new rig; return what the fixture line records."""
     sc, kw = line["scenario"], dict(line["scenario"]["rig"])
     if "done_hook" in kw:
         kw["done_hook"] = {"drop_pauses": _drop_pauses}[kw["done_hook"]]
     d = rig.VirtualLPDispatcher(types, **kw)
     cond = sc["cond"]
-    policy = _policy(line["method"], types, m1)
+    policy = _policy(line["method"], types, slowdown_model)
     items = _items(line["schedule"], cond.get("deadlines_s"))
     summary = d.run_open(
         cond["condition_id"], items, policy, out, f_mhz=cond["gpu_mhz"], n_warmup=cond["n_warmup"]
     )
     rows = list(read_jsonl(out / "requests.jsonl"))
-    ctx = {"mode": "open", "lp": policy.preempt}
+    ctx = {"mode": "open", "lp": policy.uses_limited_preemption}
     for r in rows:
         RequestRow.model_validate(r, context=ctx)
     sent = {fam: a.sent_msgs() for fam, (a, _b) in d.pairs.items() if a.sent}
@@ -121,13 +123,13 @@ def _legacy(line: dict[str, Any]) -> dict[str, Any]:
 
 
 @pytest.mark.parametrize("method", list(METHODS))
-def test_c5_dispatcher(method: str, m1: M1, tmp_path: Path) -> None:
+def test_c5_dispatcher(method: str, slowdown_model: LinearSlowdownModel, tmp_path: Path) -> None:
     types = rig.tau_types()
     lines = [x for x in read_jsonl(FIXTURES / "serving_disp.jsonl.gz") if x["method"] == method]
     assert len(lines) == N_SCENARIOS
     bad = []
     for k, line in enumerate(lines):
-        got, want = _serve(line, types, m1, tmp_path / f"s{k:02d}"), _legacy(line)
+        got, want = _serve(line, types, slowdown_model, tmp_path / f"s{k:02d}"), _legacy(line)
         diff = [part for part in want if got[part] != want[part]]
         if diff:
             bad.append((line["scenario"]["name"], diff))

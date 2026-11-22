@@ -30,7 +30,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from coexit.board.root_helper import BOOT_ID, BWMGR_HALT, DEVFREQ_DIR, EMC_DIR, NVPMODEL_STATE
-from coexit.core.config import EMC_LOCKABLE_MHZ
+from coexit.core.config import ORIN_NANO_EMC_LOCKABLE_MHZ
 
 _GPU = DEVFREQ_DIR.lstrip("/")
 _EMC = EMC_DIR.lstrip("/")
@@ -88,7 +88,7 @@ _FIXED = (
 )
 
 
-def _hz(mhz: float) -> str:
+def _mhz_as_hz_text(mhz: float) -> str:
     return str(round(mhz * 1e6))
 
 
@@ -105,16 +105,16 @@ def make_dry_root(root: str | os.PathLike[str], gpu_levels_mhz: Sequence[int]) -
     levels = sorted(int(m) for m in gpu_levels_mhz)
     if not levels:
         raise ValueError("gpu_levels_mhz is empty")
-    emc_lo, emc_hi = min(EMC_LOCKABLE_MHZ), max(EMC_LOCKABLE_MHZ)
+    emc_lo, emc_hi = min(ORIN_NANO_EMC_LOCKABLE_MHZ), max(ORIN_NANO_EMC_LOCKABLE_MHZ)
     files = (
         *_FIXED,
-        (f"{_GPU}/available_frequencies", " ".join(_hz(m) for m in levels)),
-        (f"{_GPU}/min_freq", _hz(levels[0])),
-        (f"{_GPU}/max_freq", _hz(levels[-1])),
-        (f"{_GPU}/cur_freq", _hz(levels[-1])),
-        (f"{_EMC}/rate", _hz(emc_hi)),
-        (f"{_EMC}/min_rate", _hz(emc_lo)),
-        (f"{_EMC}/max_rate", _hz(emc_hi)),
+        (f"{_GPU}/available_frequencies", " ".join(_mhz_as_hz_text(m) for m in levels)),
+        (f"{_GPU}/min_freq", _mhz_as_hz_text(levels[0])),
+        (f"{_GPU}/max_freq", _mhz_as_hz_text(levels[-1])),
+        (f"{_GPU}/cur_freq", _mhz_as_hz_text(levels[-1])),
+        (f"{_EMC}/rate", _mhz_as_hz_text(emc_hi)),
+        (f"{_EMC}/min_rate", _mhz_as_hz_text(emc_lo)),
+        (f"{_EMC}/max_rate", _mhz_as_hz_text(emc_hi)),
     )
     out = Path(root)
     for rel, text in files:

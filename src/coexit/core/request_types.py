@@ -17,7 +17,7 @@ from collections.abc import Sequence
 FAMILIES = ("bert", "llama", "yolo")  # legacy contracts.FAMILIES without vision, same order
 EXIT_RANGE = {"bert": (0, 23), "llama": (0, 15), "yolo": (0, 5)}  # inclusive exit indices
 YOLO_EXIT_MAX_DEPTH = {0: 7, 1: 8, 2: 9, 3: 15, 4: 18, 5: 21}  # AnyTimeYolo/src/benchmark.py:51
-LLAMA_TOKENS, LLAMA_PROMPT_TOKENS, CKPT_STRIDE = 32, 128, 4
+LLAMA_TOKENS, LLAMA_PROMPT_TOKENS, BERT_CKPT_STRIDE = 32, 128, 4
 _TYPE_ID = re.compile(r"([a-z]+):(\d+)")
 
 
@@ -63,7 +63,7 @@ def parse_type_id(text: str) -> tuple[str, int]:
     return family, exit
 
 
-def depth(family: str, exit: int) -> int:
+def backbone_depth(family: str, exit: int) -> int:
     """Return the backbone depth reached at ``exit``: bert and llama exit + 1, yolo YOLO_EXIT_MAX_DEPTH + 1."""
     _check_family_exit(family, exit)
     if family == "yolo":
@@ -75,7 +75,7 @@ def default_checkpoints(family: str, exit: int) -> list[int]:
     """Return the checkpoints a request of this type passes: exit indices (bert, yolo) or tokens (llama)."""
     _check_family_exit(family, exit)
     if family == "bert":
-        return [*range(3, exit, CKPT_STRIDE), exit]
+        return [*range(3, exit, BERT_CKPT_STRIDE), exit]
     if family == "yolo":
         return list(range(exit + 1))
     return list(range(1, LLAMA_TOKENS + 1))
@@ -101,7 +101,7 @@ def completion(family: str, exit: int, reached: int | None) -> float:
     lo = EXIT_RANGE[family][0]
     if not lo <= reached <= exit:
         raise ContractError(f"reached: {family} reached {reached} outside {lo}..{exit}")
-    return depth(family, reached) / depth(family, exit)
+    return backbone_depth(family, reached) / backbone_depth(family, exit)
 
 
 def truncation_outcome(

@@ -5,8 +5,8 @@ Q6 (start context of BERT and YOLO requests in mix B, :377-418, facts :756-780 a
 model replayed on the measured co-runner timeline, :451-484, err_stats :488-493).
 
 ```
-configs/analysis.toml sets.main --load.runs / load.conditions--> kept open conditions (set order, sorted id)
-    --load.rows--> Timeline of the run: in-service segments and pause intervals of every row (warm-up included)
+configs/analysis.toml sets.main --raw_runs.runs / raw_runs.conditions--> kept open conditions (set order, sorted id)
+    --raw_runs.rows--> Timeline of the run: in-service segments and pause intervals of every row (warm-up included)
         Q1, Q6: start class of every measured, started BERT or YOLO request of mix B --> results_lp.*
         Q3: predicted vs measured in-service time of every measured complete request --> results_profiling.*
 data/frozen/slowdown.json (M1 beta) and types.json.gz (P95 solo time per run type) --^
@@ -44,33 +44,33 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from coexit.analysis import load
-from coexit.analysis.load import RunRef
-from coexit.analysis.steps import BuildContext
-from coexit.core.ids import ContractError, parse_type_id
+from coexit.analysis import raw_runs
+from coexit.analysis.build_steps import BuildContext
+from coexit.analysis.raw_runs import RunRef
+from coexit.core.config import COEXIT, COEXIT_LP, EDGESERVING_LP
+from coexit.core.linear_slowdown import LinearSlowdownModel
 from coexit.core.records import Manifest, PaperNumber, SlowdownFile, TypeTable
-from coexit.core.slowdown import M1
+from coexit.core.request_types import ContractError, parse_type_id
 
 log = logging.getLogger(__name__)
 
 SRC = "numbers_requests: R/idea/exp2_queue_or_run/r1/a2_requests.py"
 MIX = "B"
 """Q1 and Q6 read the mix B conditions only (a2_requests.py:378)."""
-COEXIT, COEXIT_LP, EDGESERVING_LP = "coexit", "coexit_lp", "edgeserving_lp"
 Q1_METHODS = (EDGESERVING_LP, COEXIT_LP, COEXIT)
 """Methods whose start context is classified (a2_requests.py:53)."""
-SHORT = frozenset({"bert", "yolo"})
-LONG = "llama"
-CLASSES = ("a", "b", "c", "d")
+SHORT_DNNS = frozenset({"bert", "yolo"})
+LONG_DNN = "llama"
+START_CONTEXTS = ("a", "b", "c", "d")
 """Start classes: (a) alone, (b) LLaMA paused, (c) co-run with a running LLaMA, (d) co-run with BERT or YOLO only."""
 WORK_STAT = "p95"
 """Solo time statistic used as the work of a request (a2_requests.py:473, CoExit tau_stat p95)."""
 
 Row = dict[str, Any]
 Seg = tuple[int, int]
-Cell = tuple[str, float, float]
+MixBCell = tuple[str, float, float]  # (arrival, cv_a, rho) of a mix B cell
 Exits = dict[str, tuple[int, int]]
-Model = tuple[M1, dict[str, dict[int, float]]]
+ProgressModel = tuple[LinearSlowdownModel, dict[str, dict[int, float]]]
 
 
 # ------------------------------------------------------------------------------------------- run geometry
@@ -173,7 +173,7 @@ class Timeline:
 
 
 # ------------------------------------------------------------------------------------------- rows
-def _on_time(r: Row) -> bool:
+def _met_deadline(r: Row) -> bool:
     dl = r["t_deadline_ns"]
     return r["outcome"] == "complete" and (dl is None or r["t_done_ns"] <= dl)
 
@@ -211,26 +211,26 @@ def _exits(ref: RunRef) -> Exits:
     return {fam: (c["floor_exit"], c["target_exit"]) for fam, c in plan["families"].items()}
 
 
-def _model(frozen: Path) -> Model:
+def _model(frozen: Path) -> ProgressModel:
     """Return M1 and {run type: {GPU level: work s}} from the frozen model files the board ran with."""
-    m1 = M1.from_file(
+    slowdown_model = LinearSlowdownModel.from_file(
         SlowdownFile.from_legacy(json.loads((frozen / "slowdown.json").read_text(encoding="utf-8")))
     )
     with gzip.open(frozen / "types.json.gz", "rt", encoding="utf-8") as fh:
         table = TypeTable.from_legacy(json.load(fh))
     work = {t.type_id: {f: getattr(s, WORK_STAT) for f, s in t.tau_s.items()} for t in table.types}
-    return m1, work
+    return slowdown_model, work
 
 
 # ------------------------------------------------------------------------------------------- accumulate
 @dataclass
-class _Acc:
+class _RequestCounts:
     """Counts and errors pooled over the kept conditions."""
 
     runs: int = 0
-    start: Counter[tuple[str, Cell, str]] = field(default_factory=Counter)
+    start: Counter[tuple[str, MixBCell, str]] = field(default_factory=Counter)
     """(method, cell, start class) -> started measured BERT and YOLO requests of mix B."""
-    shallow: Counter[Cell] = field(default_factory=Counter)
+    shallow: Counter[MixBCell] = field(default_factory=Counter)
     """cell -> CoExit class (c) requests at the shallow exit."""
     corun: Counter[str] = field(default_factory=Counter)
     """n, final, final_on of the CoExit class (c) requests, pooled over the mix B cells (Q6)."""
@@ -241,22 +241,22 @@ class _Acc:
 def _start_class(rows: Sequence[Row], tl: Timeline, i: int) -> str:
     t = rows[i]["t_start_ns"]
     act = {rows[k]["family"] for k in tl.active_at(t, i)}
-    if LONG in act:
+    if LONG_DNN in act:
         return "c"
-    if any(rows[k]["family"] == LONG for k in tl.paused_at(t) if k != i):
+    if any(rows[k]["family"] == LONG_DNN for k in tl.paused_at(t) if k != i):
         return "b"
-    return "d" if act & SHORT else "a"
+    return "d" if act & SHORT_DNNS else "a"
 
 
-def _q1(
-    acc: _Acc, man: Manifest, rows: Sequence[Row], meas: Sequence[int], tl: Timeline, exits: Exits
+def _count_start_contexts(
+    acc: _RequestCounts, man: Manifest, rows: Sequence[Row], meas: Sequence[int], tl: Timeline, exits: Exits
 ) -> None:
     """Count the start class of the measured, started BERT and YOLO requests (Q1, Q6: a2_requests.py:377-417)."""
     wl = man.workload
     cell = (wl.arrival, wl.cv_a, wl.rho)
     for i in meas:
         r = rows[i]
-        if r["family"] not in SHORT or r["t_start_ns"] is None:
+        if r["family"] not in SHORT_DNNS or r["t_start_ns"] is None:
             continue
         cls = _start_class(rows, tl, i)
         acc.start[(man.method, cell, cls)] += 1
@@ -266,14 +266,19 @@ def _q1(
         acc.shallow[cell] += ex == floor
         acc.corun["n"] += 1
         acc.corun["final"] += ex == final
-        acc.corun["final_on"] += ex == final and _on_time(r)
+        acc.corun["final_on"] += ex == final and _met_deadline(r)
 
 
-def _q3(
-    acc: _Acc, man: Manifest, rows: Sequence[Row], meas: Sequence[int], tl: Timeline, model: Model
+def _add_progress_errors(
+    acc: _RequestCounts,
+    man: Manifest,
+    rows: Sequence[Row],
+    meas: Sequence[int],
+    tl: Timeline,
+    model: ProgressModel,
 ) -> None:
     """Add the APE of every measured complete request with a segment (Q3: a2_requests.py:451-484)."""
-    m1, work = model
+    slowdown_model, work = model
     f = man.gpu_mhz
     for i in meas:
         r, own = rows[i], tl.own[i]
@@ -281,35 +286,35 @@ def _q3(
             continue
         fam = r["family"]
         meas_s = _in_service_s(own, own[0][0], own[-1][1])
-        t_pred = tl.predict_end(i, work[r["run_type_id"]][f], m1.beta[(fam, f)])
+        t_pred = tl.predict_end(i, work[r["run_type_id"]][f], slowdown_model.beta[(fam, f)])
         pred_s = _in_service_s(own, own[0][0], t_pred)
         acc.ape[fam].append(abs((pred_s - meas_s) / meas_s))
 
 
-def _add(acc: _Acc, ref: RunRef, man: Manifest, exits: Exits, model: Model) -> None:
+def _add(acc: _RequestCounts, ref: RunRef, man: Manifest, exits: Exits, model: ProgressModel) -> None:
     """Add one kept condition to the accumulators."""
-    rows = list(load.rows(ref, man.condition_id))
+    rows = list(raw_runs.rows(ref, man.condition_id))
     meas, tl = _measured(rows, man), Timeline(rows)
     acc.runs += 1
     if man.workload.name.removeprefix("mix") == MIX and man.method in Q1_METHODS:
-        _q1(acc, man, rows, meas, tl, exits)
-    _q3(acc, man, rows, meas, tl, model)
+        _count_start_contexts(acc, man, rows, meas, tl, exits)
+    _add_progress_errors(acc, man, rows, meas, tl, model)
 
 
 # ------------------------------------------------------------------------------------------- numbers
-def _cells(acc: _Acc, method: str) -> list[Cell]:
+def _cells(acc: _RequestCounts, method: str) -> list[MixBCell]:
     return sorted({c for m, c, _ in acc.start if m == method})
 
 
-def _shares(acc: _Acc, method: str, cls: str) -> list[float]:
+def _shares(acc: _RequestCounts, method: str, cls: str) -> list[float]:
     """Return the percent share of start class cls among the started requests, per mix B cell."""
     return [
-        100.0 * acc.start[(method, c, cls)] / sum(acc.start[(method, c, k)] for k in CLASSES)
+        100.0 * acc.start[(method, c, cls)] / sum(acc.start[(method, c, k)] for k in START_CONTEXTS)
         for c in _cells(acc, method)
     ]
 
 
-def _shallow_shares(acc: _Acc) -> list[float]:
+def _shallow_shares(acc: _RequestCounts) -> list[float]:
     """Return the percent of CoExit class (c) requests at the shallow exit, per mix B cell."""
     return [100.0 * acc.shallow[c] / acc.start[(COEXIT, c, "c")] for c in _cells(acc, COEXIT)]
 
@@ -324,7 +329,7 @@ def _num(key: str, value: float, fmt: str, lines: str) -> PaperNumber:
     return PaperNumber(key=key, value=value, fmt=fmt, printed=format(value, fmt), source=f"{SRC}:{lines}")
 
 
-def _numbers(acc: _Acc) -> list[PaperNumber]:
+def _numbers(acc: _RequestCounts) -> list[PaperNumber]:
     """Return the 16 printed numbers of the module, in the order of the golden files."""
     out = []
     for key, vals, fmt, lines in (
@@ -340,11 +345,11 @@ def _numbers(acc: _Acc) -> list[PaperNumber]:
         ),
     ):
         out += [_num(f"{key}_min_pct", min(vals), fmt, lines), _num(f"{key}_max_pct", max(vals), fmt, lines)]
-    q6 = acc.corun
+    corun_counts = acc.corun
     out += [
-        _num("results_lp.coexit_corun_n", q6["n"], "d", "403-417 Q6 n"),
-        _num("results_lp.coexit_corun_n_final", q6["final"], "d", "409-415 Q6 final"),
-        _num("results_lp.coexit_corun_n_final_on_time", q6["final_on"], "d", "409-412 Q6 final_on"),
+        _num("results_lp.coexit_corun_n", corun_counts["n"], "d", "403-417 Q6 n"),
+        _num("results_lp.coexit_corun_n_final", corun_counts["final"], "d", "409-415 Q6 final"),
+        _num("results_lp.coexit_corun_n_final_on_time", corun_counts["final_on"], "d", "409-412 Q6 final_on"),
     ]
     out += [
         _num(
@@ -368,10 +373,10 @@ def run(ctx: BuildContext) -> list[PaperNumber]:
         One PaperNumber per golden key of module "requests".
     """
     model = _model(ctx.root / "data" / "frozen")
-    acc, seen = _Acc(), set()
-    for ref in load.runs(ctx.cfg, ctx.set_name, ctx.root / "data" / "raw"):
+    acc, seen = _RequestCounts(), set()
+    for ref in raw_runs.runs(ctx.cfg, ctx.set_name, ctx.root / "data" / "raw"):
         exits = _exits(ref)
-        for man in load.conditions(ref):
+        for man in raw_runs.conditions(ref):
             if _kept(man, seen):
                 _add(acc, ref, man, exits, model)
     fields = {

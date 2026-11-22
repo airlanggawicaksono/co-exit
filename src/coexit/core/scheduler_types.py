@@ -77,7 +77,7 @@ class TypeInfo:
 
 
 @dataclass(slots=True)
-class LPState:
+class PreemptionState:
     """Limited-preemption state that the dispatcher writes and the policy reads (legacy exits.py:133-135).
 
     paused maps a req_id to its tokens_done; pause_pending holds the req_ids with a pause sent and neither

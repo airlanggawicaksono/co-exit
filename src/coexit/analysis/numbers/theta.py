@@ -5,9 +5,9 @@ legacy quality_sens table (tier B). Every value is computed here from data/raw, 
 configs/analysis.toml. No printed value is typed in this module.
 
 ```
-outputs/derived/main/runs.csv kept runs --load.rows--> per run and family (n, n_t, n_f)
+outputs/derived/main/runs.csv kept runs --raw_runs.rows--> per run and family (n, n_t, n_f)
     --check: Q(1) == 1 - slo_violation_ratio of outputs/derived/main/reps.csv, same n
-    --CoExit vs OTHERS, family all--------------------------> theta_sensitivity.csv (quality_sens.table)
+    --CoExit vs COMPARED_METHODS, family all--------------------------> theta_sensitivity.csv (quality_sens.table)
     --mean paired Q_a(theta) - Q_b(theta) per cell, grid theta_step--> theta* per cell --> min, max --> 13 PaperNumber
 ```
 
@@ -39,12 +39,21 @@ import math
 from collections.abc import Iterable, Sequence
 from typing import Any
 
-from coexit.analysis import load
-from coexit.analysis.load import RunRef
-from coexit.analysis.steps import DERIVED, BuildContext
-from coexit.core.ids import ContractError, parse_type_id
+from coexit.analysis import raw_runs
+from coexit.analysis.build_steps import DERIVED, BuildContext
+from coexit.analysis.raw_runs import RunRef
+from coexit.core.config import (
+    ALL_EARLY,
+    ALL_FINAL,
+    COEXIT,
+    COEXIT_UNRESTRICTED,
+    DEADLINE_GREEDY,
+    EDGESERVING,
+    EDGESERVING_LP,
+)
+from coexit.core.intervals import mean_ci, paired_diff_ci
 from coexit.core.records import PaperNumber
-from coexit.core.stats import mean_ci, paired_diff_ci
+from coexit.core.request_types import ContractError, parse_type_id
 from coexit.shared.files import fmt_repr, read_csv, write_csv_atomic
 
 log = logging.getLogger(__name__)
@@ -52,10 +61,8 @@ log = logging.getLogger(__name__)
 STEP = "numbers_theta"
 OUT_CSV = f"{DERIVED}/theta/theta_sensitivity.csv"
 KEY = "results_rest."
-CX, ES, ES_LP, AE = "coexit", "edgeserving", "edgeserving_lp", "all_early"
-OURS = CX
-OTHERS = (ES, AE, "greedy", "coexit_nogate", "all_final")
-"""Methods of the theta_sensitivity table, compared with OURS in this order (legacy quality_sens.py:43-44)."""
+COMPARED_METHODS = (EDGESERVING, ALL_EARLY, DEADLINE_GREEDY, COEXIT_UNRESTRICTED, ALL_FINAL)
+"""Methods of the theta_sensitivity table, compared with COEXIT in this order (legacy quality_sens.py:43-44)."""
 COLS = (
     "kind", "mix", "arrival", "cv_a", "rho", "method", "other", "rep", "seed", "n", "theta", "value", "ci_lo",
     "ci_hi",
@@ -67,11 +74,11 @@ _QS = "7cd1616 exp2/analyze/quality_sens.py"
 _LP = "idea/exp2_queue_or_run/lp_results/lp_paired.py"
 _A2 = "idea/exp2_queue_or_run/r1/a2_requests.py"
 
-Counts = tuple[int, int, int]
+OnTimeCounts = tuple[int, int, int]
 """(n measured, n on time at the final exit, n on time at the shallow exit) of one run and family."""
-Cell = tuple[str, str, float, float]
+GridCell = tuple[str, str, float, float]
 """(mix, arrival, cv_a, rho)."""
-Runs = dict[tuple[str, Cell, str], dict[tuple[int, int], Counts]]
+Runs = dict[tuple[str, GridCell, str], dict[tuple[int, int], OnTimeCounts]]
 """(method, cell, family) -> {(rep, seed): counts}, the runs in runs.csv order."""
 Row = dict[str, Any]
 
@@ -89,7 +96,7 @@ def theta_grid(step: float) -> tuple[float, ...]:
     return tuple(i / n for i in range(n + 1))
 
 
-def q_score(c: Counts, theta: float) -> float:
+def q_score(c: OnTimeCounts, theta: float) -> float:
     """Return Q(theta) = (n_t + theta n_f) / n of one run (legacy quality_sens.py:72-75)."""
     n, nt, nf = c
     return (nt + theta * nf) / n
@@ -118,7 +125,7 @@ def _exits(ref: RunRef) -> dict[str, tuple[int, int]]:
     return {fam: (c["floor_exit"], c["target_exit"]) for fam, c in plan["families"].items()}
 
 
-def counts(rows: Iterable[Row], exits: dict[str, tuple[int, int]], cid: str) -> dict[str, Counts]:
+def counts(rows: Iterable[Row], exits: dict[str, tuple[int, int]], cid: str) -> dict[str, OnTimeCounts]:
     """Return {family and "all": counts} of the measured rows of one run (legacy quality_sens.py:53-69).
 
     Raises:
@@ -146,7 +153,7 @@ def counts(rows: Iterable[Row], exits: dict[str, tuple[int, int]], cid: str) -> 
     return {k: (n, nt, nf) for k, (n, nt, nf) in acc.items()}
 
 
-def _cell(r: Row) -> Cell:
+def _cell(r: Row) -> GridCell:
     return r["mix"], r["arrival"], float(r["cv_a"]), float(r["rho"])
 
 
@@ -156,7 +163,7 @@ def load_runs(ctx: BuildContext) -> tuple[Runs, int]:
     Raises:
         ContractError: A kept run of an unknown session, or a (method, cell, rep, seed) seen twice.
     """
-    refs = {r.session_id: r for r in load.runs(ctx.cfg, ctx.set_name, ctx.root / "data" / "raw")}
+    refs = {r.session_id: r for r in raw_runs.runs(ctx.cfg, ctx.set_name, ctx.root / "data" / "raw")}
     exits = {sid: _exits(ref) for sid, ref in refs.items()}
     out: Runs = {}
     n_rows = 0
@@ -166,7 +173,7 @@ def load_runs(ctx: BuildContext) -> tuple[Runs, int]:
         if run["session_id"] not in refs:
             raise ContractError(f"{STEP}: runs.csv session {run['session_id']} is not in set {ctx.set_name}")
         sid, cid = run["session_id"], run["condition_id"]
-        rows = list(load.rows(refs[sid], cid))
+        rows = list(raw_runs.rows(refs[sid], cid))
         n_rows += len(rows)
         rk = (int(run["rep"]), int(run["seed"]))
         for fam, c in counts(rows, exits[sid], cid).items():
@@ -177,7 +184,7 @@ def load_runs(ctx: BuildContext) -> tuple[Runs, int]:
     return out, n_rows
 
 
-def check_q1(by: Runs, reps: Iterable[Row]) -> float:
+def max_score_violation_gap(by: Runs, reps: Iterable[Row]) -> float:
     """Return max |Q(1) - (1 - slo_violation_ratio)| over every run and family (legacy quality_sens.py:120-137).
 
     Raises:
@@ -198,7 +205,9 @@ def check_q1(by: Runs, reps: Iterable[Row]) -> float:
 
 
 # ------------------------------------------------------------------------------------------- pairs
-def paired(by: Runs, a: str, b: str, cell: Cell, fam: str, grid: Sequence[float]) -> tuple[int, list[tuple]]:
+def paired(
+    by: Runs, a: str, b: str, cell: GridCell, fam: str, grid: Sequence[float]
+) -> tuple[int, list[tuple]]:
     """Return (pairs, [(mean, lo, hi) of Q_a - Q_b per theta]) over the shared (rep, seed) of one cell.
 
     One pair gives (difference, None, None) (legacy quality_sens.py:167-175); no pair gives (0, []).
@@ -212,7 +221,7 @@ def paired(by: Runs, a: str, b: str, cell: Cell, fam: str, grid: Sequence[float]
     return len(keys), out
 
 
-def _cells(by: Runs, a: str, b: str, fam: str, mix: str | None) -> list[Cell]:
+def _cells(by: Runs, a: str, b: str, fam: str, mix: str | None) -> list[GridCell]:
     """Return the sorted cells where both methods ran (of one mix, or every mix for None)."""
     both = {c for (m, c, f) in by if m == a and f == fam} & {c for (m, c, f) in by if m == b and f == fam}
     return sorted(c for c in both if mix is None or c[0] == mix)
@@ -227,7 +236,7 @@ def theta_stars(by: Runs, a: str, b: str, grid: Sequence[float], fam: str, mix: 
     return [t for t in stars if t is not None]
 
 
-def lower_max(by: Runs, a: str, b: str, mix: str, grid: Sequence[float]) -> float:
+def max_theta_below_zero(by: Runs, a: str, b: str, mix: str, grid: Sequence[float]) -> float:
     """Return the largest grid theta up to which the 95 % CI of mean paired Q_a - Q_b lies below 0 in every cell.
 
     The CI of every grid theta up to the result lies below 0 in every cell of mix (legacy lp_paired.py:96-99:
@@ -248,14 +257,14 @@ def lower_max(by: Runs, a: str, b: str, mix: str, grid: Sequence[float]) -> floa
 
 
 # ------------------------------------------------------------------------------------------- table
-def _row(kind: str, cell: Cell, method: str, **kw: Any) -> Row:
+def _row(kind: str, cell: GridCell, method: str, **kw: Any) -> Row:
     mix, arrival, cv_a, rho = cell
     base = {"kind": kind, "mix": mix, "arrival": arrival, "cv_a": cv_a, "rho": rho, "method": method}
     return {**dict.fromkeys(COLS), **base, **kw}
 
 
 def _method_rows(
-    cell: Cell, method: str, runs: dict[tuple[int, int], Counts], grid: Sequence[float]
+    cell: GridCell, method: str, runs: dict[tuple[int, int], OnTimeCounts], grid: Sequence[float]
 ) -> list[Row]:
     """Return the kind run and kind mean rows of one method in one cell (legacy quality_sens.py:158-164)."""
     out = [
@@ -273,23 +282,23 @@ def _method_rows(
 def table(by: Runs, grid: Sequence[float]) -> list[Row]:
     """Return the theta_sensitivity.csv rows: kinds run, mean, diff and theta_star (legacy quality_sens.py:144-178).
 
-    Only OURS and OTHERS enter the table, family "all".
+    Only COEXIT and COMPARED_METHODS enter the table, family "all".
     """
-    methods = (OURS, *OTHERS)
+    methods = (COEXIT, *COMPARED_METHODS)
     out: list[Row] = []
     for cell in sorted({c for (m, c, f) in by if f == "all" and m in methods}):
         for m in sorted({m for (m, c, f) in by if c == cell and f == "all" and m in methods}):
             out += _method_rows(cell, m, by[(m, cell, "all")], grid)
-        for other in OTHERS:
-            n, diffs = paired(by, OURS, other, cell, "all", grid)
+        for other in COMPARED_METHODS:
+            n, diffs = paired(by, COEXIT, other, cell, "all", grid)
             if not n:
                 continue
             out += [
-                _row("diff", cell, OURS, other=other, n=n, theta=th, value=d[0], ci_lo=d[1], ci_hi=d[2])
+                _row("diff", cell, COEXIT, other=other, n=n, theta=th, value=d[0], ci_lo=d[1], ci_hi=d[2])
                 for th, d in zip(grid, diffs, strict=True)
             ]
             ts = break_even(grid, [d[0] for d in diffs])
-            out.append(_row("theta_star", cell, OURS, other=other, n=n, value="none" if ts is None else ts))
+            out.append(_row("theta_star", cell, COEXIT, other=other, n=n, value="none" if ts is None else ts))
     return out
 
 
@@ -309,24 +318,36 @@ def _min_max(key: str, values: Sequence[float], source: str) -> list[PaperNumber
 
 def numbers(by: Runs, grid: Sequence[float], step: float) -> list[PaperNumber]:
     """Return the 13 theta numbers, in the order of tests/golden/paper_numbers/results_rest.toml."""
-    bert_yolo = [t for fam in ("bert", "yolo") for t in theta_stars(by, CX, ES_LP, grid, fam, "B")]
+    bert_yolo = [
+        t for fam in ("bert", "yolo") for t in theta_stars(by, COEXIT, EDGESERVING_LP, grid, fam, "B")
+    ]
     if not bert_yolo:
-        raise ContractError(f"{STEP}: no BERT or YOLO theta* of {CX} versus {ES_LP} in mix B")
+        raise ContractError(f"{STEP}: no BERT or YOLO theta* of {COEXIT} versus {EDGESERVING_LP} in mix B")
     return [
         _num("theta_min", grid[0], "g", f"{_QS}:42 (THETAS, configs/analysis.toml theta_step)"),
         _num("theta_max", grid[-1], "g", f"{_QS}:42 (THETAS)"),
         _num("theta_grid_step", step, "g", f"{_QS}:42 (THETAS), configs/analysis.toml theta_step"),
-        *_min_max("theta_star_es_b", theta_stars(by, CX, ES, grid, "all", "B"), f"{_QS}:156-178"),
+        *_min_max(
+            "theta_star_es_b", theta_stars(by, COEXIT, EDGESERVING, grid, "all", "B"), f"{_QS}:156-178"
+        ),
         _num(
             "theta_es_lp_lower_max",
-            lower_max(by, CX, ES_LP, "B", grid),
+            max_theta_below_zero(by, COEXIT, EDGESERVING_LP, "B", grid),
             ".2f",
             f"{_LP}:84-102 (on the theta grid)",
         ),
-        *_min_max("theta_star_es_lp_b", theta_stars(by, CX, ES_LP, grid, "all", "B"), f"{_LP}:84-102"),
+        *_min_max(
+            "theta_star_es_lp_b", theta_stars(by, COEXIT, EDGESERVING_LP, grid, "all", "B"), f"{_LP}:84-102"
+        ),
         _num("theta_quality_es_lp_bert_yolo", min(bert_yolo), ".2f", f"{_A2}:500-520 (theta_pair), :646-681"),
-        *_min_max("theta_star_ae_coexit", theta_stars(by, CX, AE, grid, "all", None), f"{_QS}:156-178"),
-        *_min_max("theta_star_ae_es_lp", theta_stars(by, ES_LP, AE, grid, "all", None), f"{_LP}:84-107"),
+        *_min_max(
+            "theta_star_ae_coexit", theta_stars(by, COEXIT, ALL_EARLY, grid, "all", None), f"{_QS}:156-178"
+        ),
+        *_min_max(
+            "theta_star_ae_es_lp",
+            theta_stars(by, EDGESERVING_LP, ALL_EARLY, grid, "all", None),
+            f"{_LP}:84-107",
+        ),
     ]
 
 
@@ -341,7 +362,7 @@ def run(ctx: BuildContext) -> list[PaperNumber]:
     """
     grid = theta_grid(ctx.cfg.theta_step)
     by, n_rows = load_runs(ctx)
-    worst = check_q1(by, read_csv(ctx.root / DERIVED / ctx.set_name / "reps.csv"))
+    worst = max_score_violation_gap(by, read_csv(ctx.root / DERIVED / ctx.set_name / "reps.csv"))
     rows = table(by, grid)
     write_csv_atomic(ctx.root / OUT_CSV, COLS, rows, fmt_repr)
     out = numbers(by, grid, ctx.cfg.theta_step)

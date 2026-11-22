@@ -19,11 +19,11 @@ from collections.abc import Mapping, Sequence
 
 import numpy as np
 
-from coexit.core.ids import ContractError
 from coexit.core.records import SlowdownFile
+from coexit.core.request_types import ContractError
 
 
-class M1:
+class LinearSlowdownModel:
     """M1: one interference slope beta per (family, GPU level)."""
 
     def __init__(
@@ -40,7 +40,7 @@ class M1:
         self._default = float(np.mean(list(self.beta.values()))) if self.beta else 0.0
 
     @classmethod
-    def from_file(cls, sd: SlowdownFile) -> M1:
+    def from_file(cls, sd: SlowdownFile) -> LinearSlowdownModel:
         """Build M1 from a slowdown file (params.beta keyed "<family>|<level>").
 
         Raises:

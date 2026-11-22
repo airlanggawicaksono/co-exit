@@ -37,8 +37,8 @@ from pydantic import Field, NonNegativeFloat, NonNegativeInt, PositiveFloat, mod
 
 from coexit.board.families import check_exits, check_index, check_inputs
 from coexit.board.families.base import LoadConfig
-from coexit.core.config import Family, Frozen, validate
-from coexit.core.ids import default_checkpoints, depth
+from coexit.core.config import Family, FrozenModel, validate
+from coexit.core.request_types import backbone_depth, default_checkpoints
 
 # Fake memory model of the legacy fake adapter (fake_adapter.py:23-31), in MiB.
 BASE_RESERVED_MB = 1e3
@@ -49,7 +49,7 @@ ACT_BASE_MB = 2.0
 ACT_PER_DEPTH_MB = 0.5
 
 
-class FakeType(Frozen):
+class FakeType(FrozenModel):
     """Durations of one fake type."""
 
     seg_ms: Annotated[tuple[PositiveFloat, ...], Field(min_length=1)]
@@ -58,7 +58,7 @@ class FakeType(Frozen):
     """Cost of finish(reached), in ms."""
 
 
-class FakeSpec(Frozen):
+class FakeSpec(FrozenModel):
     """A fake adapter spec (legacy exp2.fake_spec/1, contracts.py:2258-2278)."""
 
     schema_: Literal["coexit.fake_spec/1"] = Field("coexit.fake_spec/1", alias="schema")
@@ -182,7 +182,9 @@ class FakeAdapter:
         if exit not in self._first_done:
             self._first_done.add(exit)
             self._wait_ms(self.spec.first_infer_s * 1e3)
-        self._peak_act = max(self._peak_act, ACT_BASE_MB + ACT_PER_DEPTH_MB * depth(self.family, exit))
+        self._peak_act = max(
+            self._peak_act, ACT_BASE_MB + ACT_PER_DEPTH_MB * backbone_depth(self.family, exit)
+        )
         return FakeState(exit, default_checkpoints(self.family, exit))
 
     def advance(self, state: FakeState, ckpt: int) -> None:

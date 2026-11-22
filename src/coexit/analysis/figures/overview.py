@@ -24,7 +24,7 @@ Numbers drawn (script docstring :14-27):
 | f | configs/defaults.toml [experiment_defaults.open] gpu_mhz |
 | beta_m | data/frozen/slowdown.json params.beta["<fam>|<f>"] |
 | c_hat of a pair | sum over the pair of 1 / (1 + beta_m) |
-| allowed | c_hat >= 1 + delta, the CoExit gate (core/exits.py:197-202) |
+| allowed | c_hat >= 1 + delta, the CoExit gate (core/policies.py:197-202) |
 | delta | methods.coexit.cap_margin |
 | D_m and d_r | families.<fam>.deadline_s |
 | shallow, final | data/frozen/types.json.gz P95 solo latency at f of bert floor_exit, target_exit |
@@ -50,18 +50,17 @@ from matplotlib.figure import Figure
 from matplotlib.patches import Circle, FancyArrowPatch, FancyBboxPatch, Rectangle
 from matplotlib.text import Text
 
+from coexit.analysis.build_steps import BuildContext, StepResult
 from coexit.analysis.figures.style import FAMILY_COLOR, FAMILY_NAME, METHOD_NAME, apply_style, save
-from coexit.analysis.steps import BuildContext, StepResult
-from coexit.core.config import CoExitRule, FamilyConfig, validate
-from coexit.core.ids import ContractError, type_id
+from coexit.core.config import COEXIT, COEXIT_LP, CoExitRule, FamilyConfig, validate
 from coexit.core.records import SlowdownFile, TypeTable
+from coexit.core.request_types import ContractError, type_id
 
 NAME = "fig_coexit_overview"
 HEADER = ("part", "item", "value")
 DEFAULTS = "configs/defaults.toml"
 FROZEN_SLOWDOWN = "data/frozen/slowdown.json"
 FROZEN_TYPES = "data/frozen/types.json.gz"
-GATED_METHOD, LP_METHOD = "coexit", "coexit_lp"
 R_FAMILY, A_FAMILY = "bert", "llama"  # :19 the queue head r is BERT, the run set A holds one LLaMA request
 PAIRS = (("bert", "yolo"), ("bert", "llama"), ("yolo", "llama"))  # :213 the pairs of panel (b)
 # Candidate decisions (label, mode, exit of r) in the tie order "deeper exit first" (:252-262, :321-322).
@@ -72,7 +71,7 @@ DECISIONS = (
     ("co-run shallow", "corun", "floor"),
     ("wait", "wait", None),
 )
-EXPECTED_SELECTION = {GATED_METHOD: "co-run shallow", LP_METHOD: "pause + final"}  # :27, as panel (d) draws
+EXPECTED_SELECTION = {COEXIT: "co-run shallow", COEXIT_LP: "pause + final"}  # :27, as panel (d) draws
 T_TOK_MS = 12.0  # :22-23, :250 assumed next preemption point of LLaMA after T
 LLAMA_LEFT_MS = 850.0  # :24 assumed LLaMA solo work left under wait
 
@@ -117,7 +116,7 @@ LH, RH, LOFF, ROFF = 0.05, 0.068, 0.04, -0.03  # :264 LLaMA and r lane heights a
 
 
 @dataclass(frozen=True)
-class Decision:
+class CandidateDecision:
     """One candidate decision of panel (c): its predicted finish of r and its deadline misses."""
 
     label: str
@@ -142,7 +141,7 @@ class Overview:
     """P95 solo latency at f of the floor and target type of r, keyed by type id."""
     throughput: dict[tuple[str, str], float]
     allowed: dict[tuple[str, str], bool]
-    decisions: tuple[Decision, ...]
+    decisions: tuple[CandidateDecision, ...]
     selected: dict[str, str]
     """Method -> label of the selected decision."""
 
@@ -153,8 +152,8 @@ def _defaults(root: Path) -> tuple[int, float, dict[str, FamilyConfig]]:
     with (root / DEFAULTS).open("rb") as fh:
         raw = tomllib.load(fh)
     fams = {n: validate(FamilyConfig, d, f"{DEFAULTS} families.{n}") for n, d in raw["families"].items()}
-    gate = validate(CoExitRule, raw["methods"][GATED_METHOD], f"{DEFAULTS} methods.{GATED_METHOD}")
-    return int(raw["experiment_defaults"]["open"]["gpu_mhz"]), gate.cap_margin, fams
+    gate = validate(CoExitRule, raw["methods"][COEXIT], f"{DEFAULTS} methods.{COEXIT}")
+    return int(raw["experiment_defaults"]["open"]["gpu_mhz"]), gate.margin_delta, fams
 
 
 def _frozen(root: Path, f_mhz: int) -> tuple[dict[str, float], dict[str, float]]:
@@ -166,7 +165,7 @@ def _frozen(root: Path, f_mhz: int) -> tuple[dict[str, float], dict[str, float]]
     return beta, {t.type_id: t.tau_s[f_mhz].p95 for t in types.types if f_mhz in t.tau_s}
 
 
-def decisions(tau_ms: Mapping[str, float], s_r: float, dr_ms: float) -> tuple[Decision, ...]:
+def decisions(tau_ms: Mapping[str, float], s_r: float, dr_ms: float) -> tuple[CandidateDecision, ...]:
     """Predict the finish of r and the deadline misses of each candidate decision (script docstring :19-26).
 
     Args:
@@ -187,11 +186,11 @@ def decisions(tau_ms: Mapping[str, float], s_r: float, dr_ms: float) -> tuple[De
         else:
             finish = LLAMA_LEFT_MS + tau_ms["floor"]
         miss = int(finish > dr_ms)
-        out.append(Decision(label, mode, finish, miss, not (mode == "corun" and miss)))
+        out.append(CandidateDecision(label, mode, finish, miss, not (mode == "corun" and miss)))
     return tuple(out)
 
 
-def select(decs: Sequence[Decision], pause: bool) -> str:
+def select(decs: Sequence[CandidateDecision], pause: bool) -> str:
     """Return the label of the decision in O_r with the fewest misses; ties go to the earlier (deeper) one.
 
     Args:
@@ -211,10 +210,10 @@ def overview_numbers(root: Path) -> Overview:
     f_mhz, delta, fams = _defaults(root)
     beta, p95 = _frozen(root, f_mhz)
     r_cfg = fams[R_FAMILY]
-    ids = {"floor": type_id(R_FAMILY, r_cfg.floor_exit), "target": type_id(R_FAMILY, r_cfg.target_exit)}
+    ids = {"floor": type_id(R_FAMILY, r_cfg.shallow_exit), "target": type_id(R_FAMILY, r_cfg.final_exit)}
     thr = {pair: sum(1.0 / (1.0 + beta[m]) for m in pair) for pair in PAIRS}
     decs = decisions({k: p95[t] * 1e3 for k, t in ids.items()}, 1.0 + beta[R_FAMILY], r_cfg.deadline_s * 1e3)
-    selected = {GATED_METHOD: select(decs, pause=False), LP_METHOD: select(decs, pause=True)}
+    selected = {COEXIT: select(decs, pause=False), COEXIT_LP: select(decs, pause=True)}
     if selected != EXPECTED_SELECTION:
         raise ContractError(f"{NAME}: selections {selected} differ from the drawn {EXPECTED_SELECTION}")
     return Overview(
@@ -235,7 +234,7 @@ def figdata(ov: Overview) -> list[dict[str, object]]:
     rows: list[dict[str, object]] = [{"part": "gpu_mhz", "item": "open", "value": ov.f_mhz}]
     rows += [{"part": "beta", "item": fam, "value": ov.beta[fam]} for fam in ROW_Y]
     rows += [{"part": "deadline_s", "item": fam, "value": ov.deadline_s[fam]} for fam in ROW_Y]
-    rows.append({"part": "margin", "item": GATED_METHOD, "value": ov.delta})
+    rows.append({"part": "margin", "item": COEXIT, "value": ov.delta})
     for pair in PAIRS:
         item = "+".join(pair)
         rows.append({"part": "throughput", "item": item, "value": ov.throughput[pair]})
@@ -339,7 +338,7 @@ def _panel(ax: Axes, xywh: tuple[float, float, float, float], fc: str = PANEL_BG
     _box(ax, xywh, r=0.05, fc=fc, ec=PANEL_EDGE, lw=0.7, zorder=0)
 
 
-def _tx(ms: float) -> float:
+def _time_to_x(ms: float) -> float:
     """Return the x in inches of a time in ms after T on the time axis of panel (c) (:246-247)."""
     return TX0 + (TX1 - TX0) * ms / TMAX_MS
 
@@ -459,7 +458,7 @@ def _panel_c(ax: Axes, ov: Overview) -> None:
     _legend(ax)
 
 
-def _segments(d: Decision) -> tuple[list[tuple[float, float, str]], list[tuple[float, float, str]]]:
+def _segments(d: CandidateDecision) -> tuple[list[tuple[float, float, str]], list[tuple[float, float, str]]]:
     """Return the (start ms, end ms, kind) segments of the LLaMA lane and the r lane (:252-262)."""
     end = min(d.finish_ms, TMAX_MS)
     if d.mode == "pause":
@@ -470,11 +469,11 @@ def _segments(d: Decision) -> tuple[list[tuple[float, float, str]], list[tuple[f
     return [(0.0, TMAX_MS, "solo")], []
 
 
-def _seg(ax: Axes, seg: tuple[float, float, str], lane: tuple[float, float], fam: str) -> None:
+def _draw_segment(ax: Axes, seg: tuple[float, float, str], lane: tuple[float, float], fam: str) -> None:
     """Draw one lane segment: solo full colour, co-run tinted, paused hatched (:267-274)."""
     a, b, kind = seg
     yc, h = lane
-    xywh = (_tx(a), yc - h / 2, _tx(b) - _tx(a), h)
+    xywh = (_time_to_x(a), yc - h / 2, _time_to_x(b) - _time_to_x(a), h)
     if kind == "solo":
         _rect(ax, xywh, COL[fam])
     elif kind == "corun":
@@ -483,7 +482,7 @@ def _seg(ax: Axes, seg: tuple[float, float, str], lane: tuple[float, float], fam
         _rect(ax, xywh, "white", ec=COL[fam], lw=0.5, hatch=HATCH)
 
 
-def _note(d: Decision) -> str | None:
+def _note(d: CandidateDecision) -> str | None:
     """Return the italic note in the r lane of a decision that misses, else None (:256, :261)."""
     if d.mode == "corun" and d.misses:
         return r"$r$ misses $d_r$: not in $\mathcal{O}_r$"
@@ -492,7 +491,7 @@ def _note(d: Decision) -> str | None:
     return None
 
 
-def _decision_row(ax: Axes, d: Decision, yc: float) -> None:
+def _decision_row(ax: Axes, d: CandidateDecision, yc: float) -> None:
     """Draw one decision: label box, LLaMA and r lanes, note, misses and check or cross (:277-289)."""
     lp = d.mode == "pause"
     style = {"ec": INK, "lw": 0.7, "ls": LP_DASH} if lp else {"ec": MID, "lw": 0.5, "ls": "-"}
@@ -500,12 +499,14 @@ def _decision_row(ax: Axes, d: Decision, yc: float) -> None:
     _text(ax, OX0 + 0.05, yc - 0.003, d.label, size=7.5, color=INK if d.in_o else GREY)
     lsegs, rsegs = _segments(d)
     for s in lsegs:
-        _seg(ax, s, (yc + LOFF, LH), A_FAMILY)
+        _draw_segment(ax, s, (yc + LOFF, LH), A_FAMILY)
     for s in rsegs:
-        _seg(ax, s, (yc + ROFF, RH), R_FAMILY)
+        _draw_segment(ax, s, (yc + ROFF, RH), R_FAMILY)
     note = _note(d)
     if note:
-        _text(ax, _tx(3), yc + ROFF - 0.003, note, color=INK if rsegs else GREY, style="italic", zorder=6)
+        _text(
+            ax, _time_to_x(3), yc + ROFF - 0.003, note, color=INK if rsegs else GREY, style="italic", zorder=6
+        )
     c = INK if d.in_o else MID
     _text(ax, LX + 0.16, yc, str(d.misses), size=7.5, ha="center", color=c)
     (_cross if d.misses else _check)(ax, LX + 0.33, yc, color=c)
@@ -514,12 +515,14 @@ def _decision_row(ax: Axes, d: Decision, yc: float) -> None:
 def _time_axis(ax: Axes, dr_ms: float) -> None:
     """Draw the deadline d_r of r and the time axis of panel (c) (:290-297)."""
     ya = ROW_C_Y[-1] - 0.095
-    ax.plot([_tx(dr_ms)] * 2, [ya, ROW_C_Y[0] + 0.075], color=INK, lw=0.7, ls=(0, (2.5, 1.5)), zorder=5)
-    ax.plot([_tx(0), _tx(TMAX_MS)], [ya, ya], color=INK, lw=0.6, zorder=4)
+    ax.plot(
+        [_time_to_x(dr_ms)] * 2, [ya, ROW_C_Y[0] + 0.075], color=INK, lw=0.7, ls=(0, (2.5, 1.5)), zorder=5
+    )
+    ax.plot([_time_to_x(0), _time_to_x(TMAX_MS)], [ya, ya], color=INK, lw=0.6, zorder=4)
     for ms, lab in ((0.0, "0"), (50.0, "50"), (dr_ms, r"$d_r$"), (150.0, "150")):  # :294 ticks
-        ax.plot([_tx(ms)] * 2, [ya, ya - 0.03], color=INK, lw=0.6, zorder=4)
-        _text(ax, _tx(ms), ya - 0.075, lab, ha="center")
-    _text(ax, _tx(TMAX_MS) + 0.05, ya - 0.075, r"time after $T$ (ms)")
+        ax.plot([_time_to_x(ms)] * 2, [ya, ya - 0.03], color=INK, lw=0.6, zorder=4)
+        _text(ax, _time_to_x(ms), ya - 0.075, lab, ha="center")
+    _text(ax, _time_to_x(TMAX_MS) + 0.05, ya - 0.075, r"time after $T$ (ms)")
 
 
 def _legend_key(ax: Axes, x: float, ly: float, kind: str, fam: str) -> None:
@@ -543,7 +546,7 @@ def _legend(ax: Axes) -> None:
         ("solo", R_FAMILY, r"$r$"),
         ("corun", "", "co-running"),
         ("paused", A_FAMILY, "paused"),
-        ("lp", "", f"{METHOD_NAME[LP_METHOD]} only"),
+        ("lp", "", f"{METHOD_NAME[COEXIT_LP]} only"),
     )
     x = C_X0 + 0.10
     for kind, fam, lab in items:

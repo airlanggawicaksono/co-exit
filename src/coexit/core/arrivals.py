@@ -4,7 +4,7 @@ Ported without change from the legacy build 7cd1616: exp2/arrivals.py:16-70 (sch
 (with_family_deadlines, rate_for_load) and serve/dispatcher.py:544-545 (absolute times).
 
     schedule(workload, n, seed)          -> [Arrival]     times relative to the condition start t0
-    deadlines(families, arrivals, t0_ns) -> [QueuedReq]   absolute times, deadline = arrival + family deadline
+    queued_requests(families, arrivals, t0_ns) -> [QueuedReq]   absolute times, deadline = arrival + family deadline
     rate_for_load(rho, workload, types)  -> rate_per_s    rho / sum_j p_j tau_j(f_max).mean
 
 Draw order from one PCG64(seed) generator: n inter-arrival gaps first, then n independent type indices.
@@ -24,9 +24,9 @@ from typing import Any
 
 import numpy as np
 
-from coexit.core.hot import QueuedReq
-from coexit.core.ids import ContractError, parse_type_id
 from coexit.core.records import TypeTable, Workload
+from coexit.core.request_types import ContractError, parse_type_id
+from coexit.core.scheduler_types import QueuedReq
 
 _NS = 1e9
 
@@ -71,7 +71,9 @@ def schedule(workload: Workload, n: int, seed: int) -> list[Arrival]:
     ]
 
 
-def deadlines(families: Mapping[str, float], arrivals: Sequence[Arrival], t0_ns: int) -> list[QueuedReq]:
+def queued_requests(
+    families: Mapping[str, float], arrivals: Sequence[Arrival], t0_ns: int
+) -> list[QueuedReq]:
     """Return the queued requests of a schedule with absolute times and family deadlines.
 
     t_arrival_ns = t0_ns + the schedule time; t_deadline_ns = t_arrival_ns + round(families[family] * 1e9).
@@ -89,7 +91,7 @@ def deadlines(families: Mapping[str, float], arrivals: Sequence[Arrival], t0_ns:
     for a in arrivals:
         fam = parse_type_id(a.type_id)[0]
         if fam not in d_ns:
-            raise ContractError(f"deadlines: no deadline for family {fam!r} (have {sorted(d_ns)})")
+            raise ContractError(f"queued_requests: no deadline for family {fam!r} (have {sorted(d_ns)})")
         t = t0_ns + a.t_arrival_ns
         out.append(QueuedReq(a.req_id, a.type_id, fam, t, t + d_ns[fam]))
     return out

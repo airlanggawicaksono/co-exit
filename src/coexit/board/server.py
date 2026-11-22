@@ -14,7 +14,7 @@ Start-up, in this order (legacy exp2/serve/server.py of build 7cd1616, K5/K6/K7)
 | 5 | Bind, write DIR/server_F.port, accept ONE connection, send ``ready`` |
 | 6 | Single-threaded loop: run -> done, ping -> pong, stop or EOF -> exit 0; a stale pause/resume (llama) is ignored |
 
-Truncation (K7), one definition in coexit.core.ids. For a ``run``: begin; for each checkpoint: advance,
+Truncation (K7), one definition in coexit.core.request_types. For a ``run``: begin; for each checkpoint: advance,
 adapter.sync(), read the clock, stop after the first checkpoint that finished later than the deadline (its segment
 still ran on the GPU); ids.truncation_outcome() turns the times into (reached, outcome); finish(state, reached) runs
 the head AFTER the decision. The head is measured into t_end_ns but never charged to the deadline. miss ->
@@ -51,11 +51,12 @@ from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any
 
-from coexit.board import families, wire
+from coexit.board import families, protocol
 from coexit.board.families.base import FamilyAdapter, LoadConfig
 from coexit.board.families.fake import FakeAdapter
 from coexit.core.config import BoardLocal, validate
-from coexit.core.ids import (
+from coexit.core.records import Plan
+from coexit.core.request_types import (
     FAMILIES,
     completion,
     default_checkpoints,
@@ -63,7 +64,6 @@ from coexit.core.ids import (
     truncation_outcome,
     type_id,
 )
-from coexit.core.records import Plan
 from coexit.shared.logs import ROOT_LOGGER, TextFormatter
 
 log = logging.getLogger("coexit.board.server")  # not __name__: under `python -m` that is "__main__"
@@ -73,7 +73,7 @@ CV_MAX = 0.05  # stop warming once their coefficient of variation is below this 
 WARMUP_MAX_FACTOR = 5  # cap: at most WARMUP_MAX_FACTOR * min_iters inferences per exit (legacy server.py:48)
 
 
-def cv(samples: Sequence[float]) -> float:
+def coefficient_of_variation(samples: Sequence[float]) -> float:
     """Return the sample stdev / mean of samples; 0.0 when undefined (fewer than 2 samples, or a mean <= 0)."""
     if len(samples) < 2:
         return 0.0
@@ -112,7 +112,7 @@ def versions_info(compile_state: str) -> dict[str, str | None]:
     }
 
 
-class _Exit(Exception):  # noqa: N818  the brief keeps the legacy name; it is a control signal, not an error
+class _StopWhilePaused(Exception):  # noqa: N818  it is a control signal, not an error
     """stop, or the dispatcher gone, while a request is paused: serve() returns reason, the request ends there."""
 
     def __init__(self, reason: str) -> None:
@@ -151,7 +151,7 @@ class ExitServer:
 
     # ------------------------------------------------------------------------------------------ start-up
     def load(self, cfg: LoadConfig) -> float:
-        """Load the adapter and its inputs, then check its checkpoints against coexit.core.ids.
+        """Load the adapter and its inputs, then check its checkpoints against coexit.core.request_types.
 
         Args:
             cfg: What adapter.load reads; make_inputs uses cfg.session.input_seed and cfg.session.preprocess.
@@ -197,14 +197,14 @@ class ExitServer:
             self.adapter.reset_peak()
             base = self.adapter.mem_stats()["torch_peak_alloc_mb"]
             while len(durs) < cap:
-                if len(durs) >= min_iters and cv(durs[-CV_WINDOW:]) < CV_MAX:
+                if len(durs) >= min_iters and coefficient_of_variation(durs[-CV_WINDOW:]) < CV_MAX:
                     break
                 self._timed_inference(e, len(durs) % self.n_inputs, durs)
             peak = self.adapter.mem_stats()["torch_peak_alloc_mb"]
             key = str(e)
             out["first_infer_s"][key] = durs[0]
             out["n_warm"][key] = len(durs)
-            out["cv_last5"][key] = cv(durs[-CV_WINDOW:])
+            out["cv_last5"][key] = coefficient_of_variation(durs[-CV_WINDOW:])
             out["act_mb"][key] = max(0.0, peak - base)
         return out
 
@@ -216,7 +216,7 @@ class ExitServer:
     def ready_message(
         self, *, load_s: float, warm: dict[str, Any], compile_state: str, cache_files: int, input_source: str
     ) -> dict[str, Any]:
-        """Return the K5 ``ready`` message, checked with wire.check(wire.ReadyMsg, ...) before it can be sent."""
+        """Return the K5 ``ready`` message, checked with protocol.validate_message(protocol.ReadyMsg, ...) before it can be sent."""
         mem = self.adapter.mem_stats()
         msg = {
             "op": "ready",
@@ -229,22 +229,27 @@ class ExitServer:
             "mem": {"torch_reserved_mb": mem["torch_reserved_mb"], "rss_mb": mem["rss_mb"]},
             "t_ready_ns": self._clock(),
         }
-        return wire.check(wire.ReadyMsg, msg)
+        return protocol.validate_message(protocol.ReadyMsg, msg)
 
     # ------------------------------------------------------------------------------------------ one request (K7)
     def _execute(
-        self, exit: int, input_idx: int, deadline_ns: int | None, rec: dict[str, Any], req: dict | None = None
+        self,
+        exit: int,
+        input_idx: int,
+        deadline_ns: int | None,
+        trace: dict[str, Any],
+        req: dict | None = None,
     ) -> tuple[int | None, str]:
-        """Run one request. Fills rec["t_start"], rec["ckpt"], rec["pauses"] as it goes (a failure keeps the trace).
+        """Run one request. Fills trace["t_start"], trace["ckpt"], trace["pauses"] as it goes (a failure keeps the trace).
 
         Returns (reached, outcome). The head for reached runs here, after the decision; t_end is set last.
         req (the run message) lets a llama request served by serve() read messages at its token boundaries.
         """
         adapter, ckpts = self.adapter, self._ckpts[exit]
-        rec["ckpt"] = pairs = []
-        rec["pauses"] = pauses = []
+        trace["ckpt"] = pairs = []
+        trace["pauses"] = pauses = []
         poll = req is not None and self.family == "llama" and self._conn is not None
-        rec["t_start"] = self._clock()
+        trace["t_start"] = self._clock()
         state = adapter.begin(input_idx, exit)
         t_ckpt = []
         for c in ckpts:
@@ -256,55 +261,55 @@ class ExitServer:
             if deadline_ns is not None and t > deadline_ns:
                 break  # this segment overran: it ran, nothing after it does
             if poll and c != ckpts[-1]:
-                p = self._token_boundary(req, c)
+                p = self._poll_at_preemption_point(req, c)
                 if p is not None:
                     pauses.append(p)
         reached, outcome = truncation_outcome(ckpts, t_ckpt, deadline_ns)
         adapter.finish(state, reached)
-        rec["t_end"] = self._clock()
+        trace["t_end"] = self._clock()
         return reached, outcome
 
-    def _token_boundary(self, req: dict[str, Any], k: int) -> list[int] | None:
+    def _poll_at_preemption_point(self, req: dict[str, Any], k: int) -> list[int] | None:
         """Read every message already waiting after on-time, non-last llama token k (limited preemption).
 
         ping -> pong now. A pause for this request -> ``paused``, then block until its resume and return
         [k, t_pause_ns, t_resume_ns]. A duplicate pause, or a pause/resume for another req_id, is stale: ignored.
         run, stop, unknown ops and unreadable messages wait in self._backlog, in order, for serve() after the
-        request. stop, or the dispatcher gone, while paused -> _Exit. Returns None when the request did not pause.
+        request. stop, or the dispatcher gone, while paused -> _StopWhilePaused. Returns None when the request did not pause.
         """
         conn, t_pause = self._conn, None
         while True:
             try:
                 if t_pause is None and not conn.poll(0):
                     return None
-                msg = wire.recv(conn)
+                msg = protocol.recv(conn)
             except (EOFError, OSError) as e:
                 if t_pause is not None:
-                    raise _Exit("disconnect") from e
+                    raise _StopWhilePaused("disconnect") from e
                 self._backlog.append(e)  # serve() sees the dispatcher gone after the request
                 return None
             except Exception as e:  # noqa: BLE001  unparseable: serve() raises it after the request
                 self._backlog.append(e)
                 continue
-            t_pause, resumed = self._at_boundary(msg, req, k, t_pause)
+            t_pause, resumed = self._handle_message_at_preemption_point(msg, req, k, t_pause)
             if resumed is not None:
                 return resumed
 
-    def _at_boundary(
+    def _handle_message_at_preemption_point(
         self, msg: dict[str, Any], req: dict[str, Any], k: int, t_pause: int | None
     ) -> tuple[int | None, list[int] | None]:
         """Act on one message read at token k; return (t_pause, [k, t_pause, t_resume] once resumed, else None)."""
-        op, mine = msg.get("op"), msg.get("req_id") == req["req_id"]
+        op, is_this_request = msg.get("op"), msg.get("req_id") == req["req_id"]
         if op == "ping":
             self._reply(self._conn, {"op": "pong", "t_ns": self._clock()})
-        elif op == "pause" and mine and t_pause is None:
+        elif op == "pause" and is_this_request and t_pause is None:
             t_pause = self._clock()
             paused = {"op": "paused", "req_id": req["req_id"], "type_id": req["type_id"], "tokens_done": k}
             self._reply(self._conn, {**paused, "t_pause_ns": t_pause})
-        elif op == "resume" and mine and t_pause is not None:
+        elif op == "resume" and is_this_request and t_pause is not None:
             return t_pause, [k, t_pause, self._clock()]
         elif op == "stop" and t_pause is not None:
-            raise _Exit("stop")
+            raise _StopWhilePaused("stop")
         elif op not in ("pause", "resume"):  # run, stop, unknown op: kept for after the request
             self._backlog.append(msg)
         return t_pause, None
@@ -312,9 +317,9 @@ class ExitServer:
     @staticmethod
     def _reply(conn: Any, msg: dict[str, Any]) -> None:
         try:
-            wire.send(conn, msg)
+            protocol.send(conn, msg)
         except OSError as e:
-            raise _Exit("disconnect") from e
+            raise _StopWhilePaused("disconnect") from e
 
     def _check_run(self, msg: dict[str, Any], done: dict[str, Any]) -> tuple[str, int]:
         """Return (family, exit) of a servable run; ValueError (ContractError) when it cannot be served.
@@ -323,7 +328,7 @@ class ExitServer:
         """
         family, exit = parse_type_id(msg.get("type_id"))
         done["target"] = default_checkpoints(family, exit)[-1]
-        wire.check(wire.RunMsg, msg)
+        protocol.validate_message(protocol.RunMsg, msg)
         if family != self.family:
             raise ValueError(f"family {family!r} is not this server's family {self.family!r}")
         if exit not in self._ckpts:
@@ -338,39 +343,39 @@ class ExitServer:
         Never raises for a bad request or a failing adapter: outcome "error", err "<ExcType>: <msg>".
 
         Raises:
-            _Exit: stop, or the dispatcher gone, while the (llama) request was paused.
+            _StopWhilePaused: stop, or the dispatcher gone, while the (llama) request was paused.
         """
         done: dict[str, Any] = {
             "op": "done", "req_id": msg.get("req_id"), "type_id": msg.get("type_id"), "t_recv_ns": self._clock(),
             "t_start_ns": None, "t_end_ns": None, "reached": None, "target": None, "completion": 0.0,
             "outcome": "error", "ckpt": [], "tokens_done": None, "err": None,
         }  # fmt: skip
-        rec: dict[str, Any] = {}
+        trace: dict[str, Any] = {}
         try:
             family, exit = self._check_run(msg, done)
-            reached, outcome = self._execute(exit, msg["input_idx"], msg["deadline_ns"], rec, msg)
-        except _Exit:
+            reached, outcome = self._execute(exit, msg["input_idx"], msg["deadline_ns"], trace, msg)
+        except _StopWhilePaused:
             raise  # stop or EOF while paused: serve() returns
         except Exception as e:  # noqa: BLE001  reported to the dispatcher as outcome "error", the loop goes on
             err = f"{type(e).__name__}: {e}"
             log.warning("request_failed", extra={"fields": {"req_id": msg.get("req_id"), "err": err}})
-            started = rec.get("t_start")
+            started = trace.get("t_start")
             t_end = None if started is None else self._clock()
-            done.update(t_start_ns=started, t_end_ns=t_end, ckpt=rec.get("ckpt", []), err=err)
+            done.update(t_start_ns=started, t_end_ns=t_end, ckpt=trace.get("ckpt", []), err=err)
         else:
             done.update(
-                t_start_ns=rec["t_start"], t_end_ns=rec["t_end"], reached=reached, outcome=outcome,
-                completion=completion(family, exit, reached), ckpt=rec["ckpt"],
+                t_start_ns=trace["t_start"], t_end_ns=trace["t_end"], reached=reached, outcome=outcome,
+                completion=completion(family, exit, reached), ckpt=trace["ckpt"],
                 tokens_done=reached if family == "llama" else None,
             )  # fmt: skip
-        if rec.get("pauses"):
-            done["pauses"] = rec["pauses"]
+        if trace.get("pauses"):
+            done["pauses"] = trace["pauses"]
         return done
 
     # ------------------------------------------------------------------------------------------ loop
     def _next_msg(self, conn: Any) -> dict[str, Any]:
         """Return what a llama request read at its token boundaries first, in order, then the next message."""
-        msg = self._backlog.popleft() if self._backlog else wire.recv(conn)
+        msg = self._backlog.popleft() if self._backlog else protocol.recv(conn)
         if isinstance(msg, Exception):
             raise msg  # a read that failed at a token boundary
         return msg
@@ -404,7 +409,7 @@ class ExitServer:
             elif op == "run":
                 try:
                     reply = self.handle_run(msg)
-                except _Exit as e:  # stop is logged by server_stopped; only a lost dispatcher is a warning
+                except _StopWhilePaused as e:  # stop is logged by server_stopped; a lost dispatcher warns
                     if e.reason == "disconnect":
                         fields = {"req_id": msg.get("req_id"), "while": "paused"}
                         log.warning("dispatcher_gone", extra={"fields": fields})
@@ -412,7 +417,7 @@ class ExitServer:
             else:
                 raise ValueError(f"unknown op {op!r} in message {msg!r}")
             try:
-                wire.send(conn, reply)
+                protocol.send(conn, reply)
             except OSError as e:
                 log.warning(
                     "dispatcher_gone", extra={"fields": {"error": type(e).__name__, "while": "reply"}}
@@ -490,12 +495,12 @@ def _fake_adapter(spec_path: str, family: str, plan: Plan) -> tuple[FamilyAdapte
 
 def _publish_and_serve(srv: ExitServer, ready: dict[str, Any], out_dir: Path) -> str:
     """Listen, write the port file, accept ONE dispatcher, send ready and serve; return the serve() reason."""
-    listener = wire.listen()
+    listener = protocol.listen()
     try:
-        wire.write_port_file(out_dir / f"server_{srv.family}.port", wire.listener_port(listener))
+        protocol.write_port_file(out_dir / f"server_{srv.family}.port", protocol.listener_port(listener))
         conn = listener.accept()
         try:
-            wire.send(conn, ready)
+            protocol.send(conn, ready)
             log.info("server_ready", extra={"fields": {"family": srv.family, "exits": list(srv.exits)}})
             return srv.serve(conn)
         finally:

@@ -35,10 +35,10 @@ import numpy as np
 
 from coexit.core.arrivals import rate_for_load
 from coexit.core.config import CellConfig, Experiment, OpenExperiment, ProfileExperiment, SessionConfig
-from coexit.core.ids import FAMILIES, ContractError, parse_type_id, type_id
 from coexit.core.records import Plan, TypeTable, seal_plan
+from coexit.core.request_types import FAMILIES, ContractError, parse_type_id, type_id
 
-Cond = dict[str, Any]
+ConditionDict = dict[str, Any]
 
 
 def build_plan(cfg: Experiment, types: TypeTable, types_sha256: str, slowdown_sha256: str | None) -> Plan:
@@ -90,7 +90,7 @@ def _tenths(x: float) -> int:
     return int(f"{x:.1f}".replace(".", ""))
 
 
-def _wall_s(session: SessionConfig, run_s: Iterable[float]) -> float:
+def _estimated_wall_s(session: SessionConfig, run_s: Iterable[float]) -> float:
     """Return 2 idle windows + the sum of (settle_s + run time) per condition (legacy plan_run3.py:67-69)."""
     return 2 * session.idle_window_s + sum(session.settle_s + s for s in run_s)
 
@@ -101,20 +101,24 @@ def _open_body(cfg: Experiment, exp: OpenExperiment, types: TypeTable) -> dict[s
     cells = [(cell_id(c), _workload(cfg, c, types)) for c in exp.cells]
     order_seed = exp.seed_base + exp.order_seed_offset
     rng = np.random.Generator(np.random.PCG64(order_seed))
-    conds: list[Cond] = []
+    conds: list[ConditionDict] = []
     for rep in range(exp.reps):
-        block = [_open_condition(cfg, exp, cid, wl, m, rep) for cid, wl in cells for m in exp.methods]
+        block = [
+            _open_condition(cfg, exp, cid, workload, m, rep) for cid, workload in cells for m in exp.methods
+        ]
         conds += [block[i] for i in rng.permutation(len(block))]
     if exp.keep_repeats is not None:
         conds = [c for c in conds if c["repeat"] in exp.keep_repeats]
-    used = {parse_type_id(t)[0] for _, wl in cells for t in wl["types"]}
-    menu = {f: [cfg.families[f].floor_exit, cfg.families[f].target_exit] for f in FAMILIES if f in used}
+    used = {parse_type_id(t)[0] for _, workload in cells for t in workload["types"]}
+    loaded_exits = {
+        f: [cfg.families[f].shallow_exit, cfg.families[f].final_exit] for f in FAMILIES if f in used
+    }
     run_s = [c["n_requests"] / c["workload"]["rate_per_s"] for c in conds]
     return {
         "kind": "open",
-        "exits": menu,
+        "exits": loaded_exits,
         "conditions": conds,
-        "estimated_wall_s": round(_wall_s(cfg.session, run_s), 1),
+        "estimated_wall_s": round(_estimated_wall_s(cfg.session, run_s), 1),
         "order_seed": order_seed,
     }
 
@@ -122,7 +126,7 @@ def _open_body(cfg: Experiment, exp: OpenExperiment, types: TypeTable) -> dict[s
 def _workload(cfg: Experiment, cell: CellConfig, types: TypeTable) -> dict[str, Any]:
     """Return the workload of a cell: its mix and the rate that offers rho (legacy coexit_pilot.py:412-416)."""
     mix = cfg.mixes[cell.mix]
-    wl: dict[str, Any] = {
+    workload: dict[str, Any] = {
         "name": f"mix{cell.mix}",
         "types": list(mix),
         "probs": list(mix.values()),
@@ -130,15 +134,15 @@ def _workload(cfg: Experiment, cell: CellConfig, types: TypeTable) -> dict[str, 
         "arrival": cell.arrival,
         "cv_a": cell.cv_a,
     }
-    wl["rate_per_s"] = rate_for_load(cell.rho, wl, types)
-    return wl
+    workload["rate_per_s"] = rate_for_load(cell.rho, workload, types)
+    return workload
 
 
 def _open_condition(
-    cfg: Experiment, exp: OpenExperiment, cell: str, wl: dict[str, Any], method: str, rep: int
-) -> Cond:
+    cfg: Experiment, exp: OpenExperiment, cell: str, workload: dict[str, Any], method: str, rep: int
+) -> ConditionDict:
     """Return one open condition: a method on a cell in one repeat."""
-    fams = sorted({parse_type_id(t)[0] for t in wl["types"]})
+    fams = sorted({parse_type_id(t)[0] for t in workload["types"]})
     override = exp.deadlines_s or {}
     return {
         "condition_id": f"{exp.condition_prefix}{cell}_{method}_r{rep}",
@@ -147,7 +151,7 @@ def _open_condition(
         "gpu_mhz": exp.gpu_mhz,
         "method": method,
         "method_config": cfg.methods[method].model_dump(mode="json"),
-        "workload": wl,
+        "workload": workload,
         "deadlines_s": {f: override.get(f, cfg.families[f].deadline_s) for f in fams},
         "n_requests": exp.n_requests,
         "n_warmup": exp.n_warmup,
@@ -162,10 +166,10 @@ def _closed_body(session: SessionConfig, exp: ProfileExperiment) -> dict[str, An
     exits = {f: list(exp.exits[f]) for f in FAMILIES if exp.exits.get(f)}
     held = exp.heldout_level_mhz
     levels = [*exp.solo_levels_mhz, *([] if held is None else [held])]
-    cells = _corun_cells(exits)
-    splits = _split_cells(cells, exp.heldout_frac, exp.split_seed)
+    cells = _corun_sets(exits)
+    splits = _split_corun_sets(cells, exp.heldout_frac, exp.split_seed)
     reps = range(exp.repeats)
-    conds: list[Cond] = [
+    conds: list[ConditionDict] = [
         {
             "condition_id": f"idle_f{f}",
             "mode": "idle",
@@ -179,28 +183,31 @@ def _closed_body(session: SessionConfig, exp: ProfileExperiment) -> dict[str, An
         for f in levels:
             split = "solo_heldout_level" if f == held else "solo"
             conds += [
-                _closed(exp, f"solo_{tid.replace(':', '-')}_f{f}_r{r}", f, (tid,), split, r) for r in reps
+                _closed_condition(exp, f"solo_{tid.replace(':', '-')}_f{f}_r{r}", f, (tid,), split, r)
+                for r in reps
             ]
     for i, cell in enumerate(cells, start=1):
         for f in exp.corun_levels_mhz:
-            conds += [_closed(exp, f"c{i:03d}_f{f}_r{r}", f, cell, splits[cell], r) for r in reps]
+            conds += [_closed_condition(exp, f"c{i:03d}_f{f}_r{r}", f, cell, splits[cell], r) for r in reps]
     run_s = [c["duration_s"] for c in conds]
     return {
         "kind": "closed",
         "exits": exits,
         "conditions": conds,
-        "estimated_wall_s": _wall_s(session, run_s),
+        "estimated_wall_s": _estimated_wall_s(session, run_s),
     }
 
 
-def _closed(exp: ProfileExperiment, cid: str, f_mhz: int, cell: Sequence[str], split: str, rep: int) -> Cond:
+def _closed_condition(
+    exp: ProfileExperiment, cid: str, f_mhz: int, corun_types: Sequence[str], split: str, rep: int
+) -> ConditionDict:
     """Return one closed condition: a solo or co-run cell at one GPU level in one repeat."""
     return {
         "condition_id": cid,
         "mode": "closed",
         "arm": "pinned",
         "gpu_mhz": f_mhz,
-        "cell": list(cell),
+        "cell": list(corun_types),
         "duration_s": exp.duration_s,
         "n_warmup": exp.n_warmup,
         "split": split,
@@ -208,7 +215,7 @@ def _closed(exp: ProfileExperiment, cid: str, f_mhz: int, cell: Sequence[str], s
     }
 
 
-def _corun_cells(exits: Mapping[str, Sequence[int]]) -> list[tuple[str, ...]]:
+def _corun_sets(exits: Mapping[str, Sequence[int]]) -> list[tuple[str, ...]]:
     """Return every co-run cell of 2 or more distinct families, one exit each; order: size, families, exits."""
     fams = list(exits)
     cells = []
@@ -219,7 +226,7 @@ def _corun_cells(exits: Mapping[str, Sequence[int]]) -> list[tuple[str, ...]]:
     return cells
 
 
-def _split_cells(
+def _split_corun_sets(
     cells: Sequence[tuple[str, ...]], heldout_frac: float, seed: int
 ) -> dict[tuple[str, ...], str]:
     """Return {cell: "train" | "heldout"}: per cell size, round(heldout_frac x count) cells are held out."""

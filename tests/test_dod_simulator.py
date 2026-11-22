@@ -6,7 +6,7 @@
 | d1 subset | 1 rep x the 7 board cells x 5 methods x scale 1.0; n 550, warm-up 50, truth cells, sampling on (the v2 config) | tests/golden/legacy/sim_v2/reps.csv.gz (the v2 board rows) on the key (method, mix, arrival, cv_a, rho, deadline_scale, rep, seed, family) | mismatches == the S0.4b baseline, 0 |
 
 Rows are compared as the text cells of reps.csv without sim_runtime_s (wall time). Each case writes its config into
-tmp_path and calls the CLI main() of coexit.simrun, which reads only that JSON file. The test reads no TOML, so it
+tmp_path and calls the CLI main() of coexit.sim_grid, which reads only that JSON file. The test reads no TOML, so it
 also runs on the board under Python 3.10 (DoD 14).
 """
 
@@ -18,7 +18,7 @@ from typing import Any
 
 import pytest
 
-from coexit import simrun
+from coexit import sim_grid
 from coexit.core.config import Experiment, deep_merge, validate
 from coexit.shared.files import read_csv, read_jsonl, write_json_atomic
 from conftest import need
@@ -40,13 +40,13 @@ N_D1_ROWS = 125  # (3 x 3 + 4 x 3 + 4) family rows x 5 methods
 
 
 def _run(tmp_path: Path, over: dict[str, Any]) -> list[dict[str, str]]:
-    """Run simrun main() on the fixture config with experiment overrides; return the reps rows without wall time."""
+    """Run sim_grid main() on the fixture config with experiment overrides; return the reps rows without wall time."""
     base = json.loads(need(CONFIG, MAKE_CONFIG).read_text(encoding="utf-8"))
     cfg = validate(Experiment, deep_merge(base, {"experiment": over}), "test config")
     path = tmp_path / "config.resolved.json"
     write_json_atomic(path, cfg.model_dump(mode="json"))
     out = tmp_path / "out"
-    assert simrun.main([str(path), "--out", str(out)]) == 0
+    assert sim_grid.main([str(path), "--out", str(out)]) == 0
     return [{k: v for k, v in row.items() if k != WALL} for row in read_csv(out / "reps.csv")]
 
 

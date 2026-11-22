@@ -40,13 +40,13 @@ from typing import Any
 
 import tomllib
 
-from coexit.analysis import load, profiling
-from coexit.analysis.steps import DERIVED, BuildContext
+from coexit.analysis import profiling, raw_runs
+from coexit.analysis.build_steps import DERIVED, BuildContext
 from coexit.core.arrivals import rate_for_load
 from coexit.core.config import EdgeServingRule, Experiment, OpenExperiment, resolve
-from coexit.core.ids import EXIT_RANGE, ContractError, depth, parse_type_id, type_id
+from coexit.core.intervals import Z975
 from coexit.core.records import Manifest, PaperNumber, TypeTable
-from coexit.core.stats import Z975
+from coexit.core.request_types import EXIT_RANGE, ContractError, backbone_depth, parse_type_id, type_id
 from coexit.shared.files import read_csv
 
 log = logging.getLogger(__name__)
@@ -82,7 +82,7 @@ def _num(key: str, value: float | str, fmt: str, source: str) -> PaperNumber:
     return PaperNumber(key=key, value=value, fmt=fmt, printed=format(value, fmt), source=f"{STEP} {source}")
 
 
-def _shared(key: str, values: Sequence[int | float | str], fmt: str, source: str) -> PaperNumber:
+def _one_shared_value(key: str, values: Sequence[int | float | str], fmt: str, source: str) -> PaperNumber:
     """Return one printed number that stands for several values; their printed strings must agree."""
     printed = {format(v, fmt) for v in values}
     if len(printed) != 1:
@@ -93,7 +93,7 @@ def _shared(key: str, values: Sequence[int | float | str], fmt: str, source: str
     return PaperNumber(key=key, value=value, fmt=fmt, printed=printed.pop(), source=f"{STEP} {source}")
 
 
-def _int(x: float, what: str) -> int:
+def _whole_number(x: float, what: str) -> int:
     if not float(x).is_integer():
         raise ContractError(f"{STEP}: {what} = {x!r} is not a whole number")
     return int(x)
@@ -148,12 +148,14 @@ def frozen_types(root: Path) -> TypeTable:
 # ------------------------------------------------------------------------------------------- config numbers
 def _depth_ratio(cfg: Experiment, fam: str) -> float:
     """Normalized depth of the floor exit: depth(floor) / depth(last exit) (legacy figures.depth_ratio)."""
-    return depth(fam, cfg.families[fam].floor_exit) / depth(fam, EXIT_RANGE[fam][1])
+    return backbone_depth(fam, cfg.families[fam].shallow_exit) / backbone_depth(fam, EXIT_RANGE[fam][1])
 
 
 def _depth_num(key: str, ratios: Sequence[float]) -> PaperNumber:
     """Return the ratio at two decimals without trailing zeros (legacy figures._depth_text)."""
-    n = _shared(key, ratios, ".2f", "configs/defaults.toml families.*.floor_exit + core.ids.depth")
+    n = _one_shared_value(
+        key, ratios, ".2f", "configs/defaults.toml families.*.floor_exit + core.request_types.backbone_depth"
+    )
     return n.model_copy(update={"printed": n.printed.rstrip("0").rstrip("."), "fmt": ".2f stripped"})
 
 
@@ -162,13 +164,25 @@ def _model_numbers(cfg: Experiment) -> list[PaperNumber]:
     out = []
     for fam, fc in cfg.families.items():
         src = f"configs/defaults.toml families.{fam}"
-        for level, ex in (("shallow", fc.floor_exit), ("final", fc.target_exit)):
+        for level, ex in (("shallow", fc.shallow_exit), ("final", fc.final_exit)):
             out.append(_num(f"setup.{fam}_exit_{level}", ex, "d", src))
-            out.append(_num(f"setup.{fam}_depth_{level}", depth(fam, ex), "d", f"{src} + core.ids.depth"))
+            out.append(
+                _num(
+                    f"setup.{fam}_depth_{level}",
+                    backbone_depth(fam, ex),
+                    "d",
+                    f"{src} + core.request_types.backbone_depth",
+                )
+            )
     for fam in ("bert", "llama"):
-        layers = depth(fam, EXIT_RANGE[fam][1])
+        layers = backbone_depth(fam, EXIT_RANGE[fam][1])
         out.append(
-            _num(f"setup.{fam}_n_layers", layers, "d", "core.ids.depth of the last exit of EXIT_RANGE")
+            _num(
+                f"setup.{fam}_n_layers",
+                layers,
+                "d",
+                "core.request_types.backbone_depth of the last exit of EXIT_RANGE",
+            )
         )
     llama, src = cfg.families["llama"], "configs/defaults.toml families.llama"
     return [
@@ -188,16 +202,22 @@ def _run_numbers(cfgs: Mapping[str, Experiment]) -> list[PaperNumber]:
     src = "configs/defaults.toml [experiment_defaults.open] + configs/experiments/*.toml"
     dl_reps = [exp[name].reps for name in DL_EXPERIMENTS]
     return [
-        _shared("setup.gpu_mhz", [e.gpu_mhz for e in every], "d", f"{src} gpu_mhz"),
-        _shared("setup.n_requests", [e.n_requests for e in every], "d", f"{src} n_requests"),
-        _shared("setup.n_warmup", [e.n_warmup for e in every], "d", f"{src} n_warmup"),
-        _shared("results_main.n_measured_requests", [e.n_requests - e.n_warmup for e in every], "d", src),
-        _shared("setup.seed_base", [e.seed_base for e in every], "d", f"{src} seed_base"),
+        _one_shared_value("setup.gpu_mhz", [e.gpu_mhz for e in every], "d", f"{src} gpu_mhz"),
+        _one_shared_value("setup.n_requests", [e.n_requests for e in every], "d", f"{src} n_requests"),
+        _one_shared_value("setup.n_warmup", [e.n_warmup for e in every], "d", f"{src} n_warmup"),
+        _one_shared_value(
+            "results_main.n_measured_requests", [e.n_requests - e.n_warmup for e in every], "d", src
+        ),
+        _one_shared_value("setup.seed_base", [e.seed_base for e in every], "d", f"{src} seed_base"),
         _num("results_main.n_cells", len(exp["main"].cells), "d", "configs/experiments/main.toml cells"),
         _num("setup.n_lp_traces", exp[LP_EXPERIMENT].reps, "d", "configs/experiments/lp.toml reps"),
-        _shared("setup.n_dl_traces", dl_reps, "d", "configs/experiments/deadline_*.toml reps"),
-        _shared("results_rest.dl_n_seeds", dl_reps, "d", "configs/experiments/deadline_*.toml reps"),
-        _num("setup.emc_mhz", _int(cfg.device.emc_mhz, "device.emc_mhz"), "d", f"{LAYERS[1]} emc_mhz"),
+        _one_shared_value("setup.n_dl_traces", dl_reps, "d", "configs/experiments/deadline_*.toml reps"),
+        _one_shared_value(
+            "results_rest.dl_n_seeds", dl_reps, "d", "configs/experiments/deadline_*.toml reps"
+        ),
+        _num(
+            "setup.emc_mhz", _whole_number(cfg.device.emc_mhz, "device.emc_mhz"), "d", f"{LAYERS[1]} emc_mhz"
+        ),
         _num("setup.board_mem_gb", cfg.device.memory_gb, "d", f"{LAYERS[1]} memory_gb"),
         PaperNumber(
             key="setup.l4t_release",
@@ -208,7 +228,7 @@ def _run_numbers(cfgs: Mapping[str, Experiment]) -> list[PaperNumber]:
         ),
         _num(
             "setup.telemetry_hz",
-            _int(cfg.session.clocks_hz, "session.clocks_hz"),
+            _whole_number(cfg.session.clocks_hz, "session.clocks_hz"),
             "d",
             f"{LAYERS[0]} clocks_hz",
         ),
@@ -216,16 +236,21 @@ def _run_numbers(cfgs: Mapping[str, Experiment]) -> list[PaperNumber]:
 
 
 def _method_numbers(cfg: Experiment) -> list[PaperNumber]:
-    """EdgeServing tau statistic and cap C; the confidence level of the t intervals (core.stats)."""
+    """EdgeServing tau statistic and cap C; the confidence level of the t intervals (core.intervals)."""
     edge = [m for m in cfg.methods.values() if isinstance(m, EdgeServingRule)]
     stats = [_percentile([m.tau_stat], r"p(\d+)") for m in edge]
     level = 100 * math.erf(Z975 / math.sqrt(2))  # two-sided coverage of the quantile that ends the t table
     return [
-        _shared("setup.tau_percentile", stats, "d", "configs/defaults.toml methods.<edgeserving>.tau_stat"),
-        _shared(
-            "setup.edgeserving_c", [_int(m.C, "C") for m in edge], "d", "configs/defaults.toml methods.*.C"
+        _one_shared_value(
+            "setup.tau_percentile", stats, "d", "configs/defaults.toml methods.<edgeserving>.tau_stat"
         ),
-        _num("setup.ci_level_pct", level, ".0f", "core.stats.Z975 (T975 table, mean_ci)"),
+        _one_shared_value(
+            "setup.edgeserving_c",
+            [_whole_number(m.C, "C") for m in edge],
+            "d",
+            "configs/defaults.toml methods.*.C",
+        ),
+        _num("setup.ci_level_pct", level, ".0f", "core.intervals.Z975 (T975 table, mean_ci)"),
     ]
 
 
@@ -235,10 +260,12 @@ def _workload_numbers(cfg: Experiment, main: OpenExperiment) -> list[PaperNumber
     src_mix, src_cell = "configs/defaults.toml mixes", "configs/experiments/main.toml cells"
     rhos = sorted({c.rho for c in main.cells})
     return [
-        _shared("setup.mix_a_p", list(a.values()), ".1f", f"{src_mix}.{MIX_A}"),
-        _shared("setup.mix_b_p_bert_yolo", [b["bert"], b["yolo"]], ".1f", f"{src_mix}.{MIX_B}"),
+        _one_shared_value("setup.mix_a_p", list(a.values()), ".1f", f"{src_mix}.{MIX_A}"),
+        _one_shared_value("setup.mix_b_p_bert_yolo", [b["bert"], b["yolo"]], ".1f", f"{src_mix}.{MIX_B}"),
         _num("setup.mix_b_p_llama", b["llama"], ".1f", f"{src_mix}.{MIX_B}"),
-        _shared("setup.gamma_cv", [c.cv_a for c in main.cells if c.arrival == "gamma"], ".1f", src_cell),
+        _one_shared_value(
+            "setup.gamma_cv", [c.cv_a for c in main.cells if c.arrival == "gamma"], ".1f", src_cell
+        ),
         *(
             _num(f"setup.rho_{n}", r, ".1f", src_cell)
             for n, r in zip(("low", "mid", "high"), rhos, strict=True)
@@ -254,8 +281,8 @@ def _deadline_numbers(cfg: Experiment, exp: Mapping[str, Any]) -> list[PaperNumb
     lo, hi = sorted((exp[name].deadlines_s or {})["llama"] for name in DL_EXPERIMENTS)
     src_dl = "configs/experiments/deadline_*.toml deadlines_s.llama"
     return [
-        _shared("setup.deadline_short_s", short, ".1f", src),
-        _shared("results_rest.deadline_short_ms", [d * 1e3 for d in short], ".0f", src),
+        _one_shared_value("setup.deadline_short_s", short, ".1f", src),
+        _one_shared_value("results_rest.deadline_short_ms", [d * 1e3 for d in short], ".0f", src),
         _num("setup.deadline_llama_s", base, ".2f", src),
         _num("setup.deadline_llama_short_s", lo, ".2f", src_dl),
         _num("setup.deadline_llama_long_s", hi, ".2f", src_dl),
@@ -272,12 +299,12 @@ def _tau_numbers(cfg: Experiment, types: TypeTable, f_mhz: int) -> list[PaperNum
     out, counts = [], []
     for fam, (scale, fmt) in TAU_UNITS.items():
         fc = cfg.families[fam]
-        for level, ex in (("shallow", fc.floor_exit), ("final", fc.target_exit)):
+        for level, ex in (("shallow", fc.shallow_exit), ("final", fc.final_exit)):
             tau = specs[type_id(fam, ex)].tau_s[f_mhz]
             counts.append(len(tau.samples))
             out.append(_num(f"setup.tab_dnns.tau.{fam}.{level}_p95", tau.p95 * scale, fmt, f"{src}.p95"))
             out.append(_num(f"setup.tab_dnns.tau.{fam}.{level}_mean", tau.mean * scale, fmt, f"{src}.mean"))
-    llama_floor = specs[type_id("llama", cfg.families["llama"].floor_exit)].tau_s[f_mhz]
+    llama_floor = specs[type_id("llama", cfg.families["llama"].shallow_exit)].tau_s[f_mhz]
     return [
         *out,
         _num("model.llama_shallow_solo_s", llama_floor.p95, ".2f", f"{src}.p95 of the LLaMA floor type"),
@@ -296,7 +323,7 @@ def _rate_numbers(cfg: Experiment, main: OpenExperiment, types: TypeTable, f_mhz
     for rho in sorted({c.rho for c in main.cells if c.mix == MIX_B}):
         rate, rho_tag = rate_for_load(rho, workload, types), f"rho{round(rho * 100):03d}"
         bert_yolo = [rate * p["bert"], rate * p["yolo"]]
-        out.append(_shared(f"setup.rate_{mix_tag}_bert_yolo_{rho_tag}", bert_yolo, ".2f", src))
+        out.append(_one_shared_value(f"setup.rate_{mix_tag}_bert_yolo_{rho_tag}", bert_yolo, ".2f", src))
         out.append(_num(f"setup.rate_{mix_tag}_llama_{rho_tag}", rate * p["llama"], ".2f", src))
     specs = {t.type_id: t for t in types.types}
     work = {parse_type_id(tid)[0]: pr * specs[tid].tau_s[f_mhz].mean for tid, pr in mix.items()}
@@ -330,7 +357,9 @@ def _board_run_numbers(root: Path, lp_methods: set[str]) -> list[PaperNumber]:
         _num("setup.n_lp_runs", len(lp), "d", f"{src}, methods of {LP_EXPERIMENT}.toml"),
         _num("setup.lp_wall_h", _hours(lp), ".1f", f"{src} wall_s"),
         _num("setup.n_dl_runs", sum(len(v) for v in dl.values()), "d", src),
-        _shared("setup.dl_wall_h_per_deadline", [_hours(dl[s]) for s in DL_SETS], ".2f", f"{src} wall_s"),
+        _one_shared_value(
+            "setup.dl_wall_h_per_deadline", [_hours(dl[s]) for s in DL_SETS], ".2f", f"{src} wall_s"
+        ),
         _num("setup.max_tj_c", max(float(r["max_tj_c"]) for r in every), ".1f", f"{src} max_tj_c"),
         _num("setup.min_mem_available_mb", min(float(r["min_mem_available_mb"]) for r in every), ".1f", src),
         _num("results_main.p99_percentile", _percentile(summary[0], r"p(\d+)_R_s_mean"), "d", "summary.csv"),
@@ -350,12 +379,12 @@ def _fit_role(man: Manifest, corun_levels: set[int]) -> bool:
 
 def _fit_hours(ctx: BuildContext, corun_levels: set[int]) -> tuple[float, int]:
     """Board hours and count of the kept profiling conditions that fed the M1 fit (a3_profiling Q5b FIT TOTAL)."""
-    runs = load.runs(ctx.cfg, "profiling", ctx.root / "data" / "raw")
+    runs = raw_runs.runs(ctx.cfg, "profiling", ctx.root / "data" / "raw")
     _, acc = profiling.analyze(runs)  # the same screen as the profiling tables
     dropped = {(run_id, cid) for run_id, cid, _ in acc.skipped}
     spans = []
     for run in runs:
-        for man in load.conditions(run):
+        for man in raw_runs.conditions(run):
             if (
                 man.mode != "closed"
                 or (run.run_id, man.condition_id) in dropped
@@ -393,7 +422,7 @@ def _versions(ctx: BuildContext) -> dict[str, list[str]]:
     """Return every recorded version per name over the session.json files of the board sets."""
     found: dict[str, list[str]] = {"python": [], "torch": [], "transformers": [], "cuda": []}
     for set_name in BOARD_SETS:
-        for run in load.runs(ctx.cfg, set_name, ctx.root / "data" / "raw"):
+        for run in raw_runs.runs(ctx.cfg, set_name, ctx.root / "data" / "raw"):
             path = run.path / "session.json"
             if not path.is_file():  # session_run3 and session_run3dl_201 have none (PLAN_v1 sec. 3.1)
                 continue
@@ -419,11 +448,17 @@ def _version_numbers(ctx: BuildContext) -> list[PaperNumber]:
     """CUDA, Python, PyTorch and Transformers versions of tab:setup-platform; every session must agree."""
     found = _versions(ctx)
     src = "data/raw/<main, dl201, dl670 runs>/session.json"
-    out = [_shared("setup.cuda_version", found["cuda"], "s", f"{src} servers.*.ready.versions.cuda")]
+    out = [
+        _one_shared_value("setup.cuda_version", found["cuda"], "s", f"{src} servers.*.ready.versions.cuda")
+    ]
     for name in ("python", "torch", "transformers"):
         split = [_minor_patch(v) for v in found[name]]
-        out.append(_shared(f"setup.{name}_version_minor", [s[0] for s in split], "s", f"{src} {name}"))
-        out.append(_shared(f"setup.{name}_version_patch", [s[1] for s in split], "s", f"{src} {name}"))
+        out.append(
+            _one_shared_value(f"setup.{name}_version_minor", [s[0] for s in split], "s", f"{src} {name}")
+        )
+        out.append(
+            _one_shared_value(f"setup.{name}_version_patch", [s[1] for s in split], "s", f"{src} {name}")
+        )
     return out
 
 

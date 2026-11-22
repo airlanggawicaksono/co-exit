@@ -74,7 +74,7 @@ def _functions(node: ast.AST, scope: tuple[str, ...] = ()) -> Iterator[tuple[int
 
 
 def _module_name(path: Path) -> str:
-    """Return the dotted module name of a src file ("src/coexit/core/ids.py" -> "coexit.core.ids")."""
+    """Return the dotted module name of a src file ("src/coexit/core/plan.py" -> "coexit.core.plan")."""
     parts = path.relative_to(SRC.parent).with_suffix("").parts
     return ".".join(parts[:-1] if parts[-1] == "__init__" else parts)
 

@@ -25,9 +25,10 @@ from matplotlib.axes import Axes
 from matplotlib.figure import Figure
 from matplotlib.lines import Line2D
 
+from coexit.analysis.build_steps import DERIVED, BuildContext, StepResult
 from coexit.analysis.figures.style import GRID_GREY, METHOD_NAME, METHOD_STYLE, METHODS, apply_style, save
-from coexit.analysis.steps import DERIVED, BuildContext, StepResult
-from coexit.core.ids import ContractError
+from coexit.core.config import ALL_EARLY, COEXIT
+from coexit.core.request_types import ContractError
 from coexit.shared.files import read_csv
 
 FIG = "fig_run3_theta"
@@ -49,8 +50,7 @@ COLS = (
     "ci_hi",
 )
 """Columns of the quality_sens table and of the figdata CSV (quality_sens.py:46)."""
-OURS = "coexit"  # quality_sens.py:43
-REF = "all_early"  # theta* drawn: CoExit versus All-Early (quality_sens.py:200)
+# theta* drawn: COEXIT versus ALL_EARLY (quality_sens.py:43, :200)
 FIG_CELLS = (("A", "poisson", 0.9), ("B", "poisson", 0.9), ("B", "gamma", 0.9))
 """(mix, arrival, rho) of the panels, in panel order (quality_sens.py:48)."""
 NO_BREAK_EVEN = "none"  # theta_star value without a sign change (quality_sens.py:177)
@@ -86,14 +86,14 @@ def _drawn_rows(table: Sequence[Mapping[str, str]]) -> list[Row]:
         if (r["mix"], r["arrival"], r["rho"]) in FIG_CELLS
         and (
             (r["kind"] == "mean" and r["method"] in METHODS)
-            or (r["kind"] == "theta_star" and r["other"] == REF)
+            or (r["kind"] == "theta_star" and r["other"] == ALL_EARLY)
         )
     ]
 
 
 def _marker_size(method: str) -> int:
     """Marker size: 7 for CoExit and CoExit-Unrestricted, 5 otherwise (quality_sens.py:221, :235)."""
-    return 7 if method.startswith(OURS) else 5
+    return 7 if method.startswith(COEXIT) else 5
 
 
 def _line(ax: Axes, method: str, pts: Sequence[Row]) -> None:
@@ -170,7 +170,7 @@ def _legend(fig: Figure, drawn: Sequence[str]) -> None:
         )
         for m in drawn
     ]
-    label = rf"$\theta^*$: {METHOD_NAME[OURS]} = {METHOD_NAME[REF]}"
+    label = rf"$\theta^*$: {METHOD_NAME[COEXIT]} = {METHOD_NAME[ALL_EARLY]}"
     handles.append(Line2D([], [], color="black", linestyle=":", linewidth=1.1, label=label))
     # paper branch: anchor y 1.0; handlelength 2.0, columnspacing 0.6 keep the width within 7 in (:238-240)
     fig.legend(

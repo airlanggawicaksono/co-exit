@@ -66,13 +66,13 @@ include_external_packages = true
 name = "core is pure"
 type = "forbidden"
 source_modules = ["coexit.core"]
-forbidden_modules = ["coexit.shared", "coexit.board", "coexit.analysis", "coexit.simrun"]
+forbidden_modules = ["coexit.shared", "coexit.board", "coexit.analysis", "coexit.sim_grid"]
 
 [[tool.importlinter.contracts]]
 name = "shared imports only core"
 type = "forbidden"
 source_modules = ["coexit.shared"]
-forbidden_modules = ["coexit.board", "coexit.analysis", "coexit.simrun"]
+forbidden_modules = ["coexit.board", "coexit.analysis", "coexit.sim_grid"]
 
 [[tool.importlinter.contracts]]
 name = "board and analysis are independent"
@@ -80,9 +80,9 @@ type = "independence"
 modules = ["coexit.board", "coexit.analysis"]
 
 [[tool.importlinter.contracts]]
-name = "simrun imports only core and shared"
+name = "sim_grid imports only core and shared"
 type = "forbidden"
-source_modules = ["coexit.simrun"]
+source_modules = ["coexit.sim_grid"]
 forbidden_modules = ["coexit.board", "coexit.analysis"]
 
 [tool.coverage.run]

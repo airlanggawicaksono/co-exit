@@ -15,7 +15,7 @@ outputs/derived/profiling/{solo,solo_samples,corun,ckpt,mem}.csv --build_types()
 | ckpt_frac, head_frac | ckpt.csv frac_p50 at f_max; head_frac_p50 of the last checkpoint (llama: 0) |
 | u[f] | mean of the solo.csv u over the repeats at level f |
 | act_mb, families.resident_mb | mem.csv; resident_mb = the max over the exits of the family |
-| llama_tokens, llama_prompt_tokens | core.ids.LLAMA_TOKENS and LLAMA_PROMPT_TOKENS (legacy constants) |
+| llama_tokens, llama_prompt_tokens | core.request_types.LLAMA_TOKENS and LLAMA_PROMPT_TOKENS (legacy constants) |
 | provenance | the five CSV names and their sha256 |
 """
 
@@ -25,12 +25,12 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
+from coexit.analysis.build_steps import BuildContext, StepResult
 from coexit.analysis.profiling import OUT, Row, left_sum, read_table
-from coexit.analysis.steps import BuildContext, StepResult
 from coexit.core.config import validate
-from coexit.core.ids import LLAMA_PROMPT_TOKENS, LLAMA_TOKENS, default_checkpoints, parse_type_id
+from coexit.core.intervals import percentile_nearest_rank
 from coexit.core.records import TypeTable
-from coexit.core.stats import p_nearest_rank
+from coexit.core.request_types import LLAMA_PROMPT_TOKENS, LLAMA_TOKENS, default_checkpoints, parse_type_id
 from coexit.shared.files import sha256_file, write_json_atomic
 
 SOURCES = ("ckpt.csv", "corun.csv", "mem.csv", "solo.csv", "solo_samples.csv")
@@ -53,8 +53,8 @@ def _type_spec(tid: str, levels: Sequence[int], f_max: int, t: Mapping[str, Any]
         xs = t["tau"].get((tid, f))
         if xs:
             tau_s[f] = {
-                "p50": p_nearest_rank(xs, 0.5), "mean": left_sum(xs) / len(xs),
-                "p95": p_nearest_rank(xs, 0.95), "samples": xs,
+                "p50": percentile_nearest_rank(xs, 0.5), "mean": left_sum(xs) / len(xs),
+                "p95": percentile_nearest_rank(xs, 0.95), "samples": xs,
             }  # fmt: skip
     rows = [r for r in t["ckpt"] if r["type_id"] == tid and r["f_mhz"] == f_max]
     u = {f: left_sum(us) / len(us) for f in levels if (us := t["u"].get((tid, f)))}

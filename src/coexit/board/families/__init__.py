@@ -27,13 +27,13 @@ from typing import Any
 
 from coexit.board.families.base import FamilyAdapter, LoadConfig
 from coexit.core.config import canonical_json
-from coexit.core.ids import EXIT_RANGE, FAMILIES, ContractError, InputError
 from coexit.core.records import CodeInput
+from coexit.core.request_types import EXIT_RANGE, FAMILIES, ContractError, InputError
 from coexit.shared.files import sha256_file
 
 log = logging.getLogger(__name__)
 
-REGISTRY = {f: (f"coexit.board.families.{f}", f"{f.capitalize()}Adapter") for f in FAMILIES}
+ADAPTER_CLASSES = {f: (f"coexit.board.families.{f}", f"{f.capitalize()}Adapter") for f in FAMILIES}
 """family -> (module, class) of its real adapter."""
 SYNC_MODES = ("event", "spin")
 PREPROCESS_MODES = ("per_request", "preload")
@@ -43,9 +43,9 @@ _KIB = 1024.0  # bytes per KiB; memory is reported in MiB as in the legacy rows 
 
 def adapter_class(family: str) -> type[Any]:
     """Return the adapter class of a family; imports only that family's module."""
-    if family not in REGISTRY:
-        raise ContractError(f"unknown family {family!r}; expected one of {sorted(REGISTRY)}")
-    module_name, class_name = REGISTRY[family]
+    if family not in ADAPTER_CLASSES:
+        raise ContractError(f"unknown family {family!r}; expected one of {sorted(ADAPTER_CLASSES)}")
+    module_name, class_name = ADAPTER_CLASSES[family]
     return getattr(importlib.import_module(module_name), class_name)
 
 
@@ -135,7 +135,7 @@ def use_hf_home(hf_home: str | None) -> None:
 
 
 # --- argument checks shared by the adapters ------------------------------------------------------------------
-def is_int(x: object) -> bool:
+def is_plain_int(x: object) -> bool:
     """Return True for an int that is not a bool."""
     return isinstance(x, int) and not isinstance(x, bool)
 
@@ -147,7 +147,7 @@ def check_exits(family: str, exits: Sequence[int], n_layers: int | None) -> None
     lo, hi = EXIT_RANGE[family]
     hi = hi if n_layers is None else n_layers - 1
     for e in exits:
-        if not is_int(e) or not lo <= e <= hi:
+        if not is_plain_int(e) or not lo <= e <= hi:
             raise ValueError(f"{family} exit {e!r} outside {lo}..{hi}")
 
 
@@ -155,13 +155,13 @@ def check_inputs(n: int, mode: str) -> None:
     """Raise ValueError unless n is a positive int and mode is a preprocess mode."""
     if mode not in PREPROCESS_MODES:
         raise ValueError(f"preprocess mode {mode!r} not in {PREPROCESS_MODES}")
-    if not is_int(n) or n < 1:
+    if not is_plain_int(n) or n < 1:
         raise ValueError(f"n must be a positive int, got {n!r}")
 
 
 def check_index(input_idx: int, size: int) -> None:
     """Raise ValueError unless input_idx is an int in 0..size - 1."""
-    if not is_int(input_idx) or not 0 <= input_idx < size:
+    if not is_plain_int(input_idx) or not 0 <= input_idx < size:
         raise ValueError(f"input_idx {input_idx!r} outside 0..{size - 1}")
 
 

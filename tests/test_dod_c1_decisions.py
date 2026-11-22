@@ -22,10 +22,10 @@ from pydantic import TypeAdapter
 
 from coexit.core.admission import AdmissionCore
 from coexit.core.config import FamilyConfig, MethodConfig
-from coexit.core.exits import ExitPolicy, make_policy
-from coexit.core.hot import Decision, DispatchView, InServiceReq, LPState, QueuedReq
+from coexit.core.linear_slowdown import LinearSlowdownModel
+from coexit.core.policies import ExitPolicy, make_policy
 from coexit.core.records import SlowdownFile, TypeTable
-from coexit.core.slowdown import M1
+from coexit.core.scheduler_types import Decision, DispatchView, InServiceReq, PreemptionState, QueuedReq
 from coexit.shared.files import read_jsonl
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -53,24 +53,24 @@ DECISION_FIELDS = ("admitted", "expired", "n_in_service_at_admit", "run_type_ids
 
 
 @pytest.fixture(scope="module")
-def frozen() -> tuple[dict, M1, int]:
+def frozen() -> tuple[dict, LinearSlowdownModel, int]:
     """(type infos, M1, f_max) from the verbatim frozen model files."""
     with gzip.open(FROZEN / "types.json.gz", "rt", encoding="utf-8") as fh:
         table = TypeTable.from_legacy(json.load(fh))
     with open(FROZEN / "slowdown.json", encoding="utf-8") as fh:
-        m1 = M1.from_file(SlowdownFile.from_legacy(json.load(fh)))
-    return table.type_infos(), m1, table.f_max_mhz
+        slowdown_model = LinearSlowdownModel.from_file(SlowdownFile.from_legacy(json.load(fh)))
+    return table.type_infos(), slowdown_model, table.f_max_mhz
 
 
-def _policy(method: str, frozen: tuple[dict, M1, int]) -> ExitPolicy:
-    types, m1, _ = frozen
+def _policy(method: str, frozen: tuple[dict, LinearSlowdownModel, int]) -> ExitPolicy:
+    types, slowdown_model, _ = frozen
     # Only floor_exit and target_exit reach the policies; the other fields are required by FamilyConfig.
     families = {
-        fam: FamilyConfig(floor_exit=lo, target_exit=hi, deadline_s=1.0, model_id=fam, compile="off")
+        fam: FamilyConfig(shallow_exit=lo, final_exit=hi, deadline_s=1.0, model_id=fam, compile="off")
         for fam, (lo, hi) in MENU.items()
     }
     config = TypeAdapter(MethodConfig).validate_python(METHODS[method])
-    return make_policy(method, config, types, m1, families)
+    return make_policy(method, config, types, slowdown_model, families)
 
 
 def _queued(o: dict) -> QueuedReq:
@@ -90,13 +90,13 @@ def _view(o: dict, f_max: int) -> DispatchView:
     )
 
 
-def _lp(o: dict | None) -> LPState | None:
+def _lp(o: dict | None) -> PreemptionState | None:
     if o is None:
         return None
-    return LPState(dict(o["paused"]), set(o["pause_pending"]), dict(o["paused_ns"]))
+    return PreemptionState(dict(o["paused"]), set(o["pause_pending"]), dict(o["paused_ns"]))
 
 
-def _load_lp(lp: LPState, o: dict) -> None:
+def _load_lp(lp: PreemptionState, o: dict) -> None:
     """Overwrite the dispatcher-owned LP state with the recorded state (the legacy Recorder logged it)."""
     lp.paused.clear()
     lp.paused.update(o["paused"])
@@ -127,10 +127,10 @@ def _call(core: AdmissionCore, kind: str, payload: object, now_ns: int) -> Decis
     return core.tick(now_ns)
 
 
-def _first_difference(method: str, line: dict, frozen: tuple[dict, M1, int]) -> int | None:
+def _first_difference(method: str, line: dict, frozen: tuple[dict, LinearSlowdownModel, int]) -> int | None:
     """Index of the first event whose Decision differs from the legacy one, or None."""
     policy = _policy(method, frozen)  # one policy per sequence, as in fx_runtime._sequence
-    lp = LPState() if policy.preempt else None
+    lp = PreemptionState() if policy.uses_limited_preemption else None
     core = AdmissionCore(policy, F_MHZ, lp)
     for k, ((kind, payload, now_ns, lp_before), want) in enumerate(
         zip(line["events"], line["decisions"], strict=True)
@@ -144,7 +144,7 @@ def _first_difference(method: str, line: dict, frozen: tuple[dict, M1, int]) -> 
 
 
 @pytest.mark.parametrize("method", list(METHODS))
-def test_c1_views(method: str, frozen: tuple[dict, M1, int]) -> None:
+def test_c1_views(method: str, frozen: tuple[dict, LinearSlowdownModel, int]) -> None:
     policy = _policy(method, frozen)  # one policy serves every view of a method, as in fx_runtime
     lines = list(read_jsonl(FIXTURES / f"decisions_{method}.jsonl.gz"))
     assert len(lines) == N_VIEWS
@@ -153,7 +153,7 @@ def test_c1_views(method: str, frozen: tuple[dict, M1, int]) -> None:
 
 
 @pytest.mark.parametrize("method", list(METHODS))
-def test_c1_sequences(method: str, frozen: tuple[dict, M1, int]) -> None:
+def test_c1_sequences(method: str, frozen: tuple[dict, LinearSlowdownModel, int]) -> None:
     lines = list(read_jsonl(FIXTURES / f"sequences_{method}.jsonl.gz"))
     assert len(lines) == N_SEQUENCES
     found = [(line["cell"], line["seed"], _first_difference(method, line, frozen)) for line in lines]

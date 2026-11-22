@@ -2,7 +2,7 @@
 # 3 deadline scales x 12 cells (mixes A, B poisson at 5 rhos + mix B gamma at 2 rhos) x 10 reps x 5 methods =
 # 1800 simulations, 6450 reps.csv rows and 645 summary.csv rows (the v2 board run, meta.json n_sims_total).
 # Build: python -m coexit plan configs/experiments/sim_pilot.toml --out <dir>   (writes <dir>/config.resolved.json)
-# Run:   python -m coexit.simrun <dir>/config.resolved.json --out <OUT>        (board; the laptop runs subsets only)
+# Run:   python -m coexit.sim_grid <dir>/config.resolved.json --out <OUT>        (board; the laptop runs subsets only)
 # Mixes A and B and the deadlines at scale 1.0 (families.<f>.deadline_s) come from configs/defaults.toml.
 
 [experiment]

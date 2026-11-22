@@ -26,7 +26,7 @@ from coexit.board.families import (
     check_exits,
     check_index,
     check_inputs,
-    is_int,
+    is_plain_int,
     make_sync,
     mem_stats,
     reset_peak,
@@ -35,14 +35,14 @@ from coexit.board.families import (
 )
 from coexit.board.families.base import LoadConfig
 from coexit.core.config import FamilyConfig
-from coexit.core.ids import LLAMA_TOKENS, ContractError, default_checkpoints
+from coexit.core.request_types import LLAMA_TOKENS, ContractError, default_checkpoints
 
 DTYPE = "bfloat16"
 DATASET = ("abisee/cnn_dailymail", "3.0.0", "test")  # name, config, split (legacy fam_llama.py:127)
 
 
 @contextlib.contextmanager
-def _exit_at(base: Any, force_exit: int) -> Iterator[None]:
+def _truncate_layers_at(base: Any, force_exit: int) -> Iterator[None]:
     """Expose only the first (force_exit + 1) layers to base.model.forward, then restore.
 
     Swapping base.model.layers and config.num_hidden_layers keeps one set of (compiled) layer modules for every
@@ -236,9 +236,9 @@ class LlamaAdapter:
 
     def advance(self, state: LlamaState, ckpt: int) -> None:
         """Run tokens until ckpt are done."""
-        if not is_int(ckpt) or not state.n_done < ckpt <= LLAMA_TOKENS:
+        if not is_plain_int(ckpt) or not state.n_done < ckpt <= LLAMA_TOKENS:
             raise ValueError(f"ckpt {ckpt!r} must be an int in ({state.n_done}, {LLAMA_TOKENS}]")
-        with _exit_at(self._base, state.exit):
+        with _truncate_layers_at(self._base, state.exit):
             while state.n_done < ckpt:
                 self._step(state)
 
@@ -252,7 +252,7 @@ class LlamaAdapter:
         """Read the first reached generated token ids back to the host (small D2H); None does nothing."""
         if reached is None:
             return None
-        if not is_int(reached) or not 1 <= reached <= state.n_done:
+        if not is_plain_int(reached) or not 1 <= reached <= state.n_done:
             raise ValueError(f"reached {reached!r} outside 1..{state.n_done}")
         import torch
 
