@@ -11,4 +11,4 @@ This repository holds only the code, data and paper of the CoExit study. Stub: t
 | `src/coexit/analysis` | Laptop analysis: profiling, slowdown fit, board runs, every paper number, the 8 figures |
 | `configs/` | Every experiment knob (TOML on the laptop, resolved JSON on the board) |
 | `data/raw`, `data/frozen` | Legacy run data (gzip, SHA256SUMS) and the frozen model files |
-| `paper/` | The newest paper. The build overwrites `paper/numbers.tex` and `paper/figs/*.pdf`; git is the history |
+| `paper/` | The newest paper. Kept on the laptop only, not tracked by git. The build overwrites `paper/numbers.tex` and `paper/figs/*.pdf` |
