@@ -1,0 +1,42 @@
+# Layer 3: the closed-loop profiling run of the vision encoders (DINOv2, DINOv3, ViT; base size, 12 layers).
+# Same levels, repeats and durations as profile.toml, so the two profiling runs can be compared.
+# 5 idle + 6 types x 5 levels x 3 repeats solo + 20 co-run cells x 2 levels x 3 repeats = 215 conditions.
+# Build: python -m coexit plan configs/experiments/profile_vision.toml --out <dir>
+# The family blocks are here, not in configs/defaults.toml: the numbers of the paper read every family of
+# defaults.toml, so that file keeps the paper's three DNNs only.
+
+# No exit is trained. The shallow exit is a quarter of the depth (layer 3 of 12, exit index 2).
+# deadline_s is a placeholder: a profiling run has no deadline. Set it from the measured solo times.
+[families.dinov2]
+floor_exit = 2
+target_exit = 11
+deadline_s = 0.1
+model_id = "facebook/dinov2-base"
+compile = "on"
+
+[families.dinov3]
+floor_exit = 2
+target_exit = 11
+deadline_s = 0.1
+model_id = "facebook/dinov3-vitb16-pretrain-lvd1689m"   # gated: accept the terms on the model page first
+compile = "on"
+
+[families.vit]
+floor_exit = 2
+target_exit = 11
+deadline_s = 0.1
+model_id = "google/vit-base-patch16-224"
+compile = "on"
+
+[experiment]
+kind = "profile"
+name = "profile_vision"
+exits = { dinov2 = [2, 11], dinov3 = [2, 11], vit = [2, 11] }
+solo_levels_mhz = [408, 612, 816, 1020]
+heldout_level_mhz = 714        # solo conditions only, split "solo_heldout_level"
+corun_levels_mhz = [612, 1020]
+repeats = 3
+heldout_frac = 0.3             # share of the co-run cells of each size held out of the slowdown fit
+split_seed = 0                 # numpy default_rng seed of the held-out draw
+duration_s = 30.0              # closed-loop time of every idle, solo and co-run condition
+n_warmup = 5

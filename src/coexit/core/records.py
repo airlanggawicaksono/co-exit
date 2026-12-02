@@ -199,7 +199,9 @@ class SlowdownFile(FrozenModel):
     schema_: Literal["coexit.slowdown/1"] = Field("coexit.slowdown/1", alias="schema")
     name: SlowdownModelId
     params: dict[str, Any]
-    residuals: dict[Annotated[str, StringConstraints(pattern=r"^[a-z]+\|\d+$")], tuple[PositiveFloat, ...]]
+    residuals: dict[
+        Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9]*\|\d+$")], tuple[PositiveFloat, ...]
+    ]
     """Residual pools keyed "<family>|<co-run size>"."""
     heldout_mape: dict[SlowdownModelId, NonNegativeFloat]
     fit_rows_sha256: Hex64

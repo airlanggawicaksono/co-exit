@@ -14,11 +14,31 @@ from __future__ import annotations
 import re
 from collections.abc import Sequence
 
-FAMILIES = ("bert", "llama", "yolo")  # legacy contracts.FAMILIES without vision, same order
-EXIT_RANGE = {"bert": (0, 23), "llama": (0, 15), "yolo": (0, 5)}  # inclusive exit indices
+# Inclusive exit indices. bert, llama, yolo come first, in the legacy contracts.FAMILIES order: the plans of the
+# paper keep their order. The vision encoders (base size, 12 layers) follow.
+EXIT_RANGE = {
+    "bert": (0, 23),
+    "llama": (0, 15),
+    "yolo": (0, 5),
+    "dinov2": (0, 11),
+    "dinov3": (0, 11),
+    "vit": (0, 11),
+}
+# What a checkpoint of the family is: an encoder layer, an exit head or a generated token.
+CHECKPOINT_KIND = {
+    "bert": "layers",
+    "llama": "tokens",
+    "yolo": "exit_heads",
+    "dinov2": "layers",
+    "dinov3": "layers",
+    "vit": "layers",
+}
+FAMILIES = tuple(EXIT_RANGE)
 YOLO_EXIT_MAX_DEPTH = {0: 7, 1: 8, 2: 9, 3: 15, 4: 18, 5: 21}  # AnyTimeYolo/src/benchmark.py:51
 LLAMA_TOKENS, LLAMA_PROMPT_TOKENS, BERT_CKPT_STRIDE = 32, 128, 4
-_TYPE_ID = re.compile(r"([a-z]+):(\d+)")
+_TYPE_ID = re.compile(r"([a-z][a-z0-9]*):(\d+)")
+if set(CHECKPOINT_KIND) != set(EXIT_RANGE):
+    raise RuntimeError("CHECKPOINT_KIND and EXIT_RANGE must name the same families")
 
 
 class ContractError(ValueError):
@@ -72,11 +92,12 @@ def backbone_depth(family: str, exit: int) -> int:
 
 
 def default_checkpoints(family: str, exit: int) -> list[int]:
-    """Return the checkpoints a request of this type passes: exit indices (bert, yolo) or tokens (llama)."""
+    """Return the checkpoints a request of this type passes: layers, exit heads or tokens (CHECKPOINT_KIND)."""
     _check_family_exit(family, exit)
-    if family == "bert":
+    kind = CHECKPOINT_KIND[family]
+    if kind == "layers":
         return [*range(3, exit, BERT_CKPT_STRIDE), exit]
-    if family == "yolo":
+    if kind == "exit_heads":
         return list(range(exit + 1))
     return list(range(1, LLAMA_TOKENS + 1))
 

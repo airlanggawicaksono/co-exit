@@ -36,7 +36,7 @@ from coexit.analysis.build_steps import DERIVED, BuildContext
 from coexit.analysis.significance import ALPHA, holm, paired_a1, summ_a1
 from coexit.core.config import COEXIT, COEXIT_LP, EDGESERVING, EDGESERVING_LP, FamilyConfig, validate
 from coexit.core.records import PaperNumber
-from coexit.core.request_types import FAMILIES, ContractError, backbone_depth
+from coexit.core.request_types import ContractError, backbone_depth
 from coexit.shared.files import read_csv
 
 MAIN = f"{DERIVED}/main"
@@ -264,7 +264,7 @@ def shallow_ratios(root: Path) -> dict[str, float]:
     with (root / DEFAULTS).open("rb") as fh:
         families = tomllib.load(fh)["families"]
     out = {}
-    for name in FAMILIES:  # bert, llama, yolo: the order of the legacy RATIO dict, which fixes the float sums
+    for name in ("bert", "llama", "yolo"):  # the paper's DNNs, in the legacy RATIO order that fixes the sums
         fam = validate(FamilyConfig, families[name], f"{DEFAULTS} families.{name}")
         out[name] = backbone_depth(name, fam.shallow_exit) / backbone_depth(name, fam.final_exit)
     return out

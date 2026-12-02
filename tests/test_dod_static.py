@@ -612,7 +612,7 @@ EXPECTED_FILES = frozenset(
     + _paths(
         "configs/experiments",
         "profile.toml main.toml main_extra.toml nogate.toml lp.toml deadline_201.toml deadline_670.toml"
-        " sim_pilot.toml",
+        " sim_pilot.toml profile_vision.toml",
     )
     # src: sec. 1.1
     + _paths(PKG, "__init__.py __main__.py sim_grid.py")
@@ -627,7 +627,10 @@ EXPECTED_FILES = frozenset(
         "__init__.py __main__.py root_helper_client.py root_helper.py clocks.py telemetry.py"
         " fake_board_tree.py launch.sh protocol.py dispatcher.py server.py session.py",
     )
-    + _paths(f"{PKG}/board/families", "__init__.py base.py bert.py llama.py yolo.py fake.py")
+    + _paths(
+        f"{PKG}/board/families",
+        "__init__.py base.py bert.py llama.py yolo.py fake.py vision_encoder.py dinov2.py dinov3.py vit.py",
+    )
     + _paths(
         f"{PKG}/analysis",
         "__init__.py __main__.py build_steps.py ingest.py raw_runs.py significance.py profiling.py"
@@ -650,7 +653,7 @@ EXPECTED_FILES = frozenset(
         "tests",
         "test_dod_static.py test_dod_c1_decisions.py test_dod_c2_arrivals.py test_dod_data.py"
         " test_dod_c3_plans.py test_dod_sudo.py fake_sudo.py test_dod_simulator.py rig.py"
-        " test_dod_c5_serving.py test_e2e_fake_run.py",
+        " test_dod_c5_serving.py test_e2e_fake_run.py test_vision_dnns.py",
     )
     + _paths(
         "tests/golden",

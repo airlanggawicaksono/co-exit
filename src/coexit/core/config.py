@@ -36,6 +36,7 @@ from pydantic import (
 
 from coexit.core.request_types import (
     EXIT_RANGE,
+    FAMILIES,
     LLAMA_PROMPT_TOKENS,
     LLAMA_TOKENS,
     ContractError,
@@ -64,7 +65,7 @@ def _type_id(text: str) -> str:
     return text
 
 
-Family = Literal["bert", "llama", "yolo"]
+Family = Literal[FAMILIES]  # the keys of request_types.EXIT_RANGE
 TauStat = Literal["p50", "mean", "p95"]
 LogLevel = Literal["DEBUG", "INFO", "WARNING", "ERROR"]
 Name = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9_]*$")]
