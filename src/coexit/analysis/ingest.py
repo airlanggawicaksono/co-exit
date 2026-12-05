@@ -13,6 +13,21 @@ written last, so a session without it is incomplete and the next import resumes 
 mismatch stops the session before plan.json, SHA256SUMS and import.json. Every legacy row is mapped
 (run3.py:53-60) and validated as a RequestRow; every legacy manifest is converted and validated as a Manifest.
 `ingest_legacy` and `ingest_run` return 0 when every check passed, else 1 (each problem is a log event).
+
+A new run (`ingest_run`, the board runs since S11) is imported into dest/<run_id> (data/raw, or data/raw_ext for
+the runs of the new slices):
+
+```
+runs/<run_id> --DONE.json sha256 check on the original bytes--> kept files
+    --requests.jsonl, clocks.csv: gzip once, never scrubbed-----------> <rel>.gz
+    --every other file: scrub_home_paths (board home dir -> <user>)--> <rel>
+    --sha256 of the bytes as stored (uncompressed)--------------------> SHA256SUMS
+    --only if a file was scrubbed--------------------------------------> scrubbed.json (not in SHA256SUMS)
+```
+
+| scrubbed.json key | Value |
+|---|---|
+| original relative path | {"original_sha256": sha256 of the bytes on the board, "replacements": number of HOME_PATH hits} |
 """
 
 from __future__ import annotations
@@ -24,6 +39,7 @@ import json
 import logging
 import os
 import posixpath
+import re
 import tarfile
 import time
 from collections.abc import Iterable, Mapping
@@ -48,7 +64,10 @@ log = logging.getLogger(__name__)
 ROOT = Path(__file__).resolve().parents[3]
 RAW_DIR = ROOT / "data" / "raw"
 FROZEN_RUN2 = Path("exp2", "frozen", "run2")  # below LaptopLocal.legacy_repo: the FR plans
-SUMS, IMPORT = "SHA256SUMS", "import.json"
+SUMS, IMPORT, SCRUBBED = "SHA256SUMS", "import.json", "scrubbed.json"
+HOME_PATH = re.compile(rb"/home/[a-z_][a-z0-9_-]*")
+"""A board home directory (the user name is a secret pattern of tests/test_dod_static.py)."""
+HOME_PATH_REPLACEMENT = b"/home/<user>"
 KEEP_TOP = ("session.json", "telemetry/clocks.csv", "telemetry/meta.json")
 KEEP_CONDITION = ("manifest.json", "requests.jsonl")
 RUN_TOP = ("plan.json", "config.resolved.json", "run.json", "git.diff", "log.jsonl", "DONE.json")
@@ -552,11 +571,18 @@ def _run_files(src: Path) -> list[str]:
     return out
 
 
+def scrub_home_paths(data: bytes) -> tuple[bytes, int]:
+    """Return (data with every HOME_PATH match replaced by HOME_PATH_REPLACEMENT, number of matches)."""
+    return HOME_PATH.subn(HOME_PATH_REPLACEMENT, data)
+
+
 def ingest_run(src: Path, dest: Path) -> int:
     """Import a finished board run (DONE.json present) into dest/<run_id>; return 0 when every check passed.
 
     requests.jsonl and clocks.csv are gzipped once; telemetry/power.csv and servers/ are skipped. Every file that
-    DONE.json lists must match its sha256, every manifest must be a Manifest and every row a RequestRow.
+    DONE.json lists must match its sha256 (checked on the original bytes), every manifest must be a Manifest and
+    every row a RequestRow. Every other file is stored through scrub_home_paths; SHA256SUMS holds the sha256 of
+    the bytes as stored (uncompressed) and scrubbed.json the original sha256 of each scrubbed file.
 
     Raises:
         ContractError: No DONE.json, or run.json is not a RunManifest.
@@ -567,20 +593,32 @@ def ingest_run(src: Path, dest: Path) -> int:
         raise ContractError(f"{src}: no DONE.json; a run is imported only after it has ended")
     meta = validate(RunManifest, json.loads(run.run_json.read_text(encoding="utf-8")), str(run.run_json))
     out, sums, problems, rows = Path(dest) / meta.run_id, {}, [], [0, 0]
+    scrubbed: dict[str, dict[str, Any]] = {}
     for rel in _run_files(run.root):
         data = (run.root / rel).read_bytes()
-        sums[rel] = hashlib.sha256(data).hexdigest()
-        problems += [f"{rel}: sha256 != DONE.json"] if done.sha256.get(rel, sums[rel]) != sums[rel] else []
-        _write_once(out / stored_name(rel), data, gz=stored_name(rel) != rel)
+        original = hashlib.sha256(data).hexdigest()
+        problems += [f"{rel}: sha256 != DONE.json"] if done.sha256.get(rel, original) != original else []
+        gz = stored_name(rel) != rel
+        stored, n = (data, 0) if gz else scrub_home_paths(data)
+        if n:
+            scrubbed[rel] = {"original_sha256": original, "replacements": n}
+        sums[rel] = original if not n else hashlib.sha256(stored).hexdigest()
+        _write_once(out / stored_name(rel), stored, gz=gz)
         if rel.endswith("/requests.jsonl"):
             cid = rel.rpartition("/")[0]
             manifest = validate(Manifest, json.loads((run.root / cid / "manifest.json").read_bytes()), cid)
             counts = check_rows(data.decode("utf-8").splitlines(), manifest, None, rel)
             rows = [rows[0] + counts[0], rows[1] + counts[1]]
     _write_sums(out, sums)
+    if scrubbed:
+        text = json.dumps(scrubbed, indent=2, sort_keys=True) + "\n"
+        _write_once(out / SCRUBBED, text.encode("utf-8"), gz=False)
     problems += [f"{rows[1]} invalid rows"] if rows[1] else []
     for p in problems:
         log.error("ingest_problem", extra={"fields": {"run_id": meta.run_id, "problem": p}})
-    fields = {"run_id": meta.run_id, "rows_valid": rows[0], "status": done.status, "problems": len(problems)}
+    fields = {
+        "run_id": meta.run_id, "rows_valid": rows[0], "status": done.status, "problems": len(problems),
+        "scrubbed": sorted(scrubbed),
+    }  # fmt: skip
     log.info("run_imported", extra={"fields": fields})
     return int(bool(problems))

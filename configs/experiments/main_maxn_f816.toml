@@ -1,0 +1,31 @@
+# Layer 3: the main board run with MAXN_SUPER held at a lower GPU clock (816 MHz), the paper DNNs and the frozen
+# timing tables. Load and deadlines follow the run clock: rate = rho / mean solo time at 816 MHz; deadline = k x solo
+# P95 of the final exit at 816 MHz. k of each family = its deadline in configs/defaults.toml divided by the solo P95 of
+# its final exit at 1020 MHz in data/frozen/types.json.gz, to 4 decimals (bert 0.1 s, llama 3.35 s, yolo 0.1 s).
+# 7 cells x 5 methods x 3 repeats = 105 conditions.
+# Build: python -m coexit plan configs/experiments/main_maxn_f816.toml --out <dir>   (no --device needed)
+# n_requests, n_warmup, seed_base, order_seed_offset come from configs/defaults.toml [experiment_defaults.open];
+# a key set here wins.
+
+[experiment]
+kind = "open"
+name = "main_maxn_f816"
+reps = 3
+gpu_mhz = 816
+condition_prefix = "maxn816_"
+# Method order is load-bearing: one PCG64 permutes each repeat block in cells x methods order, so another order
+# gives another run order. List methods in defaults.toml method_order (the resolver refuses any other order).
+methods = ["all_final", "all_early", "edgeserving", "greedy", "coexit"]
+# Cell order is load-bearing for the same reason (legacy plan_run3.py:49-51 CELLS).
+cells = [
+    { mix = "A", arrival = "poisson", cv_a = 1.0, rho = 0.6 },
+    { mix = "A", arrival = "poisson", cv_a = 1.0, rho = 0.9 },
+    { mix = "A", arrival = "poisson", cv_a = 1.0, rho = 1.2 },
+    { mix = "B", arrival = "poisson", cv_a = 1.0, rho = 0.6 },
+    { mix = "B", arrival = "poisson", cv_a = 1.0, rho = 0.9 },
+    { mix = "B", arrival = "poisson", cv_a = 1.0, rho = 1.2 },
+    { mix = "B", arrival = "gamma", cv_a = 2.0, rho = 0.9 },
+]
+
+[experiment.run_clock]
+deadline_k = { bert = 1.2912, llama = 1.9094, yolo = 1.5525 }

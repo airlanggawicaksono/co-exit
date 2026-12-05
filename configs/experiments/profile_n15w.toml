@@ -1,0 +1,18 @@
+# Layer 3: the closed-loop profiling run on the Nano in power mode 15W, same design as profile.toml with this mode's clock levels.
+# 4 idle + 6 types x 4 levels x 3 repeats solo + 20 co-run cells x 2 levels x 3 repeats = 196 conditions (one idle per level).
+# Build: python -m coexit plan configs/experiments/profile_n15w.toml --device configs/device/orin_nano_15w.toml --out <dir>
+# settle_s and idle_window_s come from configs/defaults.toml [session].
+
+[experiment]
+kind = "profile"
+name = "profile_n15w"
+# The floor and target exit of each family. Families run in the order bert, llama, yolo whatever the key order.
+exits = { bert = [5, 23], llama = [3, 15], yolo = [1, 5] }
+solo_levels_mhz = [306, 408, 612]
+heldout_level_mhz = 510        # solo conditions only, split "solo_heldout_level"
+corun_levels_mhz = [408, 612]
+repeats = 3
+heldout_frac = 0.3             # share of the co-run cells of each size held out of the slowdown fit
+split_seed = 0                 # numpy default_rng seed of the held-out draw
+duration_s = 30.0              # closed-loop time of every idle, solo and co-run condition
+n_warmup = 5

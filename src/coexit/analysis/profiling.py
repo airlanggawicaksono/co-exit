@@ -18,7 +18,7 @@ configs/analysis.toml sets.profiling.runs (in order)
 | skip | invalid manifest, a non-complete measured row, < 10 measured rows of a tenant (AM1), no baseline |
 | repeats | the repeats of a later session continue after the repeats kept from earlier sessions (D4) |
 | ckpt | per type, level and checkpoint: p50 of the checkpoint time share and of the head share (solo rows) |
-| mem | per family and exit: max over sessions of torch_reserved_mb and the warm-up act_mb (session.json) |
+| mem | per family and exit: max over sessions of torch_reserved_mb and the warm-up act_mb (session.json; new runs: run.json) |
 
 Means add left to right (`left_sum`): the legacy ran on Python < 3.12, where the built-in sum is not
 compensated. Cells are written with shared.files.fmt_12g, as the legacy writer did (closed_loop.py:51-56).
@@ -41,7 +41,7 @@ from coexit.analysis.ingest import stored_name
 from coexit.analysis.raw_runs import RunRef
 from coexit.core.intervals import percentile_nearest_rank
 from coexit.core.records import Manifest
-from coexit.core.request_types import parse_type_id
+from coexit.core.request_types import ContractError, parse_type_id
 from coexit.shared.files import fmt_12g, read_csv, write_csv_atomic
 
 log = logging.getLogger(__name__)
@@ -152,8 +152,21 @@ def _mean_busy_fraction(clocks: Sequence[tuple[int, float]], lo: int, hi: int, w
 
 
 def _memory(run: RunRef, mem: dict[tuple[str, int], tuple[float, float]]) -> None:
-    """Fold the server memory of the session.json of a run into mem (legacy closed_loop.py:172-175)."""
-    session = json.loads((run.path / "session.json").read_text(encoding="utf-8"))
+    """Fold the server memory of a run into mem (legacy closed_loop.py:172-175).
+
+    A legacy run (or any run with a session.json) reads session.json servers.<fam>.ready; a new run reads the
+    same ready message from run.json servers.<fam>.ready (the board session writes no session.json).
+
+    Raises:
+        ContractError: A server of a new run has no ready message.
+    """
+    if run.legacy or (run.path / "session.json").is_file():
+        session = json.loads((run.path / "session.json").read_text(encoding="utf-8"))
+    else:
+        session = json.loads((run.path / "run.json").read_text(encoding="utf-8"))
+        for fam, server in session["servers"].items():
+            if server["ready"] is None:
+                raise ContractError(f"{run.path / 'run.json'}: server {fam} has no ready message")
     for fam, server in session["servers"].items():
         ready = server["ready"]
         for ex in ready["exits_warmed"]:

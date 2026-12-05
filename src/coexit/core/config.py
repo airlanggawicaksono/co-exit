@@ -9,6 +9,14 @@ Layers merge in this order (tables merge, lists replace)::
 lives in configs/defaults.toml. This module reads no files (Python 3.10, no tomllib): the laptop CLI parses the
 TOML, and the board reads only the resolved JSON. `AnalysisConfig`, `LaptopLocal` and `BoardLocal` are the other
 config files. `validate` turns a pydantic ValidationError into one ContractError with one line per problem.
+
+The optional keys added after the paper runs are left out of the dump when absent, so config.resolved.json and
+the config hash of every paper experiment keep their bytes:
+
+| Key | Absent | Set |
+|---|---|---|
+| models (top level) | plans read data/frozen | plans read data/models/<models>/ (shared.model_files); not for kind "sim" |
+| experiment.run_clock (open) | paper rule: rate at f_max, deadlines families.<f>.deadline_s | rate and deadlines at experiment.gpu_mhz (`RunClockRule`); exclusive with experiment.deadlines_s |
 """
 
 from __future__ import annotations
@@ -95,7 +103,8 @@ class DeviceConfig(FrozenModel):
 
     name: str
     power_mode_id: int
-    power_mode_name: Literal["MAXN_SUPER"]
+    power_mode_name: Annotated[str, StringConstraints(pattern=r"^[A-Z0-9_]+$")]
+    """nvpmodel name of the power mode as the board prints it: "15W", "25W", "MAXN_SUPER"."""
     emc_mhz: float
     """EMC rate locked for every condition; one of ORIN_NANO_EMC_LOCKABLE_MHZ."""
     gpu_levels_mhz: Annotated[tuple[PositiveInt, ...], Field(min_length=1)]
@@ -251,6 +260,19 @@ EDGESERVING, EDGESERVING_LP = "edgeserving", "edgeserving_lp"
 ALL_EARLY, ALL_FINAL, DEADLINE_GREEDY = "all_early", "all_final", "greedy"
 
 
+class RunClockRule(FrozenModel):
+    """Load rule of a run below f_max: rate and deadlines follow the run clock experiment.gpu_mhz.
+
+    Rate of a cell = rho / sum_j p_j tau_j(gpu_mhz).mean; deadline of family f = deadline_k[f] x
+    tau_s[gpu_mhz].p95 of the final type of f (core.plan). Absent = the paper rule (f_max rate, fixed deadlines).
+    """
+
+    deadline_k: Annotated[
+        dict[Family, Annotated[float, Field(ge=1, allow_inf_nan=False)]], Field(min_length=1)
+    ]
+    """Deadline factor per family, finite and >= 1; it covers every family of the cells' mixes."""
+
+
 class OpenExperiment(FrozenModel):
     """Board run with Poisson or Gamma arrivals: cells x methods x repeats (legacy plan_run3.py:72-100)."""
 
@@ -272,6 +294,8 @@ class OpenExperiment(FrozenModel):
     """Keep only these repeats of the full plan; None keeps all."""
     deadlines_s: dict[Family, PositiveFloat] | None = None
     """Per-family deadline override; None uses families.<f>.deadline_s."""
+    run_clock: RunClockRule | None = Field(None, exclude_if=lambda v: v is None)
+    """Load rule at the run clock; None = the paper rule. Left out of the dump when None (paper bytes unchanged)."""
 
     @model_validator(mode="after")
     def _check(self) -> OpenExperiment:
@@ -360,6 +384,9 @@ class Experiment(FrozenModel):
     methods: dict[Name, MethodConfig]
     session: SessionConfig
     experiment: ExperimentKind
+    models: DirSafeId | None = Field(None, exclude_if=lambda v: v is None)
+    """Model set data/models/<models>/ the plan reads (shared.model_files); None = data/frozen. Left out of the
+    dump when None (paper bytes unchanged)."""
 
     @model_validator(mode="after")
     def _check(self) -> Experiment:
@@ -380,10 +407,23 @@ class Experiment(FrozenModel):
             self._known_mixes([c.mix for c in exp.cells], "experiment.cells")
             _check_levels([exp.gpu_mhz], self.device, "experiment.gpu_mhz")
             self._known_families(exp.deadlines_s or {}, "experiment.deadlines_s")
+            if exp.run_clock is not None:
+                self._check_run_clock(exp, exp.run_clock)
         else:
+            if self.models is not None:
+                raise ContractError("experiment kind sim reads data/frozen only; models must be absent")
             self._known_mixes([*exp.mixes, exp.gamma_mix], "experiment.mixes")
             _check_levels([exp.f_mhz], self.device, "experiment.f_mhz")
         return self
+
+    def _check_run_clock(self, exp: OpenExperiment, rule: RunClockRule) -> None:
+        if exp.deadlines_s is not None:
+            raise ContractError("experiment.run_clock and experiment.deadlines_s are exclusive")
+        self._known_families(rule.deadline_k, "experiment.run_clock.deadline_k")
+        used = {parse_type_id(t)[0] for c in exp.cells for t in self.mixes[c.mix]}
+        missing = sorted(used - set(rule.deadline_k))
+        if missing:
+            raise ContractError(f"experiment.run_clock.deadline_k: no k for family(ies) {missing}")
 
     def _known_families(self, names: Sequence[str] | Mapping[str, Any], where: str) -> None:
         missing = [f for f in names if f not in self.families]

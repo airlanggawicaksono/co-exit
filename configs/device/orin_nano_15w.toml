@@ -1,0 +1,10 @@
+# Layer 2: NVIDIA Jetson Orin Nano Super in power mode 15W.
+# Values from the owner's board read of 2026-10-19 (/etc/nvpmodel.conf), to be confirmed by the first board smoke run.
+[device]
+name = "jetson_orin_nano_super"
+power_mode_id = 0
+power_mode_name = "15W"
+emc_mhz = 2133.0
+gpu_levels_mhz = [306, 408, 510, 612]
+memory_gb = 8
+l4t_release = "R36.5"

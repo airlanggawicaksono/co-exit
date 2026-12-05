@@ -4,9 +4,9 @@
     run(plan, out, local, mode)       -> 0 | 1 | 2  mode nopasswd, stdin, or dry (fake adapters, fake board tree)
 
 ```
-1 checks  plan.json + config.resolved.json (next to it) validate and agree; sha256 of data/frozen/types.json.gz and
-          slowdown.json == plan.inputs; board paths and model code (not dry); OUT rule (shared.rundir.check_out_dir)
-          -> a failure prints one line and exits 2; nothing is written
+1 checks  plan.json + config.resolved.json (next to it) validate and agree; sha256 of the model files
+          types.json.gz and slowdown.json == plan.inputs; board paths and model code (not dry); OUT rule
+          (shared.rundir.check_out_dir) -> a failure prints one line and exits 2; nothing is written
 2 OUT     plan.json, config.resolved.json (new run), log.jsonl (events, appended), run.json (start)
 3 board   root helper hello first (stdin: one secret line from stdin, written once to sudo, then dropped);
           power mode, snapshot, jetson_clocks --store
@@ -20,8 +20,15 @@
 DONE.json status: ok (every condition has a valid manifest), failed (stop_reason "sudo", "board: ...",
 "server: ...", "<n> invalid condition(s) ..." or the error), killed (SIGTERM, e.g. the launch.sh watchdog).
 Exit code 0 ok, 1 failed or killed, 2 refused before the run. A condition that fails gets valid false and the
-next one still runs; a resume runs it again. The dry run writes fake specs (servers/fake_<family>.json: the
-solo p50 at f_max of the type table, spread evenly over the checkpoints) and a fake board tree (dryroot/).
+next one still runs; a resume runs it again.
+
+Model files (coexit.shared.model_files under MODEL_ROOT, the paths the laptop CLI hashed): data/frozen when
+config.resolved.json has no ``models`` key, else data/models/<models>/ (a missing file refuses the run).
+
+The dry run writes fake specs (servers/fake_<family>.json: the solo p50 at f_max of the type table, spread evenly
+over the checkpoints; with a model set its table supplies the times) and a fake board tree (dryroot/). A type
+missing from the table (e.g. a vision family before its model set exists) gets FAKE_SEGMENT_MS per segment, no
+head, and one fake_spec_synthetic warning in log.jsonl; a board run never takes this fallback.
 Ported from the legacy exp2/serve/run_session.py of build 7cd1616 (:54-400) with the input sha256 of Plan.inputs
 in place of the freeze, the resume of plan_run3.py:102-109 and the run directory of PLAN_v1 sec. 2.8.
 """
@@ -30,7 +37,6 @@ from __future__ import annotations
 
 import contextlib
 import dataclasses
-import gzip
 import json
 import logging
 import os
@@ -71,21 +77,21 @@ from coexit.core.records import (
     Plan,
     RunManifest,
     ServerInfo,
-    SlowdownFile,
     TypeTable,
 )
 from coexit.core.request_types import ClockError, ContractError, InputError, type_id
 from coexit.core.scheduler_types import TypeInfo
 from coexit.shared.files import sha256_content, sha256_file, write_json_atomic
 from coexit.shared.logs import start_run_logging, stop_run_logging
+from coexit.shared.model_files import load_slowdown, load_types, model_files
 from coexit.shared.provenance import board_info, git_info, host_info
 from coexit.shared.rundir import RunDir, check_out_dir, run_id, write_done
 
 log = logging.getLogger(__name__)
 
 ROOT = Path(__file__).resolve().parents[3]
-TYPES_FILE = ROOT / "data" / "frozen" / "types.json.gz"  # legacy exp2.types/1 (TypeTable.from_legacy)
-SLOWDOWN_FILE = ROOT / "data" / "frozen" / "slowdown.json"  # legacy exp2.slowdown/1, model M1
+MODEL_ROOT = ROOT  # root of data/frozen and data/models (tests point it at a tmp folder)
+FAKE_SEGMENT_MS = 2.0  # dry run: segment time of a type missing from the types table (no solo time to copy)
 READY_TIMEOUT_S = 600.0  # wait for each server's port file (legacy run_session --ready-timeout)
 RECV_READY_S = 30.0  # wait for the ready message after connecting (legacy :50)
 STOP_WAIT_S = 15.0  # wait for a server or the sampler to exit before kill (legacy :49)
@@ -131,11 +137,15 @@ def _check_sha(path: Path, want: str) -> None:
 
 
 def load_inputs(plan_path: Path) -> RunInputs:
-    """Validate plan.json and the config.resolved.json next to it, then load the frozen model files.
+    """Validate plan.json and the config.resolved.json next to it, then load the model files of the config.
+
+    The model files are those of ``cfg.models`` under MODEL_ROOT (coexit.shared.model_files): data/frozen when
+    the config names no model set, else data/models/<models>/. The laptop CLI hashed the same paths.
 
     Raises:
-        ContractError: A file breaks its model, or the config does not belong to the plan.
-        InputError: A frozen model file differs from the sha256 that plan.inputs records.
+        ContractError: A file breaks its model, the config does not belong to the plan, or a file of the named
+            model set is missing.
+        InputError: A model file differs from the sha256 that plan.inputs records.
     """
     plan_path = Path(plan_path)
     plan = validate(Plan, _read_json(plan_path), str(plan_path))
@@ -146,13 +156,13 @@ def load_inputs(plan_path: Path) -> RunInputs:
         raise ContractError(
             f"{config_path} does not belong to {plan_path} (session or families {bad} differ)"
         )
-    _check_sha(TYPES_FILE, plan.inputs.types_sha256)
-    with gzip.open(TYPES_FILE, "rt", encoding="utf-8") as fh:
-        types = TypeTable.from_legacy(json.load(fh))
+    files = model_files(MODEL_ROOT, cfg.models)
+    _check_sha(files.types_path, plan.inputs.types_sha256)
+    types = load_types(files)
     slowdown_model = None
     if plan.inputs.slowdown_sha256 is not None:
-        _check_sha(SLOWDOWN_FILE, plan.inputs.slowdown_sha256)
-        slowdown_model = LinearSlowdownModel.from_file(SlowdownFile.from_legacy(_read_json(SLOWDOWN_FILE)))
+        _check_sha(files.slowdown_path, plan.inputs.slowdown_sha256)
+        slowdown_model = LinearSlowdownModel.from_file(load_slowdown(files))
     return RunInputs(plan, cfg, types, slowdown_model, plan_path, config_path)
 
 
@@ -471,13 +481,22 @@ class Session:
         return IdleWindow(t0_ns=t0, t1_ns=t1, gpu_mhz=back["gpu_mhz"])
 
     def _fake_specs(self) -> dict[str, Path]:
-        """Write one fake spec per family: solo p50 at f_max, head_frac of it in the head, the rest evenly."""
+        """Write one fake spec per family: solo p50 at f_max, head_frac of it in the head, the rest evenly.
+
+        A type missing from the types table gets FAKE_SEGMENT_MS per segment and no head, plus one
+        fake_spec_synthetic warning. Only the dry run calls this.
+        """
         f = self.inp.types.f_max_mhz
         out = {}
         for fam, exits in self.plan.exits.items():
             types = {}
             for e in exits:
-                info = self.infos[type_id(fam, e)]
+                info = self.infos.get(type_id(fam, e))
+                if info is None:
+                    types.update(uniform_types(fam, [e], FAKE_SEGMENT_MS, 0.0))
+                    fields = {"family": fam, "exit": e, "seg_ms": FAKE_SEGMENT_MS}
+                    log.warning("fake_spec_synthetic", extra={"fields": fields})
+                    continue
                 ms = info.tau[f][0] * 1e3
                 types.update(
                     uniform_types(fam, [e], ms * (1 - info.head_frac) / len(info.ckpts), ms * info.head_frac)

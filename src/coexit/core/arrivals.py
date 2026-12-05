@@ -5,7 +5,7 @@ Ported without change from the legacy build 7cd1616: exp2/arrivals.py:16-70 (sch
 
     schedule(workload, n, seed)          -> [Arrival]     times relative to the condition start t0
     queued_requests(families, arrivals, t0_ns) -> [QueuedReq]   absolute times, deadline = arrival + family deadline
-    rate_for_load(rho, workload, types)  -> rate_per_s    rho / sum_j p_j tau_j(f_max).mean
+    rate_for_load(rho, workload, types, f_mhz) -> rate_per_s    rho / sum_j p_j tau_j(f).mean, f = f_mhz or f_max
 
 Draw order from one PCG64(seed) generator: n inter-arrival gaps first, then n independent type indices.
 
@@ -97,16 +97,21 @@ def queued_requests(
     return out
 
 
-def rate_for_load(rho: float, workload: Workload | Mapping[str, Any], types: TypeTable) -> float:
-    """Return the arrival rate (1/s) that offers load rho: rho / sum_j p_j tau_j(f_max).mean (never the p50).
+def rate_for_load(
+    rho: float, workload: Workload | Mapping[str, Any], types: TypeTable, f_mhz: int | None = None
+) -> float:
+    """Return the arrival rate (1/s) that offers load rho: rho / sum_j p_j tau_j(f).mean (never the p50).
 
     Args:
         rho: Offered load, > 0.
         workload: A Workload or a dict with "types" and "probs" (the rate is not known yet).
-        types: The type table; tau is the solo mean at types.f_max_mhz.
+        types: The type table; tau is the solo mean at level f.
+        f_mhz: Level f of tau; None = types.f_max_mhz (the paper rule, the same float operations as before the
+            argument existed).
 
     Raises:
-        ContractError: rho is not a positive finite number, a type is unknown, or the mean service is not > 0.
+        ContractError: rho is not a positive finite number, a type is unknown or has no solo time at f, or the
+            mean service is not > 0.
     """
     if isinstance(rho, bool) or not isinstance(rho, (int, float)) or not (math.isfinite(rho) and rho > 0):
         raise ContractError(f"rho: must be > 0, got {rho!r}")
@@ -116,7 +121,11 @@ def rate_for_load(rho: float, workload: Workload | Mapping[str, Any], types: Typ
     unknown = [tid for tid in ids if tid not in specs]
     if unknown:
         raise ContractError(f"rate_for_load: unknown type_id(s) {unknown}")
-    mean_service = sum(p * specs[tid].tau_s[types.f_max_mhz].mean for tid, p in zip(ids, probs, strict=True))
+    f = types.f_max_mhz if f_mhz is None else f_mhz
+    untimed = [tid for tid in ids if f not in specs[tid].tau_s]
+    if untimed:
+        raise ContractError(f"rate_for_load: type_id(s) {untimed} have no solo time at {f} MHz")
+    mean_service = sum(p * specs[tid].tau_s[f].mean for tid, p in zip(ids, probs, strict=True))
     if not mean_service > 0:
         raise ContractError("rate_for_load: mean service time is not positive")
     return rho / mean_service

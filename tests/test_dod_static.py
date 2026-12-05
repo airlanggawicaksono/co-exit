@@ -609,10 +609,12 @@ EXPECTED_FILES = frozenset(
     # configs: S0.1 (analysis, the two local examples of A2), S0.2 (defaults, device), S4 (7 experiments), S8
     _paths("configs", "defaults.toml analysis.toml laptop_local.example.toml board_local.example.json")
     + _paths("configs/device", "orin_nano_maxn.toml")
+    + _paths("configs/device", "orin_nano_15w.toml orin_nano_25w.toml")  # device / model-set extension
     + _paths(
         "configs/experiments",
         "profile.toml main.toml main_extra.toml nogate.toml lp.toml deadline_201.toml deadline_670.toml"
-        " sim_pilot.toml profile_vision.toml",
+        " sim_pilot.toml profile_vision.toml"
+        " profile_n15w.toml profile_n25w.toml main_maxn_f612.toml main_maxn_f816.toml",  # device / model-set extension
     )
     # src: sec. 1.1
     + _paths(PKG, "__init__.py __main__.py sim_grid.py")
@@ -622,6 +624,7 @@ EXPECTED_FILES = frozenset(
         " measured_slowdown.py admission.py policies.py metrics.py intervals.py plan.py simulator.py",
     )
     + _paths(f"{PKG}/shared", "__init__.py files.py rundir.py provenance.py logs.py")
+    + _paths(f"{PKG}/shared", "model_files.py")  # device / model-set extension
     + _paths(
         f"{PKG}/board",
         "__init__.py __main__.py root_helper_client.py root_helper.py clocks.py telemetry.py"
@@ -634,7 +637,8 @@ EXPECTED_FILES = frozenset(
     + _paths(
         f"{PKG}/analysis",
         "__init__.py __main__.py build_steps.py ingest.py raw_runs.py significance.py profiling.py"
-        " type_table.py slowdown_fit.py mlp.py board_runs.py texout.py",
+        " type_table.py slowdown_fit.py mlp.py board_runs.py texout.py"
+        " model_set.py run_summary.py",  # device / model-set extension
     )
     + _paths(
         f"{PKG}/analysis/numbers",
@@ -653,7 +657,8 @@ EXPECTED_FILES = frozenset(
         "tests",
         "test_dod_static.py test_dod_c1_decisions.py test_dod_c2_arrivals.py test_dod_data.py"
         " test_dod_c3_plans.py test_dod_sudo.py fake_sudo.py test_dod_simulator.py rig.py"
-        " test_dod_c5_serving.py test_e2e_fake_run.py test_vision_dnns.py",
+        " test_dod_c5_serving.py test_e2e_fake_run.py test_vision_dnns.py"
+        " test_device_and_models.py test_dry_run_models.py test_model_set.py test_new_experiments.py",  # device / model-set extension
     )
     + _paths(
         "tests/golden",
