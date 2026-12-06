@@ -1,0 +1,1011 @@
+{
+  "schema": "coexit.plan/1",
+  "kind": "closed",
+  "name": "profile_n15w",
+  "session": {
+    "settle_s": 2.0,
+    "idle_window_s": 5.0,
+    "n_inputs": 32,
+    "input_seed": 0,
+    "preprocess": "per_request",
+    "warmup_iters": 20,
+    "sync": "event",
+    "clocks_hz": 1.0,
+    "memory_watchdog_mb": 250,
+    "power_hz": 20.0
+  },
+  "families": {
+    "bert": {
+      "floor_exit": 5,
+      "target_exit": 23,
+      "deadline_s": 0.1,
+      "model_id": "OpenMOSS-Team/elasticbert-large",
+      "compile": "on",
+      "revision": null,
+      "weights_sha256": null,
+      "tokens": null,
+      "prompt_tokens": null
+    },
+    "llama": {
+      "floor_exit": 3,
+      "target_exit": 15,
+      "deadline_s": 3.35,
+      "model_id": "meta-llama/Llama-3.2-1B",
+      "compile": "on",
+      "revision": null,
+      "weights_sha256": null,
+      "tokens": 32,
+      "prompt_tokens": 128
+    },
+    "yolo": {
+      "floor_exit": 1,
+      "target_exit": 5,
+      "deadline_s": 0.1,
+      "model_id": "gelan-m-ee",
+      "compile": "on",
+      "revision": null,
+      "weights_sha256": null,
+      "tokens": null,
+      "prompt_tokens": null
+    }
+  },
+  "exits": {
+    "bert": [
+      5,
+      23
+    ],
+    "llama": [
+      3,
+      15
+    ],
+    "yolo": [
+      1,
+      5
+    ]
+  },
+  "conditions": [
+    {
+      "condition_id": "idle_f306",
+      "mode": "idle",
+      "arm": "pinned",
+      "gpu_mhz": 306,
+      "duration_s": 5.0
+    },
+    {
+      "condition_id": "idle_f408",
+      "mode": "idle",
+      "arm": "pinned",
+      "gpu_mhz": 408,
+      "duration_s": 5.0
+    },
+    {
+      "condition_id": "idle_f612",
+      "mode": "idle",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "duration_s": 5.0
+    },
+    {
+      "condition_id": "idle_f510",
+      "mode": "idle",
+      "arm": "pinned",
+      "gpu_mhz": 510,
+      "duration_s": 5.0
+    },
+    {
+      "condition_id": "solo_bert-5_f306_r0",
+      "mode": "closed",
+      "arm": "pinned",
+      "gpu_mhz": 306,
+      "cell": [
+        "bert:5"
+      ],
+      "duration_s": 5.0,
+      "n_warmup": 5,
+      "split": "solo",
+      "repeat": 0
+    },
+    {
+      "condition_id": "solo_bert-5_f408_r0",
+      "mode": "closed",
+      "arm": "pinned",
+      "gpu_mhz": 408,
+      "cell": [
+        "bert:5"
+      ],
+      "duration_s": 5.0,
+      "n_warmup": 5,
+      "split": "solo",
+      "repeat": 0
+    },
+    {
+      "condition_id": "solo_bert-5_f612_r0",
+      "mode": "closed",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "cell": [
+        "bert:5"
+      ],
+      "duration_s": 5.0,
+      "n_warmup": 5,
+      "split": "solo",
+      "repeat": 0
+    },
+    {
+      "condition_id": "solo_bert-5_f510_r0",
+      "mode": "closed",
+      "arm": "pinned",
+      "gpu_mhz": 510,
+      "cell": [
+        "bert:5"
+      ],
+      "duration_s": 5.0,
+      "n_warmup": 5,
+      "split": "solo_heldout_level",
+      "repeat": 0
+    },
+    {
+      "condition_id": "solo_bert-23_f306_r0",
+      "mode": "closed",
+      "arm": "pinned",
+      "gpu_mhz": 306,
+      "cell": [
+        "bert:23"
+      ],
+      "duration_s": 5.0,
+      "n_warmup": 5,
+      "split": "solo",
+      "repeat": 0
+    },
+    {
+      "condition_id": "solo_bert-23_f408_r0",
+      "mode": "closed",
+      "arm": "pinned",
+      "gpu_mhz": 408,
+      "cell": [
+        "bert:23"
+      ],
+      "duration_s": 5.0,
+      "n_warmup": 5,
+      "split": "solo",
+      "repeat": 0
+    },
+    {
+      "condition_id": "solo_bert-23_f612_r0",
+      "mode": "closed",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "cell": [
+        "bert:23"
+      ],
+      "duration_s": 5.0,
+      "n_warmup": 5,
+      "split": "solo",
+      "repeat": 0
+    },
+    {
+      "condition_id": "solo_bert-23_f510_r0",
+      "mode": "closed",
+      "arm": "pinned",
+      "gpu_mhz": 510,
+      "cell": [
+        "bert:23"
+      ],
+      "duration_s": 5.0,
+      "n_warmup": 5,
+      "split": "solo_heldout_level",
+      "repeat": 0
+    },
+    {
+      "condition_id": "solo_llama-3_f306_r0",
+      "mode": "closed",
+      "arm": "pinned",
+      "gpu_mhz": 306,
+      "cell": [
+        "llama:3"
+      ],
+      "duration_s": 5.0,
+      "n_warmup": 5,
+      "split": "solo",
+      "repeat": 0
+    },
+    {
+      "condition_id": "solo_llama-3_f408_r0",
+      "mode": "closed",
+      "arm": "pinned",
+      "gpu_mhz": 408,
+      "cell": [
+        "llama:3"
+      ],
+      "duration_s": 5.0,
+      "n_warmup": 5,
+      "split": "solo",
+      "repeat": 0
+    },
+    {
+      "condition_id": "solo_llama-3_f612_r0",
+      "mode": "closed",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "cell": [
+        "llama:3"
+      ],
+      "duration_s": 5.0,
+      "n_warmup": 5,
+      "split": "solo",
+      "repeat": 0
+    },
+    {
+      "condition_id": "solo_llama-3_f510_r0",
+      "mode": "closed",
+      "arm": "pinned",
+      "gpu_mhz": 510,
+      "cell": [
+        "llama:3"
+      ],
+      "duration_s": 5.0,
+      "n_warmup": 5,
+      "split": "solo_heldout_level",
+      "repeat": 0
+    },
+    {
+      "condition_id": "solo_llama-15_f306_r0",
+      "mode": "closed",
+      "arm": "pinned",
+      "gpu_mhz": 306,
+      "cell": [
+        "llama:15"
+      ],
+      "duration_s": 5.0,
+      "n_warmup": 5,
+      "split": "solo",
+      "repeat": 0
+    },
+    {
+      "condition_id": "solo_llama-15_f408_r0",
+      "mode": "closed",
+      "arm": "pinned",
+      "gpu_mhz": 408,
+      "cell": [
+        "llama:15"
+      ],
+      "duration_s": 5.0,
+      "n_warmup": 5,
+      "split": "solo",
+      "repeat": 0
+    },
+    {
+      "condition_id": "solo_llama-15_f612_r0",
+      "mode": "closed",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "cell": [
+        "llama:15"
+      ],
+      "duration_s": 5.0,
+      "n_warmup": 5,
+      "split": "solo",
+      "repeat": 0
+    },
+    {
+      "condition_id": "solo_llama-15_f510_r0",
+      "mode": "closed",
+      "arm": "pinned",
+      "gpu_mhz": 510,
+      "cell": [
+        "llama:15"
+      ],
+      "duration_s": 5.0,
+      "n_warmup": 5,
+      "split": "solo_heldout_level",
+      "repeat": 0
+    },
+    {
+      "condition_id": "solo_yolo-1_f306_r0",
+      "mode": "closed",
+      "arm": "pinned",
+      "gpu_mhz": 306,
+      "cell": [
+        "yolo:1"
+      ],
+      "duration_s": 5.0,
+      "n_warmup": 5,
+      "split": "solo",
+      "repeat": 0
+    },
+    {
+      "condition_id": "solo_yolo-1_f408_r0",
+      "mode": "closed",
+      "arm": "pinned",
+      "gpu_mhz": 408,
+      "cell": [
+        "yolo:1"
+      ],
+      "duration_s": 5.0,
+      "n_warmup": 5,
+      "split": "solo",
+      "repeat": 0
+    },
+    {
+      "condition_id": "solo_yolo-1_f612_r0",
+      "mode": "closed",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "cell": [
+        "yolo:1"
+      ],
+      "duration_s": 5.0,
+      "n_warmup": 5,
+      "split": "solo",
+      "repeat": 0
+    },
+    {
+      "condition_id": "solo_yolo-1_f510_r0",
+      "mode": "closed",
+      "arm": "pinned",
+      "gpu_mhz": 510,
+      "cell": [
+        "yolo:1"
+      ],
+      "duration_s": 5.0,
+      "n_warmup": 5,
+      "split": "solo_heldout_level",
+      "repeat": 0
+    },
+    {
+      "condition_id": "solo_yolo-5_f306_r0",
+      "mode": "closed",
+      "arm": "pinned",
+      "gpu_mhz": 306,
+      "cell": [
+        "yolo:5"
+      ],
+      "duration_s": 5.0,
+      "n_warmup": 5,
+      "split": "solo",
+      "repeat": 0
+    },
+    {
+      "condition_id": "solo_yolo-5_f408_r0",
+      "mode": "closed",
+      "arm": "pinned",
+      "gpu_mhz": 408,
+      "cell": [
+        "yolo:5"
+      ],
+      "duration_s": 5.0,
+      "n_warmup": 5,
+      "split": "solo",
+      "repeat": 0
+    },
+    {
+      "condition_id": "solo_yolo-5_f612_r0",
+      "mode": "closed",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "cell": [
+        "yolo:5"
+      ],
+      "duration_s": 5.0,
+      "n_warmup": 5,
+      "split": "solo",
+      "repeat": 0
+    },
+    {
+      "condition_id": "solo_yolo-5_f510_r0",
+      "mode": "closed",
+      "arm": "pinned",
+      "gpu_mhz": 510,
+      "cell": [
+        "yolo:5"
+      ],
+      "duration_s": 5.0,
+      "n_warmup": 5,
+      "split": "solo_heldout_level",
+      "repeat": 0
+    },
+    {
+      "condition_id": "c001_f408_r0",
+      "mode": "closed",
+      "arm": "pinned",
+      "gpu_mhz": 408,
+      "cell": [
+        "bert:5",
+        "llama:3"
+      ],
+      "duration_s": 5.0,
+      "n_warmup": 5,
+      "split": "train",
+      "repeat": 0
+    },
+    {
+      "condition_id": "c001_f612_r0",
+      "mode": "closed",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "cell": [
+        "bert:5",
+        "llama:3"
+      ],
+      "duration_s": 5.0,
+      "n_warmup": 5,
+      "split": "train",
+      "repeat": 0
+    },
+    {
+      "condition_id": "c002_f408_r0",
+      "mode": "closed",
+      "arm": "pinned",
+      "gpu_mhz": 408,
+      "cell": [
+        "bert:5",
+        "llama:15"
+      ],
+      "duration_s": 5.0,
+      "n_warmup": 5,
+      "split": "train",
+      "repeat": 0
+    },
+    {
+      "condition_id": "c002_f612_r0",
+      "mode": "closed",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "cell": [
+        "bert:5",
+        "llama:15"
+      ],
+      "duration_s": 5.0,
+      "n_warmup": 5,
+      "split": "train",
+      "repeat": 0
+    },
+    {
+      "condition_id": "c003_f408_r0",
+      "mode": "closed",
+      "arm": "pinned",
+      "gpu_mhz": 408,
+      "cell": [
+        "bert:23",
+        "llama:3"
+      ],
+      "duration_s": 5.0,
+      "n_warmup": 5,
+      "split": "heldout",
+      "repeat": 0
+    },
+    {
+      "condition_id": "c003_f612_r0",
+      "mode": "closed",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "cell": [
+        "bert:23",
+        "llama:3"
+      ],
+      "duration_s": 5.0,
+      "n_warmup": 5,
+      "split": "heldout",
+      "repeat": 0
+    },
+    {
+      "condition_id": "c004_f408_r0",
+      "mode": "closed",
+      "arm": "pinned",
+      "gpu_mhz": 408,
+      "cell": [
+        "bert:23",
+        "llama:15"
+      ],
+      "duration_s": 5.0,
+      "n_warmup": 5,
+      "split": "train",
+      "repeat": 0
+    },
+    {
+      "condition_id": "c004_f612_r0",
+      "mode": "closed",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "cell": [
+        "bert:23",
+        "llama:15"
+      ],
+      "duration_s": 5.0,
+      "n_warmup": 5,
+      "split": "train",
+      "repeat": 0
+    },
+    {
+      "condition_id": "c005_f408_r0",
+      "mode": "closed",
+      "arm": "pinned",
+      "gpu_mhz": 408,
+      "cell": [
+        "bert:5",
+        "yolo:1"
+      ],
+      "duration_s": 5.0,
+      "n_warmup": 5,
+      "split": "heldout",
+      "repeat": 0
+    },
+    {
+      "condition_id": "c005_f612_r0",
+      "mode": "closed",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "cell": [
+        "bert:5",
+        "yolo:1"
+      ],
+      "duration_s": 5.0,
+      "n_warmup": 5,
+      "split": "heldout",
+      "repeat": 0
+    },
+    {
+      "condition_id": "c006_f408_r0",
+      "mode": "closed",
+      "arm": "pinned",
+      "gpu_mhz": 408,
+      "cell": [
+        "bert:5",
+        "yolo:5"
+      ],
+      "duration_s": 5.0,
+      "n_warmup": 5,
+      "split": "train",
+      "repeat": 0
+    },
+    {
+      "condition_id": "c006_f612_r0",
+      "mode": "closed",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "cell": [
+        "bert:5",
+        "yolo:5"
+      ],
+      "duration_s": 5.0,
+      "n_warmup": 5,
+      "split": "train",
+      "repeat": 0
+    },
+    {
+      "condition_id": "c007_f408_r0",
+      "mode": "closed",
+      "arm": "pinned",
+      "gpu_mhz": 408,
+      "cell": [
+        "bert:23",
+        "yolo:1"
+      ],
+      "duration_s": 5.0,
+      "n_warmup": 5,
+      "split": "train",
+      "repeat": 0
+    },
+    {
+      "condition_id": "c007_f612_r0",
+      "mode": "closed",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "cell": [
+        "bert:23",
+        "yolo:1"
+      ],
+      "duration_s": 5.0,
+      "n_warmup": 5,
+      "split": "train",
+      "repeat": 0
+    },
+    {
+      "condition_id": "c008_f408_r0",
+      "mode": "closed",
+      "arm": "pinned",
+      "gpu_mhz": 408,
+      "cell": [
+        "bert:23",
+        "yolo:5"
+      ],
+      "duration_s": 5.0,
+      "n_warmup": 5,
+      "split": "heldout",
+      "repeat": 0
+    },
+    {
+      "condition_id": "c008_f612_r0",
+      "mode": "closed",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "cell": [
+        "bert:23",
+        "yolo:5"
+      ],
+      "duration_s": 5.0,
+      "n_warmup": 5,
+      "split": "heldout",
+      "repeat": 0
+    },
+    {
+      "condition_id": "c009_f408_r0",
+      "mode": "closed",
+      "arm": "pinned",
+      "gpu_mhz": 408,
+      "cell": [
+        "llama:3",
+        "yolo:1"
+      ],
+      "duration_s": 5.0,
+      "n_warmup": 5,
+      "split": "train",
+      "repeat": 0
+    },
+    {
+      "condition_id": "c009_f612_r0",
+      "mode": "closed",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "cell": [
+        "llama:3",
+        "yolo:1"
+      ],
+      "duration_s": 5.0,
+      "n_warmup": 5,
+      "split": "train",
+      "repeat": 0
+    },
+    {
+      "condition_id": "c010_f408_r0",
+      "mode": "closed",
+      "arm": "pinned",
+      "gpu_mhz": 408,
+      "cell": [
+        "llama:3",
+        "yolo:5"
+      ],
+      "duration_s": 5.0,
+      "n_warmup": 5,
+      "split": "heldout",
+      "repeat": 0
+    },
+    {
+      "condition_id": "c010_f612_r0",
+      "mode": "closed",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "cell": [
+        "llama:3",
+        "yolo:5"
+      ],
+      "duration_s": 5.0,
+      "n_warmup": 5,
+      "split": "heldout",
+      "repeat": 0
+    },
+    {
+      "condition_id": "c011_f408_r0",
+      "mode": "closed",
+      "arm": "pinned",
+      "gpu_mhz": 408,
+      "cell": [
+        "llama:15",
+        "yolo:1"
+      ],
+      "duration_s": 5.0,
+      "n_warmup": 5,
+      "split": "train",
+      "repeat": 0
+    },
+    {
+      "condition_id": "c011_f612_r0",
+      "mode": "closed",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "cell": [
+        "llama:15",
+        "yolo:1"
+      ],
+      "duration_s": 5.0,
+      "n_warmup": 5,
+      "split": "train",
+      "repeat": 0
+    },
+    {
+      "condition_id": "c012_f408_r0",
+      "mode": "closed",
+      "arm": "pinned",
+      "gpu_mhz": 408,
+      "cell": [
+        "llama:15",
+        "yolo:5"
+      ],
+      "duration_s": 5.0,
+      "n_warmup": 5,
+      "split": "train",
+      "repeat": 0
+    },
+    {
+      "condition_id": "c012_f612_r0",
+      "mode": "closed",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "cell": [
+        "llama:15",
+        "yolo:5"
+      ],
+      "duration_s": 5.0,
+      "n_warmup": 5,
+      "split": "train",
+      "repeat": 0
+    },
+    {
+      "condition_id": "c013_f408_r0",
+      "mode": "closed",
+      "arm": "pinned",
+      "gpu_mhz": 408,
+      "cell": [
+        "bert:5",
+        "llama:3",
+        "yolo:1"
+      ],
+      "duration_s": 5.0,
+      "n_warmup": 5,
+      "split": "train",
+      "repeat": 0
+    },
+    {
+      "condition_id": "c013_f612_r0",
+      "mode": "closed",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "cell": [
+        "bert:5",
+        "llama:3",
+        "yolo:1"
+      ],
+      "duration_s": 5.0,
+      "n_warmup": 5,
+      "split": "train",
+      "repeat": 0
+    },
+    {
+      "condition_id": "c014_f408_r0",
+      "mode": "closed",
+      "arm": "pinned",
+      "gpu_mhz": 408,
+      "cell": [
+        "bert:5",
+        "llama:3",
+        "yolo:5"
+      ],
+      "duration_s": 5.0,
+      "n_warmup": 5,
+      "split": "train",
+      "repeat": 0
+    },
+    {
+      "condition_id": "c014_f612_r0",
+      "mode": "closed",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "cell": [
+        "bert:5",
+        "llama:3",
+        "yolo:5"
+      ],
+      "duration_s": 5.0,
+      "n_warmup": 5,
+      "split": "train",
+      "repeat": 0
+    },
+    {
+      "condition_id": "c015_f408_r0",
+      "mode": "closed",
+      "arm": "pinned",
+      "gpu_mhz": 408,
+      "cell": [
+        "bert:5",
+        "llama:15",
+        "yolo:1"
+      ],
+      "duration_s": 5.0,
+      "n_warmup": 5,
+      "split": "heldout",
+      "repeat": 0
+    },
+    {
+      "condition_id": "c015_f612_r0",
+      "mode": "closed",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "cell": [
+        "bert:5",
+        "llama:15",
+        "yolo:1"
+      ],
+      "duration_s": 5.0,
+      "n_warmup": 5,
+      "split": "heldout",
+      "repeat": 0
+    },
+    {
+      "condition_id": "c016_f408_r0",
+      "mode": "closed",
+      "arm": "pinned",
+      "gpu_mhz": 408,
+      "cell": [
+        "bert:5",
+        "llama:15",
+        "yolo:5"
+      ],
+      "duration_s": 5.0,
+      "n_warmup": 5,
+      "split": "heldout",
+      "repeat": 0
+    },
+    {
+      "condition_id": "c016_f612_r0",
+      "mode": "closed",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "cell": [
+        "bert:5",
+        "llama:15",
+        "yolo:5"
+      ],
+      "duration_s": 5.0,
+      "n_warmup": 5,
+      "split": "heldout",
+      "repeat": 0
+    },
+    {
+      "condition_id": "c017_f408_r0",
+      "mode": "closed",
+      "arm": "pinned",
+      "gpu_mhz": 408,
+      "cell": [
+        "bert:23",
+        "llama:3",
+        "yolo:1"
+      ],
+      "duration_s": 5.0,
+      "n_warmup": 5,
+      "split": "train",
+      "repeat": 0
+    },
+    {
+      "condition_id": "c017_f612_r0",
+      "mode": "closed",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "cell": [
+        "bert:23",
+        "llama:3",
+        "yolo:1"
+      ],
+      "duration_s": 5.0,
+      "n_warmup": 5,
+      "split": "train",
+      "repeat": 0
+    },
+    {
+      "condition_id": "c018_f408_r0",
+      "mode": "closed",
+      "arm": "pinned",
+      "gpu_mhz": 408,
+      "cell": [
+        "bert:23",
+        "llama:3",
+        "yolo:5"
+      ],
+      "duration_s": 5.0,
+      "n_warmup": 5,
+      "split": "train",
+      "repeat": 0
+    },
+    {
+      "condition_id": "c018_f612_r0",
+      "mode": "closed",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "cell": [
+        "bert:23",
+        "llama:3",
+        "yolo:5"
+      ],
+      "duration_s": 5.0,
+      "n_warmup": 5,
+      "split": "train",
+      "repeat": 0
+    },
+    {
+      "condition_id": "c019_f408_r0",
+      "mode": "closed",
+      "arm": "pinned",
+      "gpu_mhz": 408,
+      "cell": [
+        "bert:23",
+        "llama:15",
+        "yolo:1"
+      ],
+      "duration_s": 5.0,
+      "n_warmup": 5,
+      "split": "train",
+      "repeat": 0
+    },
+    {
+      "condition_id": "c019_f612_r0",
+      "mode": "closed",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "cell": [
+        "bert:23",
+        "llama:15",
+        "yolo:1"
+      ],
+      "duration_s": 5.0,
+      "n_warmup": 5,
+      "split": "train",
+      "repeat": 0
+    },
+    {
+      "condition_id": "c020_f408_r0",
+      "mode": "closed",
+      "arm": "pinned",
+      "gpu_mhz": 408,
+      "cell": [
+        "bert:23",
+        "llama:15",
+        "yolo:5"
+      ],
+      "duration_s": 5.0,
+      "n_warmup": 5,
+      "split": "train",
+      "repeat": 0
+    },
+    {
+      "condition_id": "c020_f612_r0",
+      "mode": "closed",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "cell": [
+        "bert:23",
+        "llama:15",
+        "yolo:5"
+      ],
+      "duration_s": 5.0,
+      "n_warmup": 5,
+      "split": "train",
+      "repeat": 0
+    }
+  ],
+  "estimated_wall_s": 486.0,
+  "order_seed": null,
+  "inputs": {
+    "types_sha256": "efee085624b9a18b9639bb05a99d8eb8086cc9fc99f4c64f4d8f050dfa47dcc3",
+    "slowdown_sha256": "80b9eb5f7ed398398f762ef84cb9167e7e6910f2cb2e69be0dc4e1c4c3180e55",
+    "code": {
+      "bert": {
+        "revision": null,
+        "code_commit": null,
+        "code_sha256": null,
+        "weights_sha256": null
+      },
+      "llama": {
+        "revision": null,
+        "code_commit": null,
+        "code_sha256": null,
+        "weights_sha256": null
+      },
+      "yolo": {
+        "revision": null,
+        "code_commit": null,
+        "code_sha256": null,
+        "weights_sha256": null
+      }
+    }
+  },
+  "sha256": "1958906ce8dbffca32ba6e7c11af51f233d52f82e6a3e084538b0f23449374fe"
+}

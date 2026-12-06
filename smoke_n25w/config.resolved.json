@@ -1,0 +1,164 @@
+{
+  "log_level": "INFO",
+  "device": {
+    "name": "jetson_orin_nano_super",
+    "power_mode_id": 1,
+    "power_mode_name": "25W",
+    "emc_mhz": 3199.0,
+    "gpu_levels_mhz": [
+      306,
+      408,
+      510,
+      612,
+      714,
+      816,
+      918
+    ],
+    "memory_gb": 8,
+    "l4t_release": "R36.5"
+  },
+  "families": {
+    "bert": {
+      "floor_exit": 5,
+      "target_exit": 23,
+      "deadline_s": 0.1,
+      "model_id": "OpenMOSS-Team/elasticbert-large",
+      "compile": "on",
+      "revision": null,
+      "weights_sha256": null,
+      "tokens": null,
+      "prompt_tokens": null
+    },
+    "llama": {
+      "floor_exit": 3,
+      "target_exit": 15,
+      "deadline_s": 3.35,
+      "model_id": "meta-llama/Llama-3.2-1B",
+      "compile": "on",
+      "revision": null,
+      "weights_sha256": null,
+      "tokens": 32,
+      "prompt_tokens": 128
+    },
+    "yolo": {
+      "floor_exit": 1,
+      "target_exit": 5,
+      "deadline_s": 0.1,
+      "model_id": "gelan-m-ee",
+      "compile": "on",
+      "revision": null,
+      "weights_sha256": null,
+      "tokens": null,
+      "prompt_tokens": null
+    }
+  },
+  "mixes": {
+    "A": {
+      "bert:23": 0.5,
+      "yolo:5": 0.5
+    },
+    "B": {
+      "llama:15": 0.2,
+      "bert:23": 0.4,
+      "yolo:5": 0.4
+    }
+  },
+  "method_order": [
+    "all_final",
+    "all_early",
+    "edgeserving",
+    "greedy",
+    "coexit",
+    "coexit_nogate",
+    "edgeserving_lp",
+    "coexit_lp"
+  ],
+  "methods": {
+    "all_final": {
+      "rule": "target"
+    },
+    "all_early": {
+      "rule": "floor"
+    },
+    "edgeserving": {
+      "rule": "edgeserving",
+      "C": 10.0,
+      "tau_stat": "p95",
+      "preempt_llama_at_token": false
+    },
+    "greedy": {
+      "rule": "greedy",
+      "tau_stat": "p95"
+    },
+    "coexit": {
+      "rule": "coexit",
+      "tau_stat": "p95",
+      "cap_margin": 0.053,
+      "preempt_llama_at_token": false
+    },
+    "coexit_nogate": {
+      "rule": "coexit",
+      "tau_stat": "p95",
+      "cap_margin": -1.0,
+      "preempt_llama_at_token": false
+    },
+    "edgeserving_lp": {
+      "rule": "edgeserving",
+      "C": 10.0,
+      "tau_stat": "p95",
+      "preempt_llama_at_token": true
+    },
+    "coexit_lp": {
+      "rule": "coexit",
+      "tau_stat": "p95",
+      "cap_margin": 0.053,
+      "preempt_llama_at_token": true
+    }
+  },
+  "session": {
+    "settle_s": 2.0,
+    "idle_window_s": 5.0,
+    "n_inputs": 32,
+    "input_seed": 0,
+    "preprocess": "per_request",
+    "warmup_iters": 20,
+    "sync": "event",
+    "clocks_hz": 1.0,
+    "memory_watchdog_mb": 250,
+    "power_hz": 20.0
+  },
+  "experiment": {
+    "kind": "profile",
+    "name": "profile_n25w",
+    "exits": {
+      "bert": [
+        5,
+        23
+      ],
+      "llama": [
+        3,
+        15
+      ],
+      "yolo": [
+        1,
+        5
+      ]
+    },
+    "solo_levels_mhz": [
+      408,
+      612,
+      816,
+      918
+    ],
+    "corun_levels_mhz": [
+      612,
+      918
+    ],
+    "repeats": 1,
+    "heldout_frac": 0.3,
+    "duration_s": 5.0,
+    "split_seed": 0,
+    "n_warmup": 5,
+    "heldout_level_mhz": 714
+  }
+}
