@@ -65,8 +65,12 @@ ROOT = Path(__file__).resolve().parents[3]
 RAW_DIR = ROOT / "data" / "raw"
 FROZEN_RUN2 = Path("exp2", "frozen", "run2")  # below LaptopLocal.legacy_repo: the FR plans
 SUMS, IMPORT, SCRUBBED = "SHA256SUMS", "import.json", "scrubbed.json"
-HOME_PATH = re.compile(rb"/home/[a-z_][a-z0-9_-]*")
-"""A board home directory (the user name is a secret pattern of tests/test_dod_static.py)."""
+HOME_PATH = re.compile(rb"/home/[^/\s\"'<>\[\]]+")
+"""A board home directory: one path component of any characters but '/', whitespace, quotes, '<' '>' and '[' ']'.
+
+The user name is a secret pattern of tests/test_dod_static.py. The replacement /home/<user> does not match, so a
+re-import gives the same bytes. Square brackets start a regex or glob in a git.diff, never a user name.
+"""
 HOME_PATH_REPLACEMENT = b"/home/<user>"
 KEEP_TOP = ("session.json", "telemetry/clocks.csv", "telemetry/meta.json")
 KEEP_CONDITION = ("manifest.json", "requests.jsonl")

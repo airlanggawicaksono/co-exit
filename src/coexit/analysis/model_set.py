@@ -25,7 +25,7 @@ data/raw_ext/<run_id> (ingest-run imports, in --runs order)
 | Rule | Check |
 |---|---|
 | runs | every run is an ingest-run import (run.json); all runs have the same device |
-| coverage | a kept co-run condition exists; the highest solo level is a co-run level; every type has a solo time and every family a beta at every co-run level (no nearest level, no mean default) |
+| coverage | a kept solo and co-run condition exist; the highest solo level is a co-run level; every type (also every type of the plan.json exits) has a solo time and every family a beta at every co-run level (no nearest level, no mean default); every family keeps a train cell of every co-run size the plan holds at each level |
 | output | an existing set folder must hold only the same files with the same content (a rerun is a no-op) |
 """
 
@@ -45,7 +45,7 @@ from coexit.analysis.run_summary import run_refs
 from coexit.analysis.type_table import build_types
 from coexit.core.config import validate
 from coexit.core.records import SlowdownFile, TypeTable
-from coexit.core.request_types import ContractError
+from coexit.core.request_types import ContractError, parse_type_id, type_id
 from coexit.shared.files import fmt_12g, sha256_content, sha256_file, write_csv_atomic
 from coexit.shared.model_files import DEVICE_KEYS, DEVICE_NAME, SLOWDOWN_NAME, TYPES_NAME
 
@@ -125,24 +125,65 @@ def coverage_problems(types: TypeTable, slowdown: SlowdownFile) -> list[str]:
     ]
 
 
-def _table_gaps(tables: Mapping[str, Sequence[Row]], run_ids: Sequence[str]) -> list[str]:
-    """Return the gaps that keep a TypeTable from being built: no co-run row, f_max or a solo time missing."""
+def _planned_coverage(refs: Sequence[RunRef]) -> tuple[list[str], dict[tuple[str, int, int], set[str]]]:
+    """Return (the planned types, the planned train cells) of the plan.json of the runs.
+
+    The types are every DNN times each of its exits; the cells are {(family, level, co-run size): the train
+    cells "<type>|<type>..." that hold the family}.
+    """
+    types: dict[str, None] = {}
+    cells: dict[tuple[str, int, int], set[str]] = {}
+    for ref in refs:
+        plan = json.loads((ref.path / "plan.json").read_text(encoding="utf-8"))
+        types.update((type_id(fam, ex), None) for fam, exits in plan["exits"].items() for ex in exits)
+        for c in plan["conditions"]:
+            if c.get("split") == "train":
+                for fam in {parse_type_id(t)[0] for t in c["cell"]}:
+                    cells.setdefault((fam, c["gpu_mhz"], len(c["cell"])), set()).add("|".join(c["cell"]))
+    return list(types), cells
+
+
+def _table_gaps(
+    tables: Mapping[str, Sequence[Row]],
+    run_ids: Sequence[str],
+    planned: tuple[Sequence[str], Mapping[tuple[str, int, int], set[str]]],
+) -> list[str]:
+    """Return the gaps that keep a model set from being built (one line each).
+
+    The gaps: no solo or co-run row, f_max not a co-run level, a type (of the solo rows or of the plan) without
+    a solo time at a co-run level, every planned train cell of one co-run size of a family at a level skipped.
+    """
+    solo_levels = {(r["type_id"], r["f_mhz"]) for r in tables["solo"]}
+    if not solo_levels:
+        return [f"coverage: no kept solo condition in the runs {list(run_ids)}"]
     corun_levels = sorted({r["f_mhz"] for r in tables["corun"]})
     if not corun_levels:
         return [f"coverage: no kept co-run condition in the runs {list(run_ids)}; no beta can be fitted"]
-    solo_levels = {(r["type_id"], r["f_mhz"]) for r in tables["solo"]}
     f_max = max(f for _, f in solo_levels)
     out = (
         []
         if f_max in corun_levels
         else [f"coverage: the highest solo level {f_max} MHz is not a co-run level {corun_levels}"]
     )
-    return out + [
-        f"coverage: type {tid} has no solo time at {f} MHz"
-        for tid in dict.fromkeys(r["type_id"] for r in tables["solo"])
-        for f in corun_levels
-        if (tid, f) not in solo_levels
-    ]
+    planned_types, planned_cells = planned
+    kept = {
+        (r["family"], r["f_mhz"], len(r["A"].split("|"))) for r in tables["corun"] if r["split"] == "train"
+    }
+    return (
+        out
+        + [
+            f"coverage: type {tid} has no solo time at {f} MHz"
+            for tid in dict.fromkeys([*(r["type_id"] for r in tables["solo"]), *planned_types])
+            for f in corun_levels
+            if (tid, f) not in solo_levels
+        ]
+        + [
+            f"coverage: {fam} at {f} MHz has no kept train cell of {size} DNNs "
+            f"(the plan holds {len(cells)}, none was kept)"
+            for (fam, f, size), cells in sorted(planned_cells.items())
+            if (fam, f, size) not in kept
+        ]
+    )
 
 
 # ------------------------------------------------------------------------------------------- inputs
@@ -158,14 +199,19 @@ def _device(refs: Sequence[RunRef]) -> tuple[dict[str, Any] | None, list[str]]:
     return None, [f"device: the runs disagree on the device: {devices}"]
 
 
-def _profile(refs: Sequence[RunRef], work_dir: Path) -> dict[str, list[Row]]:
-    """Write the six profiling CSVs of the runs into work_dir and return their rows as read back."""
+def _profile(
+    refs: Sequence[RunRef], work_dir: Path
+) -> tuple[dict[str, list[Row]], list[tuple[str, str, str]]]:
+    """Write the six profiling CSVs of the runs into work_dir; return their rows as read back and the skips.
+
+    The skips are the skipped conditions (run, condition id, reason) of profiling.analyze.
+    """
     tables, acc = profiling.analyze(refs)
     for run_id, cid, why in acc.skipped:
         log.info("condition_skip", extra={"fields": {"run": run_id, "condition_id": cid, "reason": why}})
     for kind, cols in profiling.COLUMNS.items():
         write_csv_atomic(work_dir / f"{kind}.csv", cols, tables[kind], fmt_12g)
-    return {kind: profiling.read_table(work_dir / f"{kind}.csv") for kind in profiling.COLUMNS}
+    return {kind: profiling.read_table(work_dir / f"{kind}.csv") for kind in profiling.COLUMNS}, acc.skipped
 
 
 def _json_bytes(obj: object) -> bytes:
@@ -240,8 +286,10 @@ def _payloads(
 
 def build_model_set(
     set_id: str, run_ids: Sequence[str], raw_dir: Path, out_dir: Path, work_dir: Path, loco: bool
-) -> list[str]:
-    """Build the model set set_id from imported profiling runs; return the problems (empty = written).
+) -> tuple[list[str], list[tuple[str, str, str]]]:
+    """Build the model set set_id from imported profiling runs; return (problems, skipped conditions).
+
+    No problem means the set was written.
 
     Args:
         set_id: Name of the set, <board>_<mode>_<families>, e.g. orin_nano_15w_paper.
@@ -254,8 +302,9 @@ def build_model_set(
             left-out cell; needs LOCO_MIN_CELLS train cells).
 
     Returns:
-        One line per problem: "coverage: ..." per coverage gap, "device: ..." when the runs disagree,
-        "loco: ..." when --loco has too few train cells.
+        (problems, skipped). problems: one line per problem: "coverage: ..." per coverage gap (the types and
+        train cells come from the plan.json of the runs), "device: ..." when the runs disagree, "loco: ..." when
+        --loco has too few train cells. skipped: (run, condition id, reason) of every skipped condition.
 
     Raises:
         ContractError: A run is not imported, the TypeTable or SlowdownFile rules fail, or out_dir holds other
@@ -264,18 +313,18 @@ def build_model_set(
     """
     refs = run_refs(run_ids, raw_dir)
     device, problems = _device(refs)
-    tables = _profile(refs, Path(work_dir))
-    problems += _table_gaps(tables, run_ids)
+    tables, skipped = _profile(refs, Path(work_dir))
+    problems += _table_gaps(tables, run_ids, _planned_coverage(refs))
     n_cells = len({r["cell_id"] for r in tables["corun"] if r["split"] != "heldout"})
     if loco and n_cells < LOCO_MIN_CELLS:
         problems.append(f"loco: needs at least {LOCO_MIN_CELLS} train co-run cells, the runs have {n_cells}")
     if problems:
-        return problems
+        return problems, skipped
     types = build_types(Path(work_dir))
     slowdown = m1_slowdown_file(tables["corun"], types)
     problems = coverage_problems(types, slowdown)
     if problems:
-        return problems
+        return problems, skipped
     built = {"types": types, "slowdown": slowdown, "device": device}
     if loco:
         built["loco"] = loco_record(slowdown_fit.fit_select(tables["corun"], types)[0])
@@ -288,4 +337,4 @@ def build_model_set(
         "beta": sorted(slowdown.params["beta"]), "loco": loco,
     }  # fmt: skip
     log.info("model_set_written", extra={"fields": fields})
-    return []
+    return [], skipped

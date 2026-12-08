@@ -13,7 +13,8 @@ on a clear error, printed as one "error:" line.
 | model-set <set_id> --runs RID [RID ...] [--loco] [--raw-dir DIR] [--out DIR] [--work DIR] | data/raw_ext/<run_id> | data/models/<set_id>, outputs/derived/ext/models/<set_id>/profiling |
 | summarize-ext <name> --runs RID [RID ...] [--raw-dir DIR] [--out DIR] | data/raw_ext/<run_id> | outputs/derived/ext/<name> |
 
-model-set prints one "error:" line per coverage problem and writes nothing into the set folder.
+model-set prints one "skipped: <run> <condition> <reason>" line per skipped condition and their count (also when
+it writes the set), then one "error:" line per coverage problem and writes nothing into the set folder.
 """
 
 from __future__ import annotations
@@ -95,7 +96,11 @@ def _model_set(args: argparse.Namespace) -> int:
     raw = args.raw_dir or ROOT / RAW_EXT
     out = args.out or ROOT / MODELS / args.set_id
     work = args.work or ROOT / EXT_DERIVED / "models" / args.set_id / "profiling"
-    problems = build_model_set(args.set_id, args.runs, raw, out, work, args.loco)
+    problems, skipped = build_model_set(args.set_id, args.runs, raw, out, work, args.loco)
+    for run_id, cid, why in skipped:
+        print(f"skipped: {run_id} {cid} {why}", file=sys.stderr)
+    if skipped:
+        print(f"skipped conditions: {len(skipped)}", file=sys.stderr)
     for p in problems:
         print(f"error: {p}", file=sys.stderr)
     if not problems:

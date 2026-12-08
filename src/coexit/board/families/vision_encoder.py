@@ -12,7 +12,7 @@ Board inputs, all from LoadConfig:
                  (hf_home) with local_files_only=True, float32, eval, no gradients. The image processor comes
                  from the same cache entry.
     code_dir     none (the model code is transformers).
-    dataset_dir  a folder of image files, searched recursively (input_source "dataset").
+    dataset_dir  a folder that holds the image files directly (input_source "dataset"), e.g. COCO val2017.
 "per_request" keeps the pixel tensors on the host and begin() does the H2D copy; "preload" copies them in
 make_inputs. A subclass sets ``family`` and the small hooks: where the layer list is (``layer_paths``), the name of
 the final norm (``final_norm``) and the per-request keyword arguments of every layer (``_layer_kwargs``).
@@ -111,10 +111,13 @@ def _compile_per_layer(layers: Any, enable: bool) -> int:
 
 # --- image input helpers (stdlib only) ----------------------------------------------------------------------------
 def image_files(family: str, cfg: LoadConfig) -> list[Path]:
-    """Return the sorted image files below LoadConfig.dataset_dir; InputError when there is none."""
+    """Return the sorted image files directly in LoadConfig.dataset_dir; InputError when there is none.
+
+    Not recursive: a walk of a whole dataset tree (COCO, ImageNet) costs memory the board does not have.
+    """
     root = Path(cfg.dataset_dir) if cfg.dataset_dir else None
-    found = [] if root is None or not root.is_dir() else sorted(root.rglob("*"))
-    images = [p for p in found if p.suffix.lower() in IMAGE_SUFFIXES]
+    found = [] if root is None or not root.is_dir() else sorted(root.iterdir())
+    images = [p for p in found if p.suffix.lower() in IMAGE_SUFFIXES and p.is_file()]
     if not images:
         raise InputError(
             f"{family}: no {IMAGE_SUFFIXES} image in dataset dir {cfg.dataset_dir!r} "

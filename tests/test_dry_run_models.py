@@ -5,6 +5,8 @@
 | test_vision_dry_run_with_synthetic_specs | profile_vision.toml with the --set values of DoD row D6 | DONE ok, every non-idle condition has rows, 6 fake_spec_synthetic warnings (3 families x 2 exits) |
 | test_model_set_supplies_the_fake_timings | main.toml, one cell, --set models=<id> (DoD row D7 shortening) | plan rc 0; DONE ok; fake_bert.json exit 23 = twice the frozen p50 rule; other types = the frozen rule |
 | test_changed_model_set_file_refuses_the_run | the same plan; one byte of the types content changed afterwards | exit 2, stderr "sha256(... != plan.inputs" |
+| test_resume_with_nothing_left_keeps_the_server_record | tests/fixtures/e2e/closed, run then resumed | every run.json write of the resume keeps the servers and idle windows of the first attempt |
+| test_dead_server_stops_the_session | the same plan; the yolo server killed before solo yolo | DONE failed "server: ..." naming yolo; that condition invalid; the co-run condition never starts; the resume runs only those two |
 
 The model set is the frozen tables converted to the native schemas (TypeTable.from_legacy, SlowdownFile.from_legacy)
 with every solo time of bert:23 doubled, and device.json = the [device] of configs/device/orin_nano_maxn.toml.
@@ -36,6 +38,7 @@ from coexit.shared.model_files import DEVICE_KEYS, DEVICE_NAME, SLOWDOWN_NAME, T
 ROOT = Path(__file__).resolve().parents[1]
 EXPERIMENTS = ROOT / "configs" / "experiments"
 DEVICE_FILE = ROOT / "configs" / "device" / "orin_nano_maxn.toml"
+CLOSED_PLAN = ROOT / "tests" / "fixtures" / "e2e" / "closed" / "plan.json"  # idle, solo x2, co-run
 SET_ID = "dry_bert_x2"
 DOUBLED = "bert:23"
 SHORT_SESSION = ("session.idle_window_s=0.2", "session.settle_s=0.0", "session.warmup_iters=5")
@@ -205,3 +208,56 @@ def test_changed_model_set_file_refuses_the_run(
     err = capsys.readouterr().err
     assert "sha256(" in err and "!= plan.inputs" in err
     assert not out.exists()
+
+
+def test_resume_with_nothing_left_keeps_the_server_record(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A resume that starts no server keeps the servers and idle windows of run.json, at its start and its end."""
+    monkeypatch.setattr(session, "MODEL_ROOT", ROOT)  # data/frozen; model_set_plan moved it
+    rc, run = _dry_run(CLOSED_PLAN, tmp_path / "run")
+    assert rc == 0
+    first = _json(run / "run.json")
+    assert set(first["servers"]) == set(_json(CLOSED_PLAN)["exits"]) and first["idle"]["pre"] is not None
+    written = []
+    write = session.Session.write_run_json
+
+    def write_and_keep(self: session.Session, exit_code: int | None) -> None:
+        write(self, exit_code)
+        written.append(_json(run / "run.json"))
+
+    monkeypatch.setattr(session.Session, "write_run_json", write_and_keep)
+    assert _dry(CLOSED_PLAN, run) == 0  # resume: every condition has a valid manifest, no server starts
+    assert [w["exit_code"] for w in written] == [None, 0]
+    for w in written:
+        assert (w["servers"], w["idle"]) == (first["servers"], first["idle"])
+
+
+def test_dead_server_stops_the_session(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The yolo server dies before its solo condition: that condition is invalid and no later condition runs."""
+    monkeypatch.setattr(session, "MODEL_ROOT", ROOT)  # data/frozen; model_set_plan moved it
+    execute = session.Session._execute
+
+    def kill_yolo_first(self: session.Session, disp: Any, cond: Any) -> Any:
+        if cond.condition_id == "solo_yolo-5_f1020_r0":
+            self.procs["yolo"].kill()
+            self.procs["yolo"].wait()
+        return execute(self, disp, cond)
+
+    monkeypatch.setattr(session.Session, "_execute", kill_yolo_first)
+    rc, run = _dry_run(CLOSED_PLAN, tmp_path / "run")
+    done = _json(run / "DONE.json")
+    assert (rc, done["status"]) == (1, "failed")
+    assert done["stop_reason"].startswith("server: ") and "yolo" in done["stop_reason"]
+    died = _json(run / "solo_yolo-5_f1020_r0" / "manifest.json")
+    assert not died["valid"] and "yolo" in died["invalid_reason"]
+    assert _json(run / "solo_bert-23_f1020_r0" / "manifest.json")["valid"]
+    started = [e["condition_id"] for e in _events(run, "condition_start")]
+    assert started == ["idle_f1020", "solo_bert-23_f1020_r0", "solo_yolo-5_f1020_r0"]
+
+    monkeypatch.setattr(session.Session, "_execute", execute)
+    n_before = len(_events(run, "condition_start"))
+    assert _dry(CLOSED_PLAN, run) == 0  # the resume starts fresh servers and runs only what is left
+    again = [e["condition_id"] for e in _events(run, "condition_start")][n_before:]
+    assert again == ["solo_yolo-5_f1020_r0", "c001_f1020_r0"]
+    assert set(_json(run / "run.json")["servers"]) == {"bert", "yolo"}

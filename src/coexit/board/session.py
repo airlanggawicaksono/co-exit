@@ -20,7 +20,9 @@
 DONE.json status: ok (every condition has a valid manifest), failed (stop_reason "sudo", "board: ...",
 "server: ...", "<n> invalid condition(s) ..." or the error), killed (SIGTERM, e.g. the launch.sh watchdog).
 Exit code 0 ok, 1 failed or killed, 2 refused before the run. A condition that fails gets valid false and the
-next one still runs; a resume runs it again.
+next one still runs; a resume runs it again. A server that dies ends the run ("server: ...") after the manifest
+of its condition, so the resume starts fresh servers. A resume that starts no server keeps the servers and idle
+windows of the earlier run.json.
 
 Model files (coexit.shared.model_files under MODEL_ROOT, the paths the laptop CLI hashed): data/frozen when
 config.resolved.json has no ``models`` key, else data/models/<models>/ (a missing file refuses the run).
@@ -106,7 +108,7 @@ Condition = OpenCondition | ClosedCondition | IdleCondition
 
 
 class ServerNotReadyError(RuntimeError):
-    """A family server did not start, publish its port or send a valid ready message."""
+    """A family server did not start, publish its port or send a valid ready message, or died in a condition."""
 
 
 class _KilledError(BaseException):
@@ -356,6 +358,7 @@ class Session:
         self.conns: dict[str, Any] = {}
         self.servers: dict[str, ServerInfo] = {}
         self.idle: dict[str, IdleWindow | None] = {"pre": None, "post": None}
+        self.earlier_servers, self.earlier_idle = self._earlier_record()
         log.info("config", extra={"fields": {
             "run_id": self.run_id, "plan": self.plan.name, "kind": self.plan.kind, "plan_sha256": self.plan.sha256,
             "config_sha256": self.config_sha, "n_conditions": len(self.plan.conditions), "sudo_mode": mode,
@@ -368,9 +371,24 @@ class Session:
         except (OSError, ValueError, KeyError, TypeError):
             return run_id(self.plan.name, self.config_sha)
 
+    def _earlier_record(self) -> tuple[dict[str, ServerInfo], IdleInfo]:
+        """The servers and idle windows in the run.json of an earlier attempt (resume), else empty ones."""
+        try:
+            earlier = validate(RunManifest, _read_json(self.rd.run_json), str(self.rd.run_json))
+        except (OSError, ValueError):  # a new run, or a partial run.json
+            return {}, IdleInfo(pre=None, post=None)
+        return dict(earlier.servers), earlier.idle
+
     def write_run_json(self, exit_code: int | None) -> None:
-        """Write run.json: at the start (exit_code None) and again at the end."""
+        """Write run.json: at the start (exit_code None) and again at the end.
+
+        An attempt that has started no server keeps the servers of the earlier attempt, and one that has timed
+        no idle window keeps its idle windows, so a resume never drops the ready messages (memory) of the run.
+        """
         dry = self.mode == "dry"
+        idle = IdleInfo(pre=self.idle["pre"], post=self.idle["post"])
+        if idle.pre is None and idle.post is None:
+            idle = self.earlier_idle
         board = board_info(
             None if dry else self.nvpmodel,
             None if dry else self.snap["start"],
@@ -378,8 +396,8 @@ class Session:
         )
         manifest = RunManifest(
             run_id=self.run_id, kind=self.plan.kind, config_sha256=self.config_sha, plan_sha256=self.plan.sha256,
-            git=self.git, host=self.host, board=board, sudo_mode=self.mode, servers=self.servers,
-            idle=IdleInfo(pre=self.idle["pre"], post=self.idle["post"]),
+            git=self.git, host=self.host, board=board, sudo_mode=self.mode,
+            servers=self.servers or self.earlier_servers, idle=idle,
             conditions=tuple(c.condition_id for c in self.plan.conditions if self.rd.manifest(c.condition_id).is_file()),
             t_wall_start_ns=self.t_wall_start, t_wall_end_ns=None if exit_code is None else time.time_ns(),
             exit_code=exit_code,
@@ -557,7 +575,11 @@ class Session:
 
     # ------------------------------------------------------------------------------------------- conditions
     def _run_condition(self, disp: Dispatcher, cond: Condition) -> None:
-        """Pin, settle, run and write manifest.json; a failure marks the condition invalid and returns."""
+        """Pin, settle, run and write manifest.json; a failure marks the condition invalid and returns.
+
+        Raises:
+            ServerNotReadyError: A server died; the condition is written invalid first, then the run stops.
+        """
         cid = cond.condition_id
         (self.rd.root / cid).mkdir(parents=True, exist_ok=True)
         log.info("condition_start", extra={"fields": {"condition_id": cid, "mode": cond.mode}})
@@ -582,6 +604,8 @@ class Session:
                   "outcomes": None if summary is None else summary["outcomes"],
                   "wall_s": (time.monotonic_ns() - start[1]) / 1e9}  # fmt: skip
         log.info("condition_end", extra={"fields": fields})
+        if summary is not None and summary["dead_servers"]:  # dead for every later condition too
+            raise ServerNotReadyError(f"{reason} in {cid}")
 
     def _execute(self, disp: Dispatcher, cond: Condition) -> dict[str, Any] | None:
         out = self.rd.root / cond.condition_id

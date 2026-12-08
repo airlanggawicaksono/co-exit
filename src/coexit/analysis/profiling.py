@@ -158,12 +158,21 @@ def _memory(run: RunRef, mem: dict[tuple[str, int], tuple[float, float]]) -> Non
     same ready message from run.json servers.<fam>.ready (the board session writes no session.json).
 
     Raises:
-        ContractError: A server of a new run has no ready message.
+        ContractError: A family of the plan.json exits of a new run has no server in run.json, or a server of a
+            new run has no ready message.
     """
     if run.legacy or (run.path / "session.json").is_file():
         session = json.loads((run.path / "session.json").read_text(encoding="utf-8"))
     else:
         session = json.loads((run.path / "run.json").read_text(encoding="utf-8"))
+        planned = json.loads((run.path / "plan.json").read_text(encoding="utf-8"))["exits"]
+        missing = [fam for fam in planned if fam not in session["servers"]]
+        if missing:
+            raise ContractError(
+                f"{run.path / 'run.json'}: run {run.run_id} has no server memory for {', '.join(missing)}; "
+                "the run was probably resumed after it had finished, and the resume wrote run.json without "
+                "the servers (and their memory values) of the earlier attempt"
+            )
         for fam, server in session["servers"].items():
             if server["ready"] is None:
                 raise ContractError(f"{run.path / 'run.json'}: server {fam} has no ready message")
