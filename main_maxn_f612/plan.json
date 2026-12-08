@@ -1,0 +1,3887 @@
+{
+  "schema": "coexit.plan/1",
+  "kind": "open",
+  "name": "main_maxn_f612",
+  "session": {
+    "settle_s": 5.0,
+    "idle_window_s": 30.0,
+    "n_inputs": 32,
+    "input_seed": 0,
+    "preprocess": "per_request",
+    "warmup_iters": 20,
+    "sync": "event",
+    "clocks_hz": 1.0,
+    "memory_watchdog_mb": 250,
+    "power_hz": 20.0
+  },
+  "families": {
+    "bert": {
+      "floor_exit": 5,
+      "target_exit": 23,
+      "deadline_s": 0.1,
+      "model_id": "OpenMOSS-Team/elasticbert-large",
+      "compile": "on",
+      "revision": null,
+      "weights_sha256": null,
+      "tokens": null,
+      "prompt_tokens": null
+    },
+    "llama": {
+      "floor_exit": 3,
+      "target_exit": 15,
+      "deadline_s": 3.35,
+      "model_id": "meta-llama/Llama-3.2-1B",
+      "compile": "on",
+      "revision": null,
+      "weights_sha256": null,
+      "tokens": 32,
+      "prompt_tokens": 128
+    },
+    "yolo": {
+      "floor_exit": 1,
+      "target_exit": 5,
+      "deadline_s": 0.1,
+      "model_id": "gelan-m-ee",
+      "compile": "on",
+      "revision": null,
+      "weights_sha256": null,
+      "tokens": null,
+      "prompt_tokens": null
+    }
+  },
+  "exits": {
+    "bert": [
+      5,
+      23
+    ],
+    "llama": [
+      3,
+      15
+    ],
+    "yolo": [
+      1,
+      5
+    ]
+  },
+  "conditions": [
+    {
+      "condition_id": "maxn612_A_p_rho120_greedy_r0",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "greedy",
+      "method_config": {
+        "rule": "greedy",
+        "tau_stat": "p95"
+      },
+      "workload": {
+        "name": "mixA",
+        "types": [
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.5,
+          0.5
+        ],
+        "rho": 1.2,
+        "rate_per_s": 10.887765731676755,
+        "arrival": "poisson",
+        "cv_a": 1.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261022,
+      "repeat": 0
+    },
+    {
+      "condition_id": "maxn612_B_g20_rho090_coexit_r0",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "coexit",
+      "method_config": {
+        "rule": "coexit",
+        "tau_stat": "p95",
+        "cap_margin": 0.053,
+        "preempt_llama_at_token": false
+      },
+      "workload": {
+        "name": "mixB",
+        "types": [
+          "llama:15",
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.2,
+          0.4,
+          0.4
+        ],
+        "rho": 0.9,
+        "rate_per_s": 1.926720919763591,
+        "arrival": "gamma",
+        "cv_a": 2.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "llama": 3.6688000220388,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261022,
+      "repeat": 0
+    },
+    {
+      "condition_id": "maxn612_B_g20_rho090_edgeserving_r0",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "edgeserving",
+      "method_config": {
+        "rule": "edgeserving",
+        "C": 10.0,
+        "tau_stat": "p95",
+        "preempt_llama_at_token": false
+      },
+      "workload": {
+        "name": "mixB",
+        "types": [
+          "llama:15",
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.2,
+          0.4,
+          0.4
+        ],
+        "rho": 0.9,
+        "rate_per_s": 1.926720919763591,
+        "arrival": "gamma",
+        "cv_a": 2.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "llama": 3.6688000220388,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261022,
+      "repeat": 0
+    },
+    {
+      "condition_id": "maxn612_B_g20_rho090_greedy_r0",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "greedy",
+      "method_config": {
+        "rule": "greedy",
+        "tau_stat": "p95"
+      },
+      "workload": {
+        "name": "mixB",
+        "types": [
+          "llama:15",
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.2,
+          0.4,
+          0.4
+        ],
+        "rho": 0.9,
+        "rate_per_s": 1.926720919763591,
+        "arrival": "gamma",
+        "cv_a": 2.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "llama": 3.6688000220388,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261022,
+      "repeat": 0
+    },
+    {
+      "condition_id": "maxn612_B_p_rho060_edgeserving_r0",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "edgeserving",
+      "method_config": {
+        "rule": "edgeserving",
+        "C": 10.0,
+        "tau_stat": "p95",
+        "preempt_llama_at_token": false
+      },
+      "workload": {
+        "name": "mixB",
+        "types": [
+          "llama:15",
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.2,
+          0.4,
+          0.4
+        ],
+        "rho": 0.6,
+        "rate_per_s": 1.2844806131757271,
+        "arrival": "poisson",
+        "cv_a": 1.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "llama": 3.6688000220388,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261022,
+      "repeat": 0
+    },
+    {
+      "condition_id": "maxn612_A_p_rho090_edgeserving_r0",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "edgeserving",
+      "method_config": {
+        "rule": "edgeserving",
+        "C": 10.0,
+        "tau_stat": "p95",
+        "preempt_llama_at_token": false
+      },
+      "workload": {
+        "name": "mixA",
+        "types": [
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.5,
+          0.5
+        ],
+        "rho": 0.9,
+        "rate_per_s": 8.165824298757567,
+        "arrival": "poisson",
+        "cv_a": 1.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261022,
+      "repeat": 0
+    },
+    {
+      "condition_id": "maxn612_A_p_rho090_all_final_r0",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "all_final",
+      "method_config": {
+        "rule": "target"
+      },
+      "workload": {
+        "name": "mixA",
+        "types": [
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.5,
+          0.5
+        ],
+        "rho": 0.9,
+        "rate_per_s": 8.165824298757567,
+        "arrival": "poisson",
+        "cv_a": 1.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261022,
+      "repeat": 0
+    },
+    {
+      "condition_id": "maxn612_A_p_rho090_greedy_r0",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "greedy",
+      "method_config": {
+        "rule": "greedy",
+        "tau_stat": "p95"
+      },
+      "workload": {
+        "name": "mixA",
+        "types": [
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.5,
+          0.5
+        ],
+        "rho": 0.9,
+        "rate_per_s": 8.165824298757567,
+        "arrival": "poisson",
+        "cv_a": 1.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261022,
+      "repeat": 0
+    },
+    {
+      "condition_id": "maxn612_B_p_rho120_edgeserving_r0",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "edgeserving",
+      "method_config": {
+        "rule": "edgeserving",
+        "C": 10.0,
+        "tau_stat": "p95",
+        "preempt_llama_at_token": false
+      },
+      "workload": {
+        "name": "mixB",
+        "types": [
+          "llama:15",
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.2,
+          0.4,
+          0.4
+        ],
+        "rho": 1.2,
+        "rate_per_s": 2.5689612263514543,
+        "arrival": "poisson",
+        "cv_a": 1.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "llama": 3.6688000220388,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261022,
+      "repeat": 0
+    },
+    {
+      "condition_id": "maxn612_B_p_rho060_all_early_r0",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "all_early",
+      "method_config": {
+        "rule": "floor"
+      },
+      "workload": {
+        "name": "mixB",
+        "types": [
+          "llama:15",
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.2,
+          0.4,
+          0.4
+        ],
+        "rho": 0.6,
+        "rate_per_s": 1.2844806131757271,
+        "arrival": "poisson",
+        "cv_a": 1.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "llama": 3.6688000220388,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261022,
+      "repeat": 0
+    },
+    {
+      "condition_id": "maxn612_B_p_rho120_greedy_r0",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "greedy",
+      "method_config": {
+        "rule": "greedy",
+        "tau_stat": "p95"
+      },
+      "workload": {
+        "name": "mixB",
+        "types": [
+          "llama:15",
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.2,
+          0.4,
+          0.4
+        ],
+        "rho": 1.2,
+        "rate_per_s": 2.5689612263514543,
+        "arrival": "poisson",
+        "cv_a": 1.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "llama": 3.6688000220388,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261022,
+      "repeat": 0
+    },
+    {
+      "condition_id": "maxn612_A_p_rho120_all_final_r0",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "all_final",
+      "method_config": {
+        "rule": "target"
+      },
+      "workload": {
+        "name": "mixA",
+        "types": [
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.5,
+          0.5
+        ],
+        "rho": 1.2,
+        "rate_per_s": 10.887765731676755,
+        "arrival": "poisson",
+        "cv_a": 1.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261022,
+      "repeat": 0
+    },
+    {
+      "condition_id": "maxn612_A_p_rho120_edgeserving_r0",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "edgeserving",
+      "method_config": {
+        "rule": "edgeserving",
+        "C": 10.0,
+        "tau_stat": "p95",
+        "preempt_llama_at_token": false
+      },
+      "workload": {
+        "name": "mixA",
+        "types": [
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.5,
+          0.5
+        ],
+        "rho": 1.2,
+        "rate_per_s": 10.887765731676755,
+        "arrival": "poisson",
+        "cv_a": 1.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261022,
+      "repeat": 0
+    },
+    {
+      "condition_id": "maxn612_A_p_rho060_all_final_r0",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "all_final",
+      "method_config": {
+        "rule": "target"
+      },
+      "workload": {
+        "name": "mixA",
+        "types": [
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.5,
+          0.5
+        ],
+        "rho": 0.6,
+        "rate_per_s": 5.443882865838377,
+        "arrival": "poisson",
+        "cv_a": 1.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261022,
+      "repeat": 0
+    },
+    {
+      "condition_id": "maxn612_A_p_rho060_all_early_r0",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "all_early",
+      "method_config": {
+        "rule": "floor"
+      },
+      "workload": {
+        "name": "mixA",
+        "types": [
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.5,
+          0.5
+        ],
+        "rho": 0.6,
+        "rate_per_s": 5.443882865838377,
+        "arrival": "poisson",
+        "cv_a": 1.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261022,
+      "repeat": 0
+    },
+    {
+      "condition_id": "maxn612_A_p_rho120_coexit_r0",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "coexit",
+      "method_config": {
+        "rule": "coexit",
+        "tau_stat": "p95",
+        "cap_margin": 0.053,
+        "preempt_llama_at_token": false
+      },
+      "workload": {
+        "name": "mixA",
+        "types": [
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.5,
+          0.5
+        ],
+        "rho": 1.2,
+        "rate_per_s": 10.887765731676755,
+        "arrival": "poisson",
+        "cv_a": 1.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261022,
+      "repeat": 0
+    },
+    {
+      "condition_id": "maxn612_A_p_rho060_coexit_r0",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "coexit",
+      "method_config": {
+        "rule": "coexit",
+        "tau_stat": "p95",
+        "cap_margin": 0.053,
+        "preempt_llama_at_token": false
+      },
+      "workload": {
+        "name": "mixA",
+        "types": [
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.5,
+          0.5
+        ],
+        "rho": 0.6,
+        "rate_per_s": 5.443882865838377,
+        "arrival": "poisson",
+        "cv_a": 1.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261022,
+      "repeat": 0
+    },
+    {
+      "condition_id": "maxn612_B_p_rho120_coexit_r0",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "coexit",
+      "method_config": {
+        "rule": "coexit",
+        "tau_stat": "p95",
+        "cap_margin": 0.053,
+        "preempt_llama_at_token": false
+      },
+      "workload": {
+        "name": "mixB",
+        "types": [
+          "llama:15",
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.2,
+          0.4,
+          0.4
+        ],
+        "rho": 1.2,
+        "rate_per_s": 2.5689612263514543,
+        "arrival": "poisson",
+        "cv_a": 1.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "llama": 3.6688000220388,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261022,
+      "repeat": 0
+    },
+    {
+      "condition_id": "maxn612_A_p_rho060_greedy_r0",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "greedy",
+      "method_config": {
+        "rule": "greedy",
+        "tau_stat": "p95"
+      },
+      "workload": {
+        "name": "mixA",
+        "types": [
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.5,
+          0.5
+        ],
+        "rho": 0.6,
+        "rate_per_s": 5.443882865838377,
+        "arrival": "poisson",
+        "cv_a": 1.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261022,
+      "repeat": 0
+    },
+    {
+      "condition_id": "maxn612_A_p_rho060_edgeserving_r0",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "edgeserving",
+      "method_config": {
+        "rule": "edgeserving",
+        "C": 10.0,
+        "tau_stat": "p95",
+        "preempt_llama_at_token": false
+      },
+      "workload": {
+        "name": "mixA",
+        "types": [
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.5,
+          0.5
+        ],
+        "rho": 0.6,
+        "rate_per_s": 5.443882865838377,
+        "arrival": "poisson",
+        "cv_a": 1.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261022,
+      "repeat": 0
+    },
+    {
+      "condition_id": "maxn612_B_p_rho090_greedy_r0",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "greedy",
+      "method_config": {
+        "rule": "greedy",
+        "tau_stat": "p95"
+      },
+      "workload": {
+        "name": "mixB",
+        "types": [
+          "llama:15",
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.2,
+          0.4,
+          0.4
+        ],
+        "rho": 0.9,
+        "rate_per_s": 1.926720919763591,
+        "arrival": "poisson",
+        "cv_a": 1.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "llama": 3.6688000220388,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261022,
+      "repeat": 0
+    },
+    {
+      "condition_id": "maxn612_B_g20_rho090_all_early_r0",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "all_early",
+      "method_config": {
+        "rule": "floor"
+      },
+      "workload": {
+        "name": "mixB",
+        "types": [
+          "llama:15",
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.2,
+          0.4,
+          0.4
+        ],
+        "rho": 0.9,
+        "rate_per_s": 1.926720919763591,
+        "arrival": "gamma",
+        "cv_a": 2.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "llama": 3.6688000220388,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261022,
+      "repeat": 0
+    },
+    {
+      "condition_id": "maxn612_B_p_rho090_all_final_r0",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "all_final",
+      "method_config": {
+        "rule": "target"
+      },
+      "workload": {
+        "name": "mixB",
+        "types": [
+          "llama:15",
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.2,
+          0.4,
+          0.4
+        ],
+        "rho": 0.9,
+        "rate_per_s": 1.926720919763591,
+        "arrival": "poisson",
+        "cv_a": 1.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "llama": 3.6688000220388,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261022,
+      "repeat": 0
+    },
+    {
+      "condition_id": "maxn612_A_p_rho120_all_early_r0",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "all_early",
+      "method_config": {
+        "rule": "floor"
+      },
+      "workload": {
+        "name": "mixA",
+        "types": [
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.5,
+          0.5
+        ],
+        "rho": 1.2,
+        "rate_per_s": 10.887765731676755,
+        "arrival": "poisson",
+        "cv_a": 1.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261022,
+      "repeat": 0
+    },
+    {
+      "condition_id": "maxn612_B_p_rho090_edgeserving_r0",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "edgeserving",
+      "method_config": {
+        "rule": "edgeserving",
+        "C": 10.0,
+        "tau_stat": "p95",
+        "preempt_llama_at_token": false
+      },
+      "workload": {
+        "name": "mixB",
+        "types": [
+          "llama:15",
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.2,
+          0.4,
+          0.4
+        ],
+        "rho": 0.9,
+        "rate_per_s": 1.926720919763591,
+        "arrival": "poisson",
+        "cv_a": 1.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "llama": 3.6688000220388,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261022,
+      "repeat": 0
+    },
+    {
+      "condition_id": "maxn612_B_p_rho120_all_early_r0",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "all_early",
+      "method_config": {
+        "rule": "floor"
+      },
+      "workload": {
+        "name": "mixB",
+        "types": [
+          "llama:15",
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.2,
+          0.4,
+          0.4
+        ],
+        "rho": 1.2,
+        "rate_per_s": 2.5689612263514543,
+        "arrival": "poisson",
+        "cv_a": 1.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "llama": 3.6688000220388,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261022,
+      "repeat": 0
+    },
+    {
+      "condition_id": "maxn612_B_p_rho090_coexit_r0",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "coexit",
+      "method_config": {
+        "rule": "coexit",
+        "tau_stat": "p95",
+        "cap_margin": 0.053,
+        "preempt_llama_at_token": false
+      },
+      "workload": {
+        "name": "mixB",
+        "types": [
+          "llama:15",
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.2,
+          0.4,
+          0.4
+        ],
+        "rho": 0.9,
+        "rate_per_s": 1.926720919763591,
+        "arrival": "poisson",
+        "cv_a": 1.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "llama": 3.6688000220388,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261022,
+      "repeat": 0
+    },
+    {
+      "condition_id": "maxn612_A_p_rho090_all_early_r0",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "all_early",
+      "method_config": {
+        "rule": "floor"
+      },
+      "workload": {
+        "name": "mixA",
+        "types": [
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.5,
+          0.5
+        ],
+        "rho": 0.9,
+        "rate_per_s": 8.165824298757567,
+        "arrival": "poisson",
+        "cv_a": 1.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261022,
+      "repeat": 0
+    },
+    {
+      "condition_id": "maxn612_B_p_rho120_all_final_r0",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "all_final",
+      "method_config": {
+        "rule": "target"
+      },
+      "workload": {
+        "name": "mixB",
+        "types": [
+          "llama:15",
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.2,
+          0.4,
+          0.4
+        ],
+        "rho": 1.2,
+        "rate_per_s": 2.5689612263514543,
+        "arrival": "poisson",
+        "cv_a": 1.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "llama": 3.6688000220388,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261022,
+      "repeat": 0
+    },
+    {
+      "condition_id": "maxn612_B_g20_rho090_all_final_r0",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "all_final",
+      "method_config": {
+        "rule": "target"
+      },
+      "workload": {
+        "name": "mixB",
+        "types": [
+          "llama:15",
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.2,
+          0.4,
+          0.4
+        ],
+        "rho": 0.9,
+        "rate_per_s": 1.926720919763591,
+        "arrival": "gamma",
+        "cv_a": 2.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "llama": 3.6688000220388,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261022,
+      "repeat": 0
+    },
+    {
+      "condition_id": "maxn612_B_p_rho060_all_final_r0",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "all_final",
+      "method_config": {
+        "rule": "target"
+      },
+      "workload": {
+        "name": "mixB",
+        "types": [
+          "llama:15",
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.2,
+          0.4,
+          0.4
+        ],
+        "rho": 0.6,
+        "rate_per_s": 1.2844806131757271,
+        "arrival": "poisson",
+        "cv_a": 1.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "llama": 3.6688000220388,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261022,
+      "repeat": 0
+    },
+    {
+      "condition_id": "maxn612_B_p_rho060_coexit_r0",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "coexit",
+      "method_config": {
+        "rule": "coexit",
+        "tau_stat": "p95",
+        "cap_margin": 0.053,
+        "preempt_llama_at_token": false
+      },
+      "workload": {
+        "name": "mixB",
+        "types": [
+          "llama:15",
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.2,
+          0.4,
+          0.4
+        ],
+        "rho": 0.6,
+        "rate_per_s": 1.2844806131757271,
+        "arrival": "poisson",
+        "cv_a": 1.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "llama": 3.6688000220388,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261022,
+      "repeat": 0
+    },
+    {
+      "condition_id": "maxn612_A_p_rho090_coexit_r0",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "coexit",
+      "method_config": {
+        "rule": "coexit",
+        "tau_stat": "p95",
+        "cap_margin": 0.053,
+        "preempt_llama_at_token": false
+      },
+      "workload": {
+        "name": "mixA",
+        "types": [
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.5,
+          0.5
+        ],
+        "rho": 0.9,
+        "rate_per_s": 8.165824298757567,
+        "arrival": "poisson",
+        "cv_a": 1.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261022,
+      "repeat": 0
+    },
+    {
+      "condition_id": "maxn612_B_p_rho060_greedy_r0",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "greedy",
+      "method_config": {
+        "rule": "greedy",
+        "tau_stat": "p95"
+      },
+      "workload": {
+        "name": "mixB",
+        "types": [
+          "llama:15",
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.2,
+          0.4,
+          0.4
+        ],
+        "rho": 0.6,
+        "rate_per_s": 1.2844806131757271,
+        "arrival": "poisson",
+        "cv_a": 1.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "llama": 3.6688000220388,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261022,
+      "repeat": 0
+    },
+    {
+      "condition_id": "maxn612_B_p_rho090_all_early_r0",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "all_early",
+      "method_config": {
+        "rule": "floor"
+      },
+      "workload": {
+        "name": "mixB",
+        "types": [
+          "llama:15",
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.2,
+          0.4,
+          0.4
+        ],
+        "rho": 0.9,
+        "rate_per_s": 1.926720919763591,
+        "arrival": "poisson",
+        "cv_a": 1.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "llama": 3.6688000220388,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261022,
+      "repeat": 0
+    },
+    {
+      "condition_id": "maxn612_B_g20_rho090_all_early_r1",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "all_early",
+      "method_config": {
+        "rule": "floor"
+      },
+      "workload": {
+        "name": "mixB",
+        "types": [
+          "llama:15",
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.2,
+          0.4,
+          0.4
+        ],
+        "rho": 0.9,
+        "rate_per_s": 1.926720919763591,
+        "arrival": "gamma",
+        "cv_a": 2.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "llama": 3.6688000220388,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261023,
+      "repeat": 1
+    },
+    {
+      "condition_id": "maxn612_B_p_rho060_all_early_r1",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "all_early",
+      "method_config": {
+        "rule": "floor"
+      },
+      "workload": {
+        "name": "mixB",
+        "types": [
+          "llama:15",
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.2,
+          0.4,
+          0.4
+        ],
+        "rho": 0.6,
+        "rate_per_s": 1.2844806131757271,
+        "arrival": "poisson",
+        "cv_a": 1.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "llama": 3.6688000220388,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261023,
+      "repeat": 1
+    },
+    {
+      "condition_id": "maxn612_A_p_rho120_coexit_r1",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "coexit",
+      "method_config": {
+        "rule": "coexit",
+        "tau_stat": "p95",
+        "cap_margin": 0.053,
+        "preempt_llama_at_token": false
+      },
+      "workload": {
+        "name": "mixA",
+        "types": [
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.5,
+          0.5
+        ],
+        "rho": 1.2,
+        "rate_per_s": 10.887765731676755,
+        "arrival": "poisson",
+        "cv_a": 1.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261023,
+      "repeat": 1
+    },
+    {
+      "condition_id": "maxn612_A_p_rho090_all_early_r1",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "all_early",
+      "method_config": {
+        "rule": "floor"
+      },
+      "workload": {
+        "name": "mixA",
+        "types": [
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.5,
+          0.5
+        ],
+        "rho": 0.9,
+        "rate_per_s": 8.165824298757567,
+        "arrival": "poisson",
+        "cv_a": 1.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261023,
+      "repeat": 1
+    },
+    {
+      "condition_id": "maxn612_B_p_rho060_greedy_r1",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "greedy",
+      "method_config": {
+        "rule": "greedy",
+        "tau_stat": "p95"
+      },
+      "workload": {
+        "name": "mixB",
+        "types": [
+          "llama:15",
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.2,
+          0.4,
+          0.4
+        ],
+        "rho": 0.6,
+        "rate_per_s": 1.2844806131757271,
+        "arrival": "poisson",
+        "cv_a": 1.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "llama": 3.6688000220388,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261023,
+      "repeat": 1
+    },
+    {
+      "condition_id": "maxn612_A_p_rho120_edgeserving_r1",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "edgeserving",
+      "method_config": {
+        "rule": "edgeserving",
+        "C": 10.0,
+        "tau_stat": "p95",
+        "preempt_llama_at_token": false
+      },
+      "workload": {
+        "name": "mixA",
+        "types": [
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.5,
+          0.5
+        ],
+        "rho": 1.2,
+        "rate_per_s": 10.887765731676755,
+        "arrival": "poisson",
+        "cv_a": 1.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261023,
+      "repeat": 1
+    },
+    {
+      "condition_id": "maxn612_B_g20_rho090_greedy_r1",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "greedy",
+      "method_config": {
+        "rule": "greedy",
+        "tau_stat": "p95"
+      },
+      "workload": {
+        "name": "mixB",
+        "types": [
+          "llama:15",
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.2,
+          0.4,
+          0.4
+        ],
+        "rho": 0.9,
+        "rate_per_s": 1.926720919763591,
+        "arrival": "gamma",
+        "cv_a": 2.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "llama": 3.6688000220388,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261023,
+      "repeat": 1
+    },
+    {
+      "condition_id": "maxn612_B_p_rho120_coexit_r1",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "coexit",
+      "method_config": {
+        "rule": "coexit",
+        "tau_stat": "p95",
+        "cap_margin": 0.053,
+        "preempt_llama_at_token": false
+      },
+      "workload": {
+        "name": "mixB",
+        "types": [
+          "llama:15",
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.2,
+          0.4,
+          0.4
+        ],
+        "rho": 1.2,
+        "rate_per_s": 2.5689612263514543,
+        "arrival": "poisson",
+        "cv_a": 1.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "llama": 3.6688000220388,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261023,
+      "repeat": 1
+    },
+    {
+      "condition_id": "maxn612_B_p_rho060_all_final_r1",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "all_final",
+      "method_config": {
+        "rule": "target"
+      },
+      "workload": {
+        "name": "mixB",
+        "types": [
+          "llama:15",
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.2,
+          0.4,
+          0.4
+        ],
+        "rho": 0.6,
+        "rate_per_s": 1.2844806131757271,
+        "arrival": "poisson",
+        "cv_a": 1.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "llama": 3.6688000220388,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261023,
+      "repeat": 1
+    },
+    {
+      "condition_id": "maxn612_B_p_rho090_coexit_r1",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "coexit",
+      "method_config": {
+        "rule": "coexit",
+        "tau_stat": "p95",
+        "cap_margin": 0.053,
+        "preempt_llama_at_token": false
+      },
+      "workload": {
+        "name": "mixB",
+        "types": [
+          "llama:15",
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.2,
+          0.4,
+          0.4
+        ],
+        "rho": 0.9,
+        "rate_per_s": 1.926720919763591,
+        "arrival": "poisson",
+        "cv_a": 1.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "llama": 3.6688000220388,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261023,
+      "repeat": 1
+    },
+    {
+      "condition_id": "maxn612_A_p_rho120_all_early_r1",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "all_early",
+      "method_config": {
+        "rule": "floor"
+      },
+      "workload": {
+        "name": "mixA",
+        "types": [
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.5,
+          0.5
+        ],
+        "rho": 1.2,
+        "rate_per_s": 10.887765731676755,
+        "arrival": "poisson",
+        "cv_a": 1.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261023,
+      "repeat": 1
+    },
+    {
+      "condition_id": "maxn612_B_p_rho120_all_early_r1",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "all_early",
+      "method_config": {
+        "rule": "floor"
+      },
+      "workload": {
+        "name": "mixB",
+        "types": [
+          "llama:15",
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.2,
+          0.4,
+          0.4
+        ],
+        "rho": 1.2,
+        "rate_per_s": 2.5689612263514543,
+        "arrival": "poisson",
+        "cv_a": 1.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "llama": 3.6688000220388,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261023,
+      "repeat": 1
+    },
+    {
+      "condition_id": "maxn612_B_p_rho090_edgeserving_r1",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "edgeserving",
+      "method_config": {
+        "rule": "edgeserving",
+        "C": 10.0,
+        "tau_stat": "p95",
+        "preempt_llama_at_token": false
+      },
+      "workload": {
+        "name": "mixB",
+        "types": [
+          "llama:15",
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.2,
+          0.4,
+          0.4
+        ],
+        "rho": 0.9,
+        "rate_per_s": 1.926720919763591,
+        "arrival": "poisson",
+        "cv_a": 1.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "llama": 3.6688000220388,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261023,
+      "repeat": 1
+    },
+    {
+      "condition_id": "maxn612_A_p_rho060_all_final_r1",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "all_final",
+      "method_config": {
+        "rule": "target"
+      },
+      "workload": {
+        "name": "mixA",
+        "types": [
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.5,
+          0.5
+        ],
+        "rho": 0.6,
+        "rate_per_s": 5.443882865838377,
+        "arrival": "poisson",
+        "cv_a": 1.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261023,
+      "repeat": 1
+    },
+    {
+      "condition_id": "maxn612_B_p_rho090_all_early_r1",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "all_early",
+      "method_config": {
+        "rule": "floor"
+      },
+      "workload": {
+        "name": "mixB",
+        "types": [
+          "llama:15",
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.2,
+          0.4,
+          0.4
+        ],
+        "rho": 0.9,
+        "rate_per_s": 1.926720919763591,
+        "arrival": "poisson",
+        "cv_a": 1.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "llama": 3.6688000220388,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261023,
+      "repeat": 1
+    },
+    {
+      "condition_id": "maxn612_A_p_rho090_all_final_r1",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "all_final",
+      "method_config": {
+        "rule": "target"
+      },
+      "workload": {
+        "name": "mixA",
+        "types": [
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.5,
+          0.5
+        ],
+        "rho": 0.9,
+        "rate_per_s": 8.165824298757567,
+        "arrival": "poisson",
+        "cv_a": 1.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261023,
+      "repeat": 1
+    },
+    {
+      "condition_id": "maxn612_A_p_rho060_coexit_r1",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "coexit",
+      "method_config": {
+        "rule": "coexit",
+        "tau_stat": "p95",
+        "cap_margin": 0.053,
+        "preempt_llama_at_token": false
+      },
+      "workload": {
+        "name": "mixA",
+        "types": [
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.5,
+          0.5
+        ],
+        "rho": 0.6,
+        "rate_per_s": 5.443882865838377,
+        "arrival": "poisson",
+        "cv_a": 1.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261023,
+      "repeat": 1
+    },
+    {
+      "condition_id": "maxn612_A_p_rho090_edgeserving_r1",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "edgeserving",
+      "method_config": {
+        "rule": "edgeserving",
+        "C": 10.0,
+        "tau_stat": "p95",
+        "preempt_llama_at_token": false
+      },
+      "workload": {
+        "name": "mixA",
+        "types": [
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.5,
+          0.5
+        ],
+        "rho": 0.9,
+        "rate_per_s": 8.165824298757567,
+        "arrival": "poisson",
+        "cv_a": 1.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261023,
+      "repeat": 1
+    },
+    {
+      "condition_id": "maxn612_B_p_rho120_greedy_r1",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "greedy",
+      "method_config": {
+        "rule": "greedy",
+        "tau_stat": "p95"
+      },
+      "workload": {
+        "name": "mixB",
+        "types": [
+          "llama:15",
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.2,
+          0.4,
+          0.4
+        ],
+        "rho": 1.2,
+        "rate_per_s": 2.5689612263514543,
+        "arrival": "poisson",
+        "cv_a": 1.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "llama": 3.6688000220388,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261023,
+      "repeat": 1
+    },
+    {
+      "condition_id": "maxn612_A_p_rho120_greedy_r1",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "greedy",
+      "method_config": {
+        "rule": "greedy",
+        "tau_stat": "p95"
+      },
+      "workload": {
+        "name": "mixA",
+        "types": [
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.5,
+          0.5
+        ],
+        "rho": 1.2,
+        "rate_per_s": 10.887765731676755,
+        "arrival": "poisson",
+        "cv_a": 1.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261023,
+      "repeat": 1
+    },
+    {
+      "condition_id": "maxn612_B_p_rho090_greedy_r1",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "greedy",
+      "method_config": {
+        "rule": "greedy",
+        "tau_stat": "p95"
+      },
+      "workload": {
+        "name": "mixB",
+        "types": [
+          "llama:15",
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.2,
+          0.4,
+          0.4
+        ],
+        "rho": 0.9,
+        "rate_per_s": 1.926720919763591,
+        "arrival": "poisson",
+        "cv_a": 1.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "llama": 3.6688000220388,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261023,
+      "repeat": 1
+    },
+    {
+      "condition_id": "maxn612_B_p_rho060_edgeserving_r1",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "edgeserving",
+      "method_config": {
+        "rule": "edgeserving",
+        "C": 10.0,
+        "tau_stat": "p95",
+        "preempt_llama_at_token": false
+      },
+      "workload": {
+        "name": "mixB",
+        "types": [
+          "llama:15",
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.2,
+          0.4,
+          0.4
+        ],
+        "rho": 0.6,
+        "rate_per_s": 1.2844806131757271,
+        "arrival": "poisson",
+        "cv_a": 1.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "llama": 3.6688000220388,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261023,
+      "repeat": 1
+    },
+    {
+      "condition_id": "maxn612_B_g20_rho090_coexit_r1",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "coexit",
+      "method_config": {
+        "rule": "coexit",
+        "tau_stat": "p95",
+        "cap_margin": 0.053,
+        "preempt_llama_at_token": false
+      },
+      "workload": {
+        "name": "mixB",
+        "types": [
+          "llama:15",
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.2,
+          0.4,
+          0.4
+        ],
+        "rho": 0.9,
+        "rate_per_s": 1.926720919763591,
+        "arrival": "gamma",
+        "cv_a": 2.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "llama": 3.6688000220388,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261023,
+      "repeat": 1
+    },
+    {
+      "condition_id": "maxn612_A_p_rho060_greedy_r1",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "greedy",
+      "method_config": {
+        "rule": "greedy",
+        "tau_stat": "p95"
+      },
+      "workload": {
+        "name": "mixA",
+        "types": [
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.5,
+          0.5
+        ],
+        "rho": 0.6,
+        "rate_per_s": 5.443882865838377,
+        "arrival": "poisson",
+        "cv_a": 1.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261023,
+      "repeat": 1
+    },
+    {
+      "condition_id": "maxn612_A_p_rho060_edgeserving_r1",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "edgeserving",
+      "method_config": {
+        "rule": "edgeserving",
+        "C": 10.0,
+        "tau_stat": "p95",
+        "preempt_llama_at_token": false
+      },
+      "workload": {
+        "name": "mixA",
+        "types": [
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.5,
+          0.5
+        ],
+        "rho": 0.6,
+        "rate_per_s": 5.443882865838377,
+        "arrival": "poisson",
+        "cv_a": 1.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261023,
+      "repeat": 1
+    },
+    {
+      "condition_id": "maxn612_B_p_rho120_all_final_r1",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "all_final",
+      "method_config": {
+        "rule": "target"
+      },
+      "workload": {
+        "name": "mixB",
+        "types": [
+          "llama:15",
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.2,
+          0.4,
+          0.4
+        ],
+        "rho": 1.2,
+        "rate_per_s": 2.5689612263514543,
+        "arrival": "poisson",
+        "cv_a": 1.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "llama": 3.6688000220388,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261023,
+      "repeat": 1
+    },
+    {
+      "condition_id": "maxn612_B_p_rho060_coexit_r1",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "coexit",
+      "method_config": {
+        "rule": "coexit",
+        "tau_stat": "p95",
+        "cap_margin": 0.053,
+        "preempt_llama_at_token": false
+      },
+      "workload": {
+        "name": "mixB",
+        "types": [
+          "llama:15",
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.2,
+          0.4,
+          0.4
+        ],
+        "rho": 0.6,
+        "rate_per_s": 1.2844806131757271,
+        "arrival": "poisson",
+        "cv_a": 1.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "llama": 3.6688000220388,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261023,
+      "repeat": 1
+    },
+    {
+      "condition_id": "maxn612_A_p_rho090_coexit_r1",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "coexit",
+      "method_config": {
+        "rule": "coexit",
+        "tau_stat": "p95",
+        "cap_margin": 0.053,
+        "preempt_llama_at_token": false
+      },
+      "workload": {
+        "name": "mixA",
+        "types": [
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.5,
+          0.5
+        ],
+        "rho": 0.9,
+        "rate_per_s": 8.165824298757567,
+        "arrival": "poisson",
+        "cv_a": 1.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261023,
+      "repeat": 1
+    },
+    {
+      "condition_id": "maxn612_B_p_rho090_all_final_r1",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "all_final",
+      "method_config": {
+        "rule": "target"
+      },
+      "workload": {
+        "name": "mixB",
+        "types": [
+          "llama:15",
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.2,
+          0.4,
+          0.4
+        ],
+        "rho": 0.9,
+        "rate_per_s": 1.926720919763591,
+        "arrival": "poisson",
+        "cv_a": 1.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "llama": 3.6688000220388,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261023,
+      "repeat": 1
+    },
+    {
+      "condition_id": "maxn612_A_p_rho090_greedy_r1",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "greedy",
+      "method_config": {
+        "rule": "greedy",
+        "tau_stat": "p95"
+      },
+      "workload": {
+        "name": "mixA",
+        "types": [
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.5,
+          0.5
+        ],
+        "rho": 0.9,
+        "rate_per_s": 8.165824298757567,
+        "arrival": "poisson",
+        "cv_a": 1.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261023,
+      "repeat": 1
+    },
+    {
+      "condition_id": "maxn612_A_p_rho060_all_early_r1",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "all_early",
+      "method_config": {
+        "rule": "floor"
+      },
+      "workload": {
+        "name": "mixA",
+        "types": [
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.5,
+          0.5
+        ],
+        "rho": 0.6,
+        "rate_per_s": 5.443882865838377,
+        "arrival": "poisson",
+        "cv_a": 1.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261023,
+      "repeat": 1
+    },
+    {
+      "condition_id": "maxn612_A_p_rho120_all_final_r1",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "all_final",
+      "method_config": {
+        "rule": "target"
+      },
+      "workload": {
+        "name": "mixA",
+        "types": [
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.5,
+          0.5
+        ],
+        "rho": 1.2,
+        "rate_per_s": 10.887765731676755,
+        "arrival": "poisson",
+        "cv_a": 1.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261023,
+      "repeat": 1
+    },
+    {
+      "condition_id": "maxn612_B_p_rho120_edgeserving_r1",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "edgeserving",
+      "method_config": {
+        "rule": "edgeserving",
+        "C": 10.0,
+        "tau_stat": "p95",
+        "preempt_llama_at_token": false
+      },
+      "workload": {
+        "name": "mixB",
+        "types": [
+          "llama:15",
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.2,
+          0.4,
+          0.4
+        ],
+        "rho": 1.2,
+        "rate_per_s": 2.5689612263514543,
+        "arrival": "poisson",
+        "cv_a": 1.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "llama": 3.6688000220388,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261023,
+      "repeat": 1
+    },
+    {
+      "condition_id": "maxn612_B_g20_rho090_all_final_r1",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "all_final",
+      "method_config": {
+        "rule": "target"
+      },
+      "workload": {
+        "name": "mixB",
+        "types": [
+          "llama:15",
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.2,
+          0.4,
+          0.4
+        ],
+        "rho": 0.9,
+        "rate_per_s": 1.926720919763591,
+        "arrival": "gamma",
+        "cv_a": 2.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "llama": 3.6688000220388,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261023,
+      "repeat": 1
+    },
+    {
+      "condition_id": "maxn612_B_g20_rho090_edgeserving_r1",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "edgeserving",
+      "method_config": {
+        "rule": "edgeserving",
+        "C": 10.0,
+        "tau_stat": "p95",
+        "preempt_llama_at_token": false
+      },
+      "workload": {
+        "name": "mixB",
+        "types": [
+          "llama:15",
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.2,
+          0.4,
+          0.4
+        ],
+        "rho": 0.9,
+        "rate_per_s": 1.926720919763591,
+        "arrival": "gamma",
+        "cv_a": 2.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "llama": 3.6688000220388,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261023,
+      "repeat": 1
+    },
+    {
+      "condition_id": "maxn612_B_p_rho090_edgeserving_r2",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "edgeserving",
+      "method_config": {
+        "rule": "edgeserving",
+        "C": 10.0,
+        "tau_stat": "p95",
+        "preempt_llama_at_token": false
+      },
+      "workload": {
+        "name": "mixB",
+        "types": [
+          "llama:15",
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.2,
+          0.4,
+          0.4
+        ],
+        "rho": 0.9,
+        "rate_per_s": 1.926720919763591,
+        "arrival": "poisson",
+        "cv_a": 1.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "llama": 3.6688000220388,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261024,
+      "repeat": 2
+    },
+    {
+      "condition_id": "maxn612_B_g20_rho090_all_early_r2",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "all_early",
+      "method_config": {
+        "rule": "floor"
+      },
+      "workload": {
+        "name": "mixB",
+        "types": [
+          "llama:15",
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.2,
+          0.4,
+          0.4
+        ],
+        "rho": 0.9,
+        "rate_per_s": 1.926720919763591,
+        "arrival": "gamma",
+        "cv_a": 2.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "llama": 3.6688000220388,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261024,
+      "repeat": 2
+    },
+    {
+      "condition_id": "maxn612_A_p_rho060_all_final_r2",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "all_final",
+      "method_config": {
+        "rule": "target"
+      },
+      "workload": {
+        "name": "mixA",
+        "types": [
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.5,
+          0.5
+        ],
+        "rho": 0.6,
+        "rate_per_s": 5.443882865838377,
+        "arrival": "poisson",
+        "cv_a": 1.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261024,
+      "repeat": 2
+    },
+    {
+      "condition_id": "maxn612_B_p_rho060_edgeserving_r2",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "edgeserving",
+      "method_config": {
+        "rule": "edgeserving",
+        "C": 10.0,
+        "tau_stat": "p95",
+        "preempt_llama_at_token": false
+      },
+      "workload": {
+        "name": "mixB",
+        "types": [
+          "llama:15",
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.2,
+          0.4,
+          0.4
+        ],
+        "rho": 0.6,
+        "rate_per_s": 1.2844806131757271,
+        "arrival": "poisson",
+        "cv_a": 1.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "llama": 3.6688000220388,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261024,
+      "repeat": 2
+    },
+    {
+      "condition_id": "maxn612_A_p_rho090_all_early_r2",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "all_early",
+      "method_config": {
+        "rule": "floor"
+      },
+      "workload": {
+        "name": "mixA",
+        "types": [
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.5,
+          0.5
+        ],
+        "rho": 0.9,
+        "rate_per_s": 8.165824298757567,
+        "arrival": "poisson",
+        "cv_a": 1.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261024,
+      "repeat": 2
+    },
+    {
+      "condition_id": "maxn612_B_p_rho060_greedy_r2",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "greedy",
+      "method_config": {
+        "rule": "greedy",
+        "tau_stat": "p95"
+      },
+      "workload": {
+        "name": "mixB",
+        "types": [
+          "llama:15",
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.2,
+          0.4,
+          0.4
+        ],
+        "rho": 0.6,
+        "rate_per_s": 1.2844806131757271,
+        "arrival": "poisson",
+        "cv_a": 1.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "llama": 3.6688000220388,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261024,
+      "repeat": 2
+    },
+    {
+      "condition_id": "maxn612_B_p_rho120_edgeserving_r2",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "edgeserving",
+      "method_config": {
+        "rule": "edgeserving",
+        "C": 10.0,
+        "tau_stat": "p95",
+        "preempt_llama_at_token": false
+      },
+      "workload": {
+        "name": "mixB",
+        "types": [
+          "llama:15",
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.2,
+          0.4,
+          0.4
+        ],
+        "rho": 1.2,
+        "rate_per_s": 2.5689612263514543,
+        "arrival": "poisson",
+        "cv_a": 1.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "llama": 3.6688000220388,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261024,
+      "repeat": 2
+    },
+    {
+      "condition_id": "maxn612_A_p_rho060_greedy_r2",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "greedy",
+      "method_config": {
+        "rule": "greedy",
+        "tau_stat": "p95"
+      },
+      "workload": {
+        "name": "mixA",
+        "types": [
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.5,
+          0.5
+        ],
+        "rho": 0.6,
+        "rate_per_s": 5.443882865838377,
+        "arrival": "poisson",
+        "cv_a": 1.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261024,
+      "repeat": 2
+    },
+    {
+      "condition_id": "maxn612_B_g20_rho090_coexit_r2",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "coexit",
+      "method_config": {
+        "rule": "coexit",
+        "tau_stat": "p95",
+        "cap_margin": 0.053,
+        "preempt_llama_at_token": false
+      },
+      "workload": {
+        "name": "mixB",
+        "types": [
+          "llama:15",
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.2,
+          0.4,
+          0.4
+        ],
+        "rho": 0.9,
+        "rate_per_s": 1.926720919763591,
+        "arrival": "gamma",
+        "cv_a": 2.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "llama": 3.6688000220388,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261024,
+      "repeat": 2
+    },
+    {
+      "condition_id": "maxn612_A_p_rho090_edgeserving_r2",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "edgeserving",
+      "method_config": {
+        "rule": "edgeserving",
+        "C": 10.0,
+        "tau_stat": "p95",
+        "preempt_llama_at_token": false
+      },
+      "workload": {
+        "name": "mixA",
+        "types": [
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.5,
+          0.5
+        ],
+        "rho": 0.9,
+        "rate_per_s": 8.165824298757567,
+        "arrival": "poisson",
+        "cv_a": 1.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261024,
+      "repeat": 2
+    },
+    {
+      "condition_id": "maxn612_B_p_rho090_all_early_r2",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "all_early",
+      "method_config": {
+        "rule": "floor"
+      },
+      "workload": {
+        "name": "mixB",
+        "types": [
+          "llama:15",
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.2,
+          0.4,
+          0.4
+        ],
+        "rho": 0.9,
+        "rate_per_s": 1.926720919763591,
+        "arrival": "poisson",
+        "cv_a": 1.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "llama": 3.6688000220388,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261024,
+      "repeat": 2
+    },
+    {
+      "condition_id": "maxn612_A_p_rho120_all_early_r2",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "all_early",
+      "method_config": {
+        "rule": "floor"
+      },
+      "workload": {
+        "name": "mixA",
+        "types": [
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.5,
+          0.5
+        ],
+        "rho": 1.2,
+        "rate_per_s": 10.887765731676755,
+        "arrival": "poisson",
+        "cv_a": 1.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261024,
+      "repeat": 2
+    },
+    {
+      "condition_id": "maxn612_A_p_rho090_all_final_r2",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "all_final",
+      "method_config": {
+        "rule": "target"
+      },
+      "workload": {
+        "name": "mixA",
+        "types": [
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.5,
+          0.5
+        ],
+        "rho": 0.9,
+        "rate_per_s": 8.165824298757567,
+        "arrival": "poisson",
+        "cv_a": 1.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261024,
+      "repeat": 2
+    },
+    {
+      "condition_id": "maxn612_A_p_rho090_coexit_r2",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "coexit",
+      "method_config": {
+        "rule": "coexit",
+        "tau_stat": "p95",
+        "cap_margin": 0.053,
+        "preempt_llama_at_token": false
+      },
+      "workload": {
+        "name": "mixA",
+        "types": [
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.5,
+          0.5
+        ],
+        "rho": 0.9,
+        "rate_per_s": 8.165824298757567,
+        "arrival": "poisson",
+        "cv_a": 1.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261024,
+      "repeat": 2
+    },
+    {
+      "condition_id": "maxn612_B_g20_rho090_greedy_r2",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "greedy",
+      "method_config": {
+        "rule": "greedy",
+        "tau_stat": "p95"
+      },
+      "workload": {
+        "name": "mixB",
+        "types": [
+          "llama:15",
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.2,
+          0.4,
+          0.4
+        ],
+        "rho": 0.9,
+        "rate_per_s": 1.926720919763591,
+        "arrival": "gamma",
+        "cv_a": 2.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "llama": 3.6688000220388,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261024,
+      "repeat": 2
+    },
+    {
+      "condition_id": "maxn612_B_p_rho120_coexit_r2",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "coexit",
+      "method_config": {
+        "rule": "coexit",
+        "tau_stat": "p95",
+        "cap_margin": 0.053,
+        "preempt_llama_at_token": false
+      },
+      "workload": {
+        "name": "mixB",
+        "types": [
+          "llama:15",
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.2,
+          0.4,
+          0.4
+        ],
+        "rho": 1.2,
+        "rate_per_s": 2.5689612263514543,
+        "arrival": "poisson",
+        "cv_a": 1.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "llama": 3.6688000220388,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261024,
+      "repeat": 2
+    },
+    {
+      "condition_id": "maxn612_B_p_rho090_all_final_r2",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "all_final",
+      "method_config": {
+        "rule": "target"
+      },
+      "workload": {
+        "name": "mixB",
+        "types": [
+          "llama:15",
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.2,
+          0.4,
+          0.4
+        ],
+        "rho": 0.9,
+        "rate_per_s": 1.926720919763591,
+        "arrival": "poisson",
+        "cv_a": 1.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "llama": 3.6688000220388,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261024,
+      "repeat": 2
+    },
+    {
+      "condition_id": "maxn612_A_p_rho090_greedy_r2",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "greedy",
+      "method_config": {
+        "rule": "greedy",
+        "tau_stat": "p95"
+      },
+      "workload": {
+        "name": "mixA",
+        "types": [
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.5,
+          0.5
+        ],
+        "rho": 0.9,
+        "rate_per_s": 8.165824298757567,
+        "arrival": "poisson",
+        "cv_a": 1.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261024,
+      "repeat": 2
+    },
+    {
+      "condition_id": "maxn612_A_p_rho120_edgeserving_r2",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "edgeserving",
+      "method_config": {
+        "rule": "edgeserving",
+        "C": 10.0,
+        "tau_stat": "p95",
+        "preempt_llama_at_token": false
+      },
+      "workload": {
+        "name": "mixA",
+        "types": [
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.5,
+          0.5
+        ],
+        "rho": 1.2,
+        "rate_per_s": 10.887765731676755,
+        "arrival": "poisson",
+        "cv_a": 1.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261024,
+      "repeat": 2
+    },
+    {
+      "condition_id": "maxn612_A_p_rho120_greedy_r2",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "greedy",
+      "method_config": {
+        "rule": "greedy",
+        "tau_stat": "p95"
+      },
+      "workload": {
+        "name": "mixA",
+        "types": [
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.5,
+          0.5
+        ],
+        "rho": 1.2,
+        "rate_per_s": 10.887765731676755,
+        "arrival": "poisson",
+        "cv_a": 1.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261024,
+      "repeat": 2
+    },
+    {
+      "condition_id": "maxn612_B_p_rho090_coexit_r2",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "coexit",
+      "method_config": {
+        "rule": "coexit",
+        "tau_stat": "p95",
+        "cap_margin": 0.053,
+        "preempt_llama_at_token": false
+      },
+      "workload": {
+        "name": "mixB",
+        "types": [
+          "llama:15",
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.2,
+          0.4,
+          0.4
+        ],
+        "rho": 0.9,
+        "rate_per_s": 1.926720919763591,
+        "arrival": "poisson",
+        "cv_a": 1.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "llama": 3.6688000220388,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261024,
+      "repeat": 2
+    },
+    {
+      "condition_id": "maxn612_A_p_rho060_all_early_r2",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "all_early",
+      "method_config": {
+        "rule": "floor"
+      },
+      "workload": {
+        "name": "mixA",
+        "types": [
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.5,
+          0.5
+        ],
+        "rho": 0.6,
+        "rate_per_s": 5.443882865838377,
+        "arrival": "poisson",
+        "cv_a": 1.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261024,
+      "repeat": 2
+    },
+    {
+      "condition_id": "maxn612_B_p_rho060_all_final_r2",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "all_final",
+      "method_config": {
+        "rule": "target"
+      },
+      "workload": {
+        "name": "mixB",
+        "types": [
+          "llama:15",
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.2,
+          0.4,
+          0.4
+        ],
+        "rho": 0.6,
+        "rate_per_s": 1.2844806131757271,
+        "arrival": "poisson",
+        "cv_a": 1.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "llama": 3.6688000220388,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261024,
+      "repeat": 2
+    },
+    {
+      "condition_id": "maxn612_A_p_rho060_edgeserving_r2",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "edgeserving",
+      "method_config": {
+        "rule": "edgeserving",
+        "C": 10.0,
+        "tau_stat": "p95",
+        "preempt_llama_at_token": false
+      },
+      "workload": {
+        "name": "mixA",
+        "types": [
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.5,
+          0.5
+        ],
+        "rho": 0.6,
+        "rate_per_s": 5.443882865838377,
+        "arrival": "poisson",
+        "cv_a": 1.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261024,
+      "repeat": 2
+    },
+    {
+      "condition_id": "maxn612_B_p_rho120_greedy_r2",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "greedy",
+      "method_config": {
+        "rule": "greedy",
+        "tau_stat": "p95"
+      },
+      "workload": {
+        "name": "mixB",
+        "types": [
+          "llama:15",
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.2,
+          0.4,
+          0.4
+        ],
+        "rho": 1.2,
+        "rate_per_s": 2.5689612263514543,
+        "arrival": "poisson",
+        "cv_a": 1.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "llama": 3.6688000220388,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261024,
+      "repeat": 2
+    },
+    {
+      "condition_id": "maxn612_B_p_rho120_all_early_r2",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "all_early",
+      "method_config": {
+        "rule": "floor"
+      },
+      "workload": {
+        "name": "mixB",
+        "types": [
+          "llama:15",
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.2,
+          0.4,
+          0.4
+        ],
+        "rho": 1.2,
+        "rate_per_s": 2.5689612263514543,
+        "arrival": "poisson",
+        "cv_a": 1.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "llama": 3.6688000220388,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261024,
+      "repeat": 2
+    },
+    {
+      "condition_id": "maxn612_B_p_rho060_coexit_r2",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "coexit",
+      "method_config": {
+        "rule": "coexit",
+        "tau_stat": "p95",
+        "cap_margin": 0.053,
+        "preempt_llama_at_token": false
+      },
+      "workload": {
+        "name": "mixB",
+        "types": [
+          "llama:15",
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.2,
+          0.4,
+          0.4
+        ],
+        "rho": 0.6,
+        "rate_per_s": 1.2844806131757271,
+        "arrival": "poisson",
+        "cv_a": 1.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "llama": 3.6688000220388,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261024,
+      "repeat": 2
+    },
+    {
+      "condition_id": "maxn612_B_p_rho060_all_early_r2",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "all_early",
+      "method_config": {
+        "rule": "floor"
+      },
+      "workload": {
+        "name": "mixB",
+        "types": [
+          "llama:15",
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.2,
+          0.4,
+          0.4
+        ],
+        "rho": 0.6,
+        "rate_per_s": 1.2844806131757271,
+        "arrival": "poisson",
+        "cv_a": 1.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "llama": 3.6688000220388,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261024,
+      "repeat": 2
+    },
+    {
+      "condition_id": "maxn612_B_p_rho120_all_final_r2",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "all_final",
+      "method_config": {
+        "rule": "target"
+      },
+      "workload": {
+        "name": "mixB",
+        "types": [
+          "llama:15",
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.2,
+          0.4,
+          0.4
+        ],
+        "rho": 1.2,
+        "rate_per_s": 2.5689612263514543,
+        "arrival": "poisson",
+        "cv_a": 1.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "llama": 3.6688000220388,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261024,
+      "repeat": 2
+    },
+    {
+      "condition_id": "maxn612_A_p_rho120_all_final_r2",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "all_final",
+      "method_config": {
+        "rule": "target"
+      },
+      "workload": {
+        "name": "mixA",
+        "types": [
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.5,
+          0.5
+        ],
+        "rho": 1.2,
+        "rate_per_s": 10.887765731676755,
+        "arrival": "poisson",
+        "cv_a": 1.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261024,
+      "repeat": 2
+    },
+    {
+      "condition_id": "maxn612_A_p_rho120_coexit_r2",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "coexit",
+      "method_config": {
+        "rule": "coexit",
+        "tau_stat": "p95",
+        "cap_margin": 0.053,
+        "preempt_llama_at_token": false
+      },
+      "workload": {
+        "name": "mixA",
+        "types": [
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.5,
+          0.5
+        ],
+        "rho": 1.2,
+        "rate_per_s": 10.887765731676755,
+        "arrival": "poisson",
+        "cv_a": 1.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261024,
+      "repeat": 2
+    },
+    {
+      "condition_id": "maxn612_B_p_rho090_greedy_r2",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "greedy",
+      "method_config": {
+        "rule": "greedy",
+        "tau_stat": "p95"
+      },
+      "workload": {
+        "name": "mixB",
+        "types": [
+          "llama:15",
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.2,
+          0.4,
+          0.4
+        ],
+        "rho": 0.9,
+        "rate_per_s": 1.926720919763591,
+        "arrival": "poisson",
+        "cv_a": 1.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "llama": 3.6688000220388,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261024,
+      "repeat": 2
+    },
+    {
+      "condition_id": "maxn612_B_g20_rho090_edgeserving_r2",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "edgeserving",
+      "method_config": {
+        "rule": "edgeserving",
+        "C": 10.0,
+        "tau_stat": "p95",
+        "preempt_llama_at_token": false
+      },
+      "workload": {
+        "name": "mixB",
+        "types": [
+          "llama:15",
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.2,
+          0.4,
+          0.4
+        ],
+        "rho": 0.9,
+        "rate_per_s": 1.926720919763591,
+        "arrival": "gamma",
+        "cv_a": 2.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "llama": 3.6688000220388,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261024,
+      "repeat": 2
+    },
+    {
+      "condition_id": "maxn612_A_p_rho060_coexit_r2",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "coexit",
+      "method_config": {
+        "rule": "coexit",
+        "tau_stat": "p95",
+        "cap_margin": 0.053,
+        "preempt_llama_at_token": false
+      },
+      "workload": {
+        "name": "mixA",
+        "types": [
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.5,
+          0.5
+        ],
+        "rho": 0.6,
+        "rate_per_s": 5.443882865838377,
+        "arrival": "poisson",
+        "cv_a": 1.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261024,
+      "repeat": 2
+    },
+    {
+      "condition_id": "maxn612_B_g20_rho090_all_final_r2",
+      "mode": "open",
+      "arm": "pinned",
+      "gpu_mhz": 612,
+      "method": "all_final",
+      "method_config": {
+        "rule": "target"
+      },
+      "workload": {
+        "name": "mixB",
+        "types": [
+          "llama:15",
+          "bert:23",
+          "yolo:5"
+        ],
+        "probs": [
+          0.2,
+          0.4,
+          0.4
+        ],
+        "rho": 0.9,
+        "rate_per_s": 1.926720919763591,
+        "arrival": "gamma",
+        "cv_a": 2.0
+      },
+      "deadlines_s": {
+        "bert": 0.159298455792,
+        "llama": 3.6688000220388,
+        "yolo": 0.1544094438975
+      },
+      "n_requests": 550,
+      "n_warmup": 50,
+      "seed": 20261024,
+      "repeat": 2
+    }
+  ],
+  "estimated_wall_s": 22066.5,
+  "order_seed": 20261045,
+  "inputs": {
+    "types_sha256": "efee085624b9a18b9639bb05a99d8eb8086cc9fc99f4c64f4d8f050dfa47dcc3",
+    "slowdown_sha256": "80b9eb5f7ed398398f762ef84cb9167e7e6910f2cb2e69be0dc4e1c4c3180e55",
+    "code": {
+      "bert": {
+        "revision": null,
+        "code_commit": null,
+        "code_sha256": null,
+        "weights_sha256": null
+      },
+      "llama": {
+        "revision": null,
+        "code_commit": null,
+        "code_sha256": null,
+        "weights_sha256": null
+      },
+      "yolo": {
+        "revision": null,
+        "code_commit": null,
+        "code_sha256": null,
+        "weights_sha256": null
+      }
+    }
+  },
+  "sha256": "9559b3558ba9fa92c2b826c761bb9954831447ed197ca1fa95949eba71c3d61b"
+}
